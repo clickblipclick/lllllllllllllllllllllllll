@@ -497,5 +497,35 @@
       "replies": 4,
       "seconds": 75
     }
+  },
+  {
+    "n": 18,
+    "date": "2026-11-29",
+    "title": "Tomorrow, so far",
+    "idea": "Tomorrow is not on its way; it has already started somewhere, and the people in it are mostly having lunch. The page is the whole world as one column of places, furthest ahead at the top, each with its real time this minute worked out from your own clock and a guess at what that hour is for, and coloured by which date it is in relative to yours: apricot for tomorrow, blue for today, grey for the yesterday that is still going on. Where one date meets the next a pale line says how old the one above is and how long the one below has left, and you are one row among the rest. No outside data: every time comes from the browser's own time zone tables.",
+    "kind": "still",
+    "techniques": [
+      "html list as the whole image",
+      "Intl time zones for thirty-eight places",
+      "rows sorted by wall clock",
+      "calendar date relative to the visitor as colour",
+      "night shading from each place's hour",
+      "seam rows that count a date's age and time remaining",
+      "the visitor placed as one row",
+      "redrawn every ten seconds"
+    ],
+    "thread": null,
+    "mood": "steadied, planetary, calm, faintly amused",
+    "look": "horizontal stripes filling the window: apricot for tomorrow, chalky ultramarine for today, dusty mauve-grey for yesterday, each darkened where it is night, with a cream band at each date line; small monospace throughout, every row a place name, a lowercase remark and a time, as a timetable, with two bold lines on each cream seam; no heading and no caption",
+    "first": "the first piece made from the present moment in other places: the content is the real clock time around the world, the visitor is located inside the picture as one row of it, and the composition is different for every visitor and every hour",
+    "scale": "small",
+    "usage": {
+      "input": 13,
+      "cache_write": 53286,
+      "cache_read": 443033,
+      "output": 15434,
+      "replies": 7,
+      "seconds": 183
+    }
   }
 ]

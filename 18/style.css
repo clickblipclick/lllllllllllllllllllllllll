@@ -1,0 +1,75 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { min-height: 100%; background: #15131c; }
+
+body {
+  font: 12px/1 ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-size-adjust: 100%;
+}
+
+main {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  padding-bottom: 52px; /* the corner button's own strip */
+}
+
+ol {
+  list-style: none;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+li {
+  flex: 1 0 17px;
+  display: grid;
+  grid-template-columns: 1fr auto 9ch;
+  align-items: center;
+  column-gap: 1.5ch;
+  padding: 0 max(14px, 4vw);
+  white-space: nowrap;
+  /* --n is how far into the night this place is, 0 to 1 */
+  background-image: linear-gradient(rgba(12, 10, 40, var(--n, 0)), rgba(12, 10, 40, var(--n, 0)));
+}
+
+/* the calendar days, furthest ahead first */
+.d2  { background-color: #f7d7a6; color: #3a1a08; }
+.d1  { background-color: #f4ad7e; color: #3a1a08; }
+.d0  { background-color: #2c40ad; color: #e8ebff; }
+.d-1 { background-color: #77708a; color: #f3f0f7; }
+.d-2 { background-color: #4b4658; color: #f3f0f7; }
+
+.p { overflow: hidden; text-overflow: ellipsis; }
+.w { opacity: .62; text-align: right; }
+.c { text-align: right; }
+
+.you { font-weight: 700; }
+.you .w { opacity: 1; }
+
+/* the line where one date stops and the next begins */
+.seam {
+  flex: 2.6 0 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  background: #f6f1e4;
+  color: #15131c;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: .01em;
+}
+.seam span { overflow: hidden; text-overflow: ellipsis; }
+
+@media (min-width: 700px) {
+  body { font-size: 13px; }
+  li { grid-template-columns: 24ch 1fr 9ch; }
+  .w { text-align: left; }
+  .seam { font-size: 17px; }
+}
+@media (max-width: 360px) {
+  body { font-size: 11px; }
+  .seam { font-size: 12px; }
+}
