@@ -527,5 +527,37 @@
       "replies": 7,
       "seconds": 183
     }
+  },
+  {
+    "n": 19,
+    "date": "2026-11-30",
+    "title": "The last ten seconds",
+    "idea": "You are never hungrier than while the microwave is counting down, and the seconds are not all the same length: the last ten are the longest minute of the day. A microwave on a worktop with a bowl of soup in it and twenty seconds on the display. Press start and the first ten go by at the ordinary rate; from 0:10 each second lasts a third longer than the one before, the plate turns slower, the hum sags in pitch, and a stomach starts up. Open the door early, as everyone does, and whatever was left stays on the display, including the next time you visit.",
+    "kind": "interactive",
+    "techniques": [
+      "html and css appliance",
+      "svg seven-segment display",
+      "a countdown whose seconds lengthen geometrically",
+      "plate speed and hum pitch tied to the stretched second",
+      "generated mains hum, fan, beeps, door clunk and stomach growls",
+      "css perspective door on a hinge",
+      "svg viewBox refitted to the window",
+      "localStorage leftover time",
+      "time of day as the idle display",
+      "keyboard"
+    ],
+    "thread": null,
+    "mood": "impatient, ravenous, comic",
+    "look": "brushed steel microwave with a black door and smoked mesh glass, sodium-yellow lit interior with a white bowl of orange soup, against lilac-grey square tiles on a dark walnut worktop; ice-cyan seven-segment digits; Trebuchet-style sans in small uppercase as the legends on four keys in the right-hand panel, and an italic brand name on the door, appliance lettering only",
+    "first": "the first piece in which time itself is uneven: a clock whose seconds get longer as it nears zero, with the motion and the pitch of the sound slowing to match, and the first that is hungry",
+    "scale": "medium",
+    "usage": {
+      "input": 18,
+      "cache_write": 63385,
+      "cache_read": 598885,
+      "output": 26004,
+      "replies": 9,
+      "seconds": 381
+    }
   }
 ]
