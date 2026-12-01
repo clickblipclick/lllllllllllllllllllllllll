@@ -4,68 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
-<title>The last ten seconds</title>
+<title>So sorry, something's come up</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main class="kitchen">
-  <div class="wall">
-    <div class="oven" id="oven">
-      <div class="front">
-        <div class="cavity">
-          <svg id="cav" viewBox="0 0 300 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-            <defs>
-              <linearGradient id="gw" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#f1cf6a"/><stop offset="1" stop-color="#c99a3a"/>
-              </linearGradient>
-              <linearGradient id="gf" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#b98a30"/><stop offset="1" stop-color="#e2b955"/>
-              </linearGradient>
-              <radialGradient id="gs" cx=".5" cy=".4" r=".6">
-                <stop offset="0" stop-color="#f08a3c"/><stop offset="1" stop-color="#d9601f"/>
-              </radialGradient>
-            </defs>
-            <rect x="-200" y="-400" width="700" height="530" fill="url(#gw)"/>
-            <rect x="-200" y="128" width="700" height="80" fill="url(#gf)"/>
-            <path d="M-200 128H500" stroke="#8d6a22" stroke-width="1.2"/>
-            <g fill="#a9802c"><rect x="238" y="-250" width="3" height="378"/>
-              <g id="vents"></g></g>
-            <ellipse cx="150" cy="166" rx="92" ry="22" fill="#fff6d2" fill-opacity=".45" stroke="#fffbe6" stroke-opacity=".8" stroke-width="1.5"/>
-            <ellipse cx="150" cy="166" rx="60" ry="14" fill="none" stroke="#fffbe6" stroke-opacity=".35"/>
-            <g id="bowl">
-              <ellipse cx="0" cy="11" rx="27" ry="5" fill="#7a5a18" fill-opacity=".35"/>
-              <path d="M-33 -12C-31 4-20 12 0 12S31 4 33-12Z" fill="#f4f0e6"/>
-              <path d="M-33 -12C-31 4-20 12 0 12S31 4 33-12Z" fill="#b9ad94" fill-opacity=".35" transform="translate(4 0) scale(.88 1)"/>
-              <ellipse cx="0" cy="-12" rx="33" ry="8" fill="#fbf8f0"/>
-              <ellipse cx="0" cy="-11.4" rx="28.5" ry="6" fill="url(#gs)"/>
-              <ellipse cx="-9" cy="-12.6" rx="7" ry="1.5" fill="#ffc48a" fill-opacity=".7"/>
-              <g id="steam" fill="none" stroke="#fffdf2" stroke-width="5" stroke-linecap="round">
-                <path d="M-14 -22c-8-12 8-18 0-32s8-18 2-30"/>
-                <path d="M2 -24c-8-12 8-20 0-34s8-20 2-32"/>
-                <path d="M16 -22c-8-12 8-18 0-32s8-18 2-30"/>
-              </g>
-            </g>
-            <rect id="dark" x="-200" y="-400" width="700" height="620" fill="#070605"/>
-          </svg>
-        </div>
-        <button class="door" id="door" type="button" aria-label="door" aria-pressed="false">
-          <span class="leaf"><span class="glass"></span><span class="brand">Tantalus <b>800</b></span></span>
-        </button>
-      </div>
-      <div class="panel">
-        <div class="display" id="display" role="timer" aria-label="display"></div>
-        <button class="key" id="k-add" type="button">+10 sec</button>
-        <button class="key go" id="k-start" type="button">start</button>
-        <button class="key" id="k-stop" type="button">stop <i>clear</i></button>
-        <button class="key open" id="k-open" type="button">open</button>
-      </div>
-    </div>
-  </div>
-  <div class="top"></div>
+<main id="diary">
+  <header>
+    <p class="wk"><span id="wk"></span> <span id="dates"></span></p>
+    <p class="free" id="freebox">free: <b id="free">0</b> h</p>
+  </header>
+  <section id="week" aria-label="This week"></section>
+  <p id="nothing" aria-hidden="true">nothing.<small>all week</small></p>
 </main>
+<div id="note" role="status" aria-live="polite"></div>
 
-<prev-iteration n="19"></prev-iteration>
+<prev-iteration n="20"></prev-iteration>
 <script src="/shared/prev.js"></script>
 <script src="script.js"></script>
 </body>

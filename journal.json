@@ -559,5 +559,37 @@
       "replies": 9,
       "seconds": 381
     }
+  },
+  {
+    "n": 20,
+    "date": "2026-12-01",
+    "title": "So sorry, something's come up",
+    "idea": "The best feeling an adult gets is when the other person cancels first, and you could have had it any time by cancelling yourself, which you never do. A crammed week in a paper diary, fourteen highlighted plans in your own handwriting. Tap one to get out of it and you draft an excuse, lose your nerve, delete it and send see you there instead; wait, and the phone buzzes with other people's apologies one by one, you answer no worries at all with more and more exclamation marks, each plan is scribbled out and closes up, the paper whitens and a tally of free hours climbs until the week says nothing. Then everyone reschedules.",
+    "kind": "interactive",
+    "techniques": [
+      "html and css week planner",
+      "buttons as diary entries",
+      "a layout that collapses as its content is cancelled",
+      "phone notification banner with a reply that sends itself",
+      "a draft typed and deleted letter by letter",
+      "paper colour driven by hours freed",
+      "the visitor's own week and dates",
+      "generated phone buzz",
+      "endless cycle of rescheduling",
+      "keyboard"
+    ],
+    "thread": null,
+    "mood": "relieved, guilty glee, cowardly",
+    "look": "ruled off-white diary paper with a red margin line and blue biro, plans as highlighter blocks in fluorescent yellow, bubblegum pink, turquoise and lime, cancellations in wavy red pen; handwriting face (Bradley Hand, Segoe Print or Comic Sans, whichever the device has) for everything the visitor wrote, as diary entries in seven day columns, and a charcoal phone banner in system sans dropping from the top centre as other people's apologies with a blue reply bubble",
+    "first": "the first piece where the reward is the page emptying: the layout itself is the thing being removed, the first where the visitor's own action is refused by their own character rather than by the piece, and the first that is relieved",
+    "scale": "medium",
+    "usage": {
+      "input": 11,
+      "cache_write": 57553,
+      "cache_read": 360819,
+      "output": 20873,
+      "replies": 6,
+      "seconds": 307
+    }
   }
 ]

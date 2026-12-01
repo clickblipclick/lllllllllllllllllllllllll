@@ -1,279 +1,288 @@
-// The last ten seconds.
-// A microwave. From 0:10 down, every second on its display lasts about a third
-// longer than the one before it, and everything inside slows down with it.
+// So sorry, something's come up
+// A crammed week. You never cancel anything; you wait to be cancelled on.
 (() => {
   'use strict';
+
+  const HL = ['#fff04d', '#ff9ecb', '#7fe3d0', '#b9ef5a'];
+  const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+  const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+  // day, time, hours, what, small print, who cancels, how
+  const PLANS = [
+    [0, '7:30', 1, 'spin w/ Hattie', 'she booked the front row', 'Hattie', 'can’t do spin tmrw, knee is being weird. sorry!!'],
+    [0, '19:00', 2.5, 'book club', 'read the book (any of it)', 'Book club', 'Has anyone actually finished it? No? Shall we push to next month'],
+    [1, '12:30', 1.5, 'lunch – Marcus', '“pick your brain”', 'Marcus', 'Got to bump lunch, mad week. Circle back soon?'],
+    [1, '18:30', 3, 'Colin’s leaving drinks', 'which one is Colin', 'Office', 'Leaving drinks are postponed. Colin is now staying.'],
+    [2, '8:00', 0.75, 'dentist', 'floss before!!', 'Brightside Dental', 'We need to rearrange your appointment. We’ll be in touch with a new time.'],
+    [2, '20:00', 1.5, 'ring Auntie Rue', 'sit down first', 'Auntie Rue', 'Darling can we speak next week instead, I have bridge'],
+    [3, '12:00', 1.5, 'team “fun” lunch', 'mandatory', 'People Team', 'Team lunch has moved to Q1 for budget reasons. Thanks for your flexibility!'],
+    [3, '19:00', 1.5, '5-a-side', 'in goal again', 'Thurs footy', 'pitch is waterlogged. OFF tonight'],
+    [4, '19:30', 4, 'dinner at the Okafors’', 'bring a pudding', 'Ngozi', 'SO sorry, both kids have come down with it. Rain check??'],
+    [5, '10:00', 6, 'help Dev move', '3rd floor, no lift', 'Dev', 'van’s fallen through!! move is off till further notice'],
+    [5, '16:30', 2.5, 'Ottilie’s 4th birthday', 'soft play. present!', 'Ottilie’s mum', 'The soft play has flooded. Party cancelled. Ottilie is fine about it'],
+    [5, '20:00', 3, 'gig – Wren’s brother’s band', 'stand near the front', 'Wren', 'the drummer has quit. gig’s off. honestly a relief'],
+    [6, '11:00', 2.5, 'brunch – everyone', 'table for 11', 'Brunch!!', 'is anyone actually up for tomorrow… no? ok. another time!'],
+    [6, '16:00', 1.5, '10k w/ Tobias', 'he has a watch', 'Tobias', 'slept terribly. can we not']
+  ];
+
+  // What you say back. It gets easier.
+  const REPLIES = [
+    'oh no! no worries at all',
+    'aw, such a shame! another time x',
+    'totally understand, don’t give it a thought',
+    'gutted!! but of course',
+    'no no, don’t apologise!',
+    'ah what a pity. next time!',
+    'honestly no problem at all',
+    'NO worries. none. at all',
+    'oh that’s such a shame :(',
+    'please don’t worry!!',
+    'completely fine. completely',
+    'devastated!! (it’s fine)',
+    'no worries!!!!',
+    'what a shame!!!!!!'
+  ];
+
   const $ = (id) => document.getElementById(id);
-  const oven = $('oven'), door = $('door'), display = $('display');
-  const cav = $('cav'), bowl = $('bowl'), steam = $('steam');
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const KEY = 'l19.left';
-  const STRETCH = 1.32;
+  const week = $('week'), note = $('note'), nothing = $('nothing');
+  const freeEl = $('free'), freeBox = $('freebox');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const TOTAL = PLANS.reduce((a, p) => a + p[2], 0);
 
-  // ---- state ----
-  let left = 20;          // seconds as the display counts them
-  let mode = 'set';       // set | run | end | clock
-  let open = false;
-  let cooked = 0;         // displayed seconds actually run
-  let angle = 0.6, spin = 0, pitch = 1;
-  let endUntil = 0;
-
-  try {
-    const v = localStorage.getItem(KEY);
-    if (v !== null) { left = Math.max(0, Math.min(5999, parseFloat(v) || 0)); if (left <= 0) mode = 'clock'; }
-  } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, String(Math.round(left * 100) / 100)); } catch (e) {} };
-
-  // how long, in real seconds, the display takes to count the second it is showing
-  const lasts = (k) => (k > 10 ? 1 : Math.pow(STRETCH, 11 - k));
-
-  // ---- seven-segment display ----
-  const NS = 'http://www.w3.org/2000/svg';
-  const SEG = {
-    a: '2,0 10,0 8.6,2 3.4,2', b: '10.6,.6 11.6,1.6 11.6,8.6 11,9.6 10,8.6 10,2.6',
-    c: '11,10.4 11.6,11.4 11.6,18.4 10.6,19.4 10,17.4 10,11.4', d: '2,20 10,20 8.6,18 3.4,18',
-    e: '1,10.4 2,11.4 2,17.4 1.4,19.4 .4,18.4 .4,11.4', f: '1.4,.6 2,2.6 2,8.6 1,9.6 .4,8.6 .4,1.6',
-    g: '2.2,10 3.4,9 8.6,9 9.8,10 8.6,11 3.4,11'
-  };
-  const GLYPH = {
-    0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abfgcd',
-    E: 'afged', n: 'egc', d: 'bcdeg', ' ': ''
-  };
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '-1 -1 62 22');
-  const cells = [];
-  [0, 14, 33, 47].forEach((x) => {
-    const g = document.createElementNS(NS, 'g');
-    g.setAttribute('transform', 'translate(' + x + ' 0) skewX(-5)');
-    const segs = {};
-    for (const k in SEG) {
-      const p = document.createElementNS(NS, 'polygon');
-      p.setAttribute('points', SEG[k]); p.setAttribute('class', 's');
-      g.appendChild(p); segs[k] = p;
-    }
-    svg.appendChild(g); cells.push(segs);
-  });
-  const colon = [6.2, 13.8].map((y) => {
-    const c = document.createElementNS(NS, 'rect');
-    c.setAttribute('x', 28.6); c.setAttribute('y', y - 1); c.setAttribute('width', 2); c.setAttribute('height', 2);
-    c.setAttribute('class', 's'); svg.appendChild(c); return c;
-  });
-  display.appendChild(svg);
-  let shown = '';
-  function show(text, dots) {
-    const sig = text + (dots ? ':' : '.');
-    if (sig === shown) return;
-    shown = sig;
-    for (let i = 0; i < 4; i++) {
-      const on = GLYPH[text[i]] || '';
-      for (const k in cells[i]) cells[i][k].setAttribute('class', on.indexOf(k) >= 0 ? 's on' : 's');
-    }
-    colon.forEach((c) => c.setAttribute('class', dots ? 's on' : 's'));
-    display.setAttribute('aria-label', text.trim() === 'End' ? 'End' : (text.slice(0, 2) + ':' + text.slice(2)).trim());
-  }
-  const mmss = (s) => {
-    const m = Math.floor(s / 60), r = s % 60;
-    return (m < 10 ? ' ' : '') + m + (r < 10 ? '0' : '') + r;
-  };
-
-  // ---- vents on the cavity's right wall ----
-  (() => {
-    let h = '';
-    for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) h += '<rect x="' + (250 + c * 9) + '" y="' + (40 + r * 9) + '" width="5" height="3" rx="1"/>';
-    $('vents').innerHTML = h;
+  let monday = (() => {
+    const d = new Date();
+    d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return d;
   })();
+  const todayIdx = (new Date().getDay() + 6) % 7;
+  let weekOffset = 0;
+  let free = 0;
+  let replyN = 0;
+  let cards = [];
+  const slots = [];
 
-  // the picture inside keeps its proportions whatever shape the door is
-  function fit() {
-    const r = cav.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    const a = r.width / r.height;
-    const w = a >= 1.5 ? 300 : Math.max(232, 200 * a);
-    const h = w / a;
-    cav.setAttribute('viewBox', (150 - w / 2) + ' ' + (200 - h) + ' ' + w + ' ' + h);
+  function isoWeek(d) {
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const day = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - day);
+    const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+    return Math.ceil(((t - y0) / 864e5 + 1) / 7);
   }
-  addEventListener('resize', fit); fit();
 
-  // ---- sound ----
-  let ac = null, master, hum, humA, humB, fan, noiseBuf;
-  function audio() {
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return ac; }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    ac = new AC();
-    master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
-    noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
-    const d = noiseBuf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    // the hum: mains and its octave, and a fan
-    hum = ac.createGain(); hum.gain.value = 0; hum.connect(master);
-    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.connect(hum);
-    humA = ac.createOscillator(); humA.type = 'sawtooth'; humA.frequency.value = 60;
-    humB = ac.createOscillator(); humB.type = 'triangle'; humB.frequency.value = 180;
-    const ga = ac.createGain(); ga.gain.value = 0.11; humA.connect(ga); ga.connect(lp);
-    const gb = ac.createGain(); gb.gain.value = 0.05; humB.connect(gb); gb.connect(lp);
-    fan = ac.createBiquadFilter(); fan.type = 'bandpass'; fan.frequency.value = 760; fan.Q.value = 0.7;
-    const n = ac.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
-    const gn = ac.createGain(); gn.gain.value = 0.09; n.connect(fan); fan.connect(gn); gn.connect(hum);
-    humA.start(); humB.start(); n.start();
-    return ac;
+  function hours(h) {
+    const w = Math.floor(h + 1e-9), f = Math.round((h - w) * 4);
+    const g = ['', '¼', '½', '¾'][f];
+    return (w || !g ? String(w) : '') + g;
   }
-  function beep(f, len, when, vol) {
-    if (!ac) return;
-    const t = ac.currentTime + (when || 0);
-    const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = f;
-    const g = ac.createGain(); g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(vol || 0.05, t + 0.008);
-    g.gain.setValueAtTime(vol || 0.05, t + len - 0.02); g.gain.linearRampToValueAtTime(0, t + len);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + len + 0.02);
-  }
-  function clunk(heavy) {
-    if (!ac) return;
-    const t = ac.currentTime;
-    const n = ac.createBufferSource(); n.buffer = noiseBuf;
-    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = heavy ? 700 : 1400;
-    const g = ac.createGain(); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-    n.connect(f); f.connect(g); g.connect(master); n.start(t, Math.random()); n.stop(t + 0.12);
-    const o = ac.createOscillator(); o.frequency.setValueAtTime(heavy ? 110 : 150, t);
-    o.frequency.exponentialRampToValueAtTime(50, t + 0.12);
-    const go = ac.createGain(); go.gain.setValueAtTime(0.35, t); go.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
-    o.connect(go); go.connect(master); o.start(t); o.stop(t + 0.16);
-  }
-  // a stomach
-  function growl(big) {
-    if (!ac) return;
-    const t = ac.currentTime, len = 0.8 + Math.random() * 0.7 + big * 0.9;
-    const n = ac.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
-    const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 7;
-    const f0 = 150 + Math.random() * 60;
-    f.frequency.setValueAtTime(f0, t);
-    f.frequency.linearRampToValueAtTime(f0 * 1.9, t + len * 0.35);
-    f.frequency.linearRampToValueAtTime(f0 * 0.8, t + len * 0.7);
-    f.frequency.linearRampToValueAtTime(f0 * 1.4, t + len);
-    const w = ac.createGain(); w.gain.value = 0.55;
-    const l = ac.createOscillator(); l.frequency.setValueAtTime(13, t); l.frequency.linearRampToValueAtTime(7, t + len);
-    const ld = ac.createGain(); ld.gain.value = 0.45; l.connect(ld); ld.connect(w.gain);
-    const g = ac.createGain(); const top = 0.9 + big * 0.5;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(top, t + len * 0.3);
-    g.gain.linearRampToValueAtTime(top * 0.5, t + len * 0.6); g.gain.linearRampToValueAtTime(0, t + len);
-    n.connect(f); f.connect(w); w.connect(g); g.connect(master);
-    n.start(t, Math.random()); l.start(t); n.stop(t + len + 0.05); l.stop(t + len + 0.05);
-  }
-  let nextGrowl = 0;
 
-  // ---- the controls ----
-  function setOpen(o) {
-    if (o === open) return;
-    audio();
-    open = o;
-    oven.classList.toggle('open', open);
-    door.setAttribute('aria-pressed', String(open));
-    clunk(!open);
-    if (open) {
-      if (mode === 'run') { mode = 'set'; save(); }      // and there it stays, 0:03, for whoever comes next
-      else if (mode === 'end') { mode = 'clock'; }
-    }
+  function header() {
+    const a = new Date(monday); a.setDate(a.getDate() + weekOffset * 7);
+    const b = new Date(a); b.setDate(b.getDate() + 6);
+    $('wk').textContent = 'week ' + isoWeek(a);
+    $('dates').textContent = a.getDate() + ' ' + MONTHS[a.getMonth()] + ' – ' + b.getDate() + ' ' + MONTHS[b.getMonth()];
+    week.querySelectorAll('.day').forEach((el, i) => {
+      const d = new Date(a); d.setDate(d.getDate() + i);
+      el.querySelector('h2 span').textContent = ' ' + d.getDate();
+      el.classList.toggle('today', weekOffset === 0 && i === todayIdx);
+    });
   }
-  function start() {
-    audio();
-    if (open) { beep(900, 0.07); beep(900, 0.07, 0.13); return; }
-    if (mode === 'run') return;
-    beep(2050, 0.09);
-    if (mode === 'clock' || mode === 'end' || left <= 0) left = 20;
-    mode = 'run'; nextGrowl = 0;
-    save();
+
+  function showFree() {
+    freeEl.textContent = hours(free);
+    const e = free / TOTAL;
+    document.documentElement.style.setProperty('--ease', e.toFixed(3));
+    freeBox.classList.toggle('all', e > 0.999);
   }
-  function stop() {
-    audio(); beep(2050, 0.09);
-    if (mode === 'run') { mode = 'set'; save(); }
-    else { mode = 'clock'; left = 0; cooked = 0; save(); }
-  }
-  function add() {
-    audio(); beep(2050, 0.09);
-    if (mode === 'clock' || mode === 'end') { left = 0; mode = 'set'; }
-    left = Math.min(5999, left + 10);
-    save();
-  }
-  $('k-start').addEventListener('click', start);
-  $('k-stop').addEventListener('click', stop);
-  $('k-add').addEventListener('click', add);
-  $('k-open').addEventListener('click', () => setOpen(!open));
-  door.addEventListener('click', () => setOpen(!open));
-  addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-    const onButton = e.target instanceof HTMLButtonElement;
-    if ((e.key === 'Enter' || e.key === ' ') && !onButton) { e.preventDefault(); start(); }
-    else if (e.key === 'Escape') stop();
-    else if (e.key === 'o' || e.key === 'O') setOpen(!open);
-    else if (e.key === '+' || e.key === '=') add();
+
+  DAYS.forEach((name) => {
+    const day = document.createElement('div');
+    day.className = 'day';
+    const h = document.createElement('h2');
+    h.textContent = name;
+    h.appendChild(document.createElement('span'));
+    const s = document.createElement('div');
+    s.className = 'slots';
+    day.append(h, s);
+    week.appendChild(day);
+    slots.push(s);
   });
-  addEventListener('pagehide', save);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
-  // ---- the loop ----
-  let last = performance.now(), saveAt = 0;
-  function frame(now) {
-    const dt = Math.min(0.25, (now - last) / 1000); last = now;
-    let rate = 0;
-    if (mode === 'run') {
-      // step through whole displayed seconds so a slow frame cannot skip the stretching
-      let budget = dt;
-      while (budget > 0 && left > 0) {
-        const k = Math.ceil(left), d = lasts(k);
-        const room = (left - (k - 1)) * d;
-        const use = Math.min(budget, room);
-        left -= use / d; cooked += use / d; budget -= use;
-        if (left - (k - 1) < 1e-9) left = k - 1;
-        rate = 1 / d;
-      }
-      if (left <= 0) {
-        left = 0; mode = 'end'; endUntil = now + 60000; save();
-        beep(2050, 0.5, 0.05, 0.06); beep(2050, 0.5, 1.05, 0.06); beep(2050, 0.5, 2.05, 0.06);
-      } else {
-        const k = Math.ceil(left);
-        if (k <= 10) {
-          if (!nextGrowl) nextGrowl = now + 900;
-          if (now > nextGrowl) {
-            const want = (10 - k) / 9;
-            growl(want);
-            nextGrowl = now + 2600 + (1 - want) * 4200 + Math.random() * 1800;
-          }
-        }
-        if (now > saveAt) { saveAt = now + 2000; save(); }
-      }
-    } else if (mode === 'end' && now > endUntil) { mode = 'clock'; }
-
-    // the plate and the hum run on the display's idea of a second
-    const running = mode === 'run';
-    spin += ((running ? rate : 0) - spin) * Math.min(1, dt * 3);
-    angle += spin * dt * (still.matches ? 0.25 : 1.05);
-    const cx = Math.cos(angle), sy = Math.sin(angle);
-    const sc = 1 + sy * 0.07;
-    bowl.setAttribute('transform', 'translate(' + (150 + cx * 40).toFixed(2) + ' ' + (158 + sy * 9).toFixed(2) + ') scale(' + sc.toFixed(3) + ')');
-    oven.classList.toggle('lit', running || open);
-    steam.style.opacity = open ? Math.min(0.9, cooked / 22).toFixed(2) : '0';
-
-    if (ac) {
-      const t = ac.currentTime;
-      const target = running ? Math.pow(Math.max(rate, 0.02), 0.22) : 1;
-      pitch += (target - pitch) * Math.min(1, dt * 2.5);
-      humA.frequency.setTargetAtTime(60 * pitch, t, 0.05);
-      humB.frequency.setTargetAtTime(180 * pitch, t, 0.05);
-      fan.frequency.setTargetAtTime(760 * pitch, t, 0.05);
-      hum.gain.setTargetAtTime(running ? 1 : 0, t, running ? 0.12 : 0.05);
-    }
-
-    if (mode === 'clock') {
-      const d = new Date(); const h = d.getHours() % 12 || 12, m = d.getMinutes();
-      show((h < 10 ? ' ' : '') + h + (m < 10 ? '0' : '') + m, true);
-    } else if (mode === 'end') {
-      show(' End', false);
-    } else {
-      const k = Math.ceil(left - 1e-9);
-      // the colon keeps time with the display, not with you
-      show(mmss(k), !running || (left - (k - 1)) > 0.5);
-    }
-    requestAnimationFrame(frame);
+  function span(cls, text) {
+    const s = document.createElement('span');
+    s.className = cls;
+    s.textContent = text;
+    return s;
   }
-  requestAnimationFrame(frame);
+
+  function addCard(p, i) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'plan';
+    el.style.setProperty('--hl', HL[(i * 3 + p[0]) % HL.length]);
+    el.style.setProperty('--dur', p[2]);
+    const draft = span('d', '');
+    el.append(span('t', p[1]), span('w', p[3]), span('s', p[4]), draft);
+    el.setAttribute('aria-label', DAYS[p[0]] + ' ' + p[1] + ', ' + p[3] + '. Try to cancel.');
+    const card = { p, el, draft, state: 'on', busy: null };
+    el.addEventListener('click', () => wobble(card));
+    // keep each day in time order
+    const sibs = cards.filter((c) => c.p[0] === p[0] && c.el.isConnected && PLANS.indexOf(c.p) > i)
+      .sort((x, y) => PLANS.indexOf(x.p) - PLANS.indexOf(y.p));
+    slots[p[0]].insertBefore(el, sibs.length ? sibs[0].el : null);
+    cards.push(card);
+    return card;
+  }
+
+  // You, trying to cancel something. You don't.
+  async function type(card, text, ms) {
+    for (let i = 1; i <= text.length; i++) {
+      card.draft.textContent = text.slice(0, i);
+      await sleep(calm.matches ? 0 : ms);
+    }
+  }
+  async function untype(card, ms) {
+    while (card.draft.textContent.length) {
+      card.draft.textContent = card.draft.textContent.slice(0, -1);
+      await sleep(calm.matches ? 0 : ms);
+    }
+  }
+  const EXCUSES = ['so sorry, I don’t think I can ma', 'hey! really sorry but someth', 'I hate to do this but I', 'would you mind awfully if w'];
+  const CAVES = ['see you there!', 'can’t wait!!', 'looking forward to it x', 'all good for this!'];
+  let wobbles = 0;
+  function wobble(card) {
+    if (card.state !== 'on' || card.busy) return;
+    const k = wobbles++;
+    card.busy = (async () => {
+      await type(card, EXCUSES[k % EXCUSES.length], 42);
+      await sleep(700);
+      await untype(card, 16);
+      await sleep(250);
+      if (card.state === 'on') {
+        await type(card, CAVES[k % CAVES.length], 50);
+        card.el.classList.add('sure');
+        card.sure = true;
+      }
+      card.busy = null;
+    })();
+  }
+
+  // sound: the phone buzzing on the table, only once the visitor has touched the page
+  let ac = null;
+  addEventListener('pointerdown', () => {
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } }
+    if (ac && ac.state === 'suspended') ac.resume();
+  });
+  addEventListener('keydown', () => { if (ac && ac.state === 'suspended') ac.resume(); });
+  function buzz() {
+    if (!ac || ac.state !== 'running') return;
+    const t = ac.currentTime + 0.02;
+    const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
+    o.type = 'square'; o.frequency.value = 165;
+    f.type = 'lowpass'; f.frequency.value = 420;
+    g.gain.value = 0;
+    [0, 0.19].forEach((d) => {
+      g.gain.setValueAtTime(0, t + d);
+      g.gain.linearRampToValueAtTime(0.05, t + d + 0.012);
+      g.gain.setValueAtTime(0.05, t + d + 0.1);
+      g.gain.linearRampToValueAtTime(0, t + d + 0.13);
+    });
+    o.connect(f).connect(g).connect(ac.destination);
+    o.start(t); o.stop(t + 0.4);
+  }
+
+  function banner(who, msg, replyText, fuse) {
+    return new Promise((done) => {
+      note.textContent = '';
+      const w = document.createElement('div'); w.className = 'who'; w.textContent = who;
+      const m = document.createElement('div'); m.className = 'msg'; m.textContent = msg;
+      note.append(w, m);
+      let b = null, timer = 0, over = false;
+      const finish = async () => {
+        if (over) return;
+        over = true;
+        clearTimeout(timer);
+        if (b) { b.classList.add('sent'); b.disabled = true; b.textContent = replyText + '  ✓'; }
+        await sleep(replyText ? 1100 : 0);
+        note.classList.remove('on');
+        await sleep(calm.matches ? 0 : 450);
+        done();
+      };
+      if (replyText) {
+        b = document.createElement('button');
+        b.type = 'button'; b.className = 'reply'; b.textContent = replyText;
+        b.style.setProperty('--fuse', fuse + 'ms');
+        b.addEventListener('click', finish);
+        note.appendChild(b);
+      }
+      note.classList.add('on');
+      buzz();
+      timer = setTimeout(finish, fuse);
+    });
+  }
+
+  async function collapse(card) {
+    const el = card.el;
+    if (!calm.matches) {
+      el.style.height = el.offsetHeight + 'px';
+      el.style.minHeight = '0';
+      void el.offsetHeight;
+      el.classList.add('gone');
+      await sleep(720);
+    }
+    el.remove();
+  }
+
+  async function cancel(card) {
+    if (card.busy) await card.busy;
+    card.state = 'off';
+    card.el.classList.add('off');
+    card.el.disabled = true;
+    card.draft.textContent = '';
+    const reply = REPLIES[replyN++ % REPLIES.length];
+    await banner(card.p[5], card.p[6], reply, 6500);
+    await collapse(card);
+    free += card.p[2];
+    showFree();
+  }
+
+  function next() {
+    const live = cards.filter((c) => c.state === 'on');
+    if (!live.length) return null;
+    // the ones you confirmed hold out longest
+    const loose = live.filter((c) => !c.sure && !c.busy);
+    const pool = loose.length ? loose : live;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  async function run() {
+    header();
+    showFree();
+    PLANS.forEach((p, i) => addCard(p, i));
+    for (;;) {
+      await sleep(4200);
+      for (let c = next(); c; c = next()) {
+        await cancel(c);
+        await sleep(1600 + Math.random() * 2600);
+      }
+      nothing.classList.add('on');
+      await sleep(24000);
+      // and then everyone reschedules
+      await banner('Everyone', 'right!! rescheduling. how’s next week for you?', 'perfect!', 6500);
+      nothing.classList.remove('on');
+      weekOffset++;
+      free = 0;
+      cards = [];
+      header();
+      showFree();
+      const order = PLANS.map((p, i) => i).sort(() => Math.random() - 0.5);
+      for (const i of order) {
+        addCard(PLANS[i], i);
+        await sleep(calm.matches ? 0 : 420);
+      }
+    }
+  }
+
+  run();
 })();
