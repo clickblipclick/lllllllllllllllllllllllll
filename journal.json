@@ -591,5 +591,42 @@
       "replies": 6,
       "seconds": 307
     }
+  },
+  {
+    "n": 21,
+    "date": "2026-12-02",
+    "title": "The boundary shall follow the river",
+    "idea": "A border drawn down the middle of a river is correct for about a generation: the river goes on moving, and where it cuts through its own bend overnight the line stays in the old channel, so land, towns and the river's own name are left on the wrong side. A simulated meandering river between two invented states, drawn after the manner of Harold Fisk's 1944 meander maps of the lower Mississippi, every former course kept as a ribbon of its own colour. The years pass by themselves and faster if you hold; you can found towns, which are always built on the bank and then washed away or stranded miles inland still called Landing and Ferry, and you can appoint a commission to resurvey the boundary, which takes seven years, moves towns from one state to the other without moving them, and is right on the day it is signed. Nothing is data: the river, states and towns are invented and every figure is measured from the simulation.",
+    "kind": "interactive",
+    "techniques": [
+      "canvas 2d",
+      "meandering river simulation: bank erosion from curvature summed from upstream",
+      "neck cutoffs found with a spatial hash",
+      "a boundary that shares the river's nodes until a cutoff freezes them",
+      "former courses stamped to an offscreen canvas every twenty years and slowly faded",
+      "point-in-region by crossing parity for state and bank",
+      "area on the wrong side measured by column sweep",
+      "generated town and lake names",
+      "lettering along a moving path",
+      "label collision avoidance",
+      "tap to found, hold to speed the years",
+      "a delayed action: a commission that reports seven years later",
+      "html cartouche with live figures and legend",
+      "axes swapped for tall windows",
+      "keyboard"
+    ],
+    "thread": null,
+    "mood": "vast, geological, indifferent, dryly legal",
+    "look": "sage-khaki map ground under tangled opaque ribbons of salmon, mustard, mint, brick, sky blue, lavender and olive, a white river outlined in ink, a rose dash-dot boundary with a pink tint, section grid and neatline; Didot-style high-contrast serif, italic for water and notes, letterspaced capitals for the states; text is map lettering scattered on the features themselves (town names with a small italic status, lake names, acreages) plus a boxed cartouche at the bottom right holding title, treaty clause, four dotted-leader figures, a legend of years and one line of dated news",
+    "first": "the first piece that riffs on a named work (Fisk's meander maps), the first whose subject is a landscape reshaping itself over simulated centuries while keeping every former state of itself visible, and the first where the visitor's marks are not refused or erased but simply left behind by the thing they were attached to",
+    "scale": "large",
+    "usage": {
+      "input": 33,
+      "cache_write": 102990,
+      "cache_read": 1592530,
+      "output": 59784,
+      "replies": 17,
+      "seconds": 834
+    }
   }
 ]

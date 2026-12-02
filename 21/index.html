@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>The boundary shall follow the river</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="map" role="img" aria-label="A map of a meandering river between two states. The river keeps moving; the boundary drawn along it stays where the river used to be."></canvas>
+<section id="cartouche" aria-label="Title and legend of the map">
+<p class="k">Map of the</p>
+<h1>Boundary</h1>
+<p class="k">between the states of</p>
+<p class="st">Tallis <i>&amp;</i> Okena</p>
+<p class="q">&ldquo;The boundary shall follow the middle of the main channel of the River Wend.&rdquo;</p>
+<p class="yr"><span id="surv">Surveyed 1803.</span> River as of <b id="yr">1803</b><span id="conj"></span>.</p>
+<dl>
+<div><dt>River</dt><dd id="s-riv">&nbsp;</dd></div>
+<div><dt>Boundary</dt><dd id="s-bnd">&nbsp;</dd></div>
+<div><dt>Tallis beyond the river</dt><dd id="s-t">&nbsp;</dd></div>
+<div><dt>Okena beyond the river</dt><dd id="s-o">&nbsp;</dd></div>
+</dl>
+<ol id="legend" aria-label="Former courses of the river, by year"></ol>
+<p class="btns"><button id="resurvey" type="button">Resurvey</button><button id="found" type="button">Found a town</button></p>
+<p id="note" aria-live="polite">Touch a bank to found a town. Hold to let the years go faster.</p>
+</section>
+
+<prev-iteration n="21"></prev-iteration>
+<script src="/shared/prev.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
