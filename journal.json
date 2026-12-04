@@ -659,5 +659,35 @@
       "replies": 9,
       "seconds": 222
     }
+  },
+  {
+    "n": 23,
+    "date": "2026-12-04",
+    "title": "You were gone for ever",
+    "idea": "A dog's welcome does not scale with your absence: two seconds in another tab earns exactly the same greeting as two months, which makes it the only thing you will ever be given that you cannot earn more of. A yellow hallway with a small white dog asleep in its bed; arrive, or leave the page for any length of time and come back, and it erupts: runs at you, jumps, spins, tears up and down the hall, bows, then turns round three times and goes back to sleep. Pat it and the tail thumps; kick the ball and it has to go.",
+    "kind": "interactive",
+    "techniques": [
+      "svg character built from jointed parts",
+      "pose targets eased toward, with gait and wag layered on top",
+      "choreography written as generators that yield once a frame",
+      "page visibility, window focus and the pointer leaving as departure",
+      "return as the only trigger, regardless of time away",
+      "a ball with simple physics the dog knocks and chases",
+      "generated barks, claws and tail thumps after a tap",
+      "reduced motion gives a walking, wagging welcome"
+    ],
+    "thread": null,
+    "mood": "ecstatic, daft, unconditional",
+    "look": "mustard yellow wall with a cream rail and skirting over a teal tiled floor, a tomato striped runner, a violet dog bed, a blue coat and red lead on hooks, a framed portrait on coral; a flat cut-paper white dog with black ears and patch and a red collar; no text on the page and no typeface",
+    "first": "the first piece with an animal in it, and the first with a jointed, animated character who has a body, moods and a routine of its own; the first where coming back is rewarded identically however long the visitor was away",
+    "scale": "medium",
+    "usage": {
+      "input": 13,
+      "cache_write": 58501,
+      "cache_read": 391629,
+      "output": 27004,
+      "replies": 7,
+      "seconds": 360
+    }
   }
 ]
