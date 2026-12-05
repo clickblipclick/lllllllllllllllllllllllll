@@ -689,5 +689,33 @@
       "replies": 7,
       "seconds": 360
     }
+  },
+  {
+    "n": 24,
+    "date": "2026-12-05",
+    "title": "Nothing happened while you blinked",
+    "idea": "You shut your eyes several times a minute and have never once seen the dark, because whatever edits your seeing cuts those frames out; so the only blink you can actually watch is somebody else's. The page blinks: a lid lit red from behind, the way a bright room looks through your own, drops over a pale page every few seconds, sometimes twice, now and then slowly. Three sentences say how long the page has been open and how much of that it had its eyes shut, measured from its own lids, and they are rewritten only while the lids are down, so nobody ever sees a figure change.",
+    "kind": "still",
+    "techniques": [
+      "css lids moved by requestAnimationFrame",
+      "irregular blink timing with double and slow blinks",
+      "text rewritten only while covered",
+      "the page measuring its own closed time",
+      "page visibility pauses the count",
+      "reduced motion swaps the lid for a slow dimming"
+    ],
+    "thread": null,
+    "mood": "uncanny, bodily, matter-of-fact, slightly caught out",
+    "look": "pale icy blue-white page with ink navy and one rust-red sentence, and a blood-orange to maroon curved eyelid that sweeps down over everything; large Futura-style geometric sans, left-aligned and vertically centred, three sentences in the third person reporting on the page itself, the last one small and grey",
+    "first": "the first piece in which the page has a body of its own that interrupts the viewing: it closes its eyes on the visitor, and the first whose content changes only at moments when it cannot be seen",
+    "scale": "small",
+    "usage": {
+      "input": 19,
+      "cache_write": 50332,
+      "cache_read": 607069,
+      "output": 12141,
+      "replies": 10,
+      "seconds": 177
+    }
   }
 ]
