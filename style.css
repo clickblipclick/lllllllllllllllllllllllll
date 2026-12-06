@@ -1,61 +1,64 @@
-/* 24. Nothing happened while you blinked */
-html, body { margin: 0; height: 100%; }
+/* 25. Everything must go. A blue tarpaulin, manila tags, dayglo price dots.
+   Each tag is as big as its price. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: #1b55b6; }
 body {
-  background: #e9f1f4;
-  color: #0c2233;
-  overflow: hidden;
-  font-family: Futura, "Century Gothic", "Avenir Next", Avenir, "Trebuchet MS", sans-serif;
+  min-height: 100vh;
+  font-family: Rockwell, "Rockwell Nova", "American Typewriter", "Roboto Slab", "Courier New", serif;
+  font-size: clamp(14px, 0.5vw + 12px, 19px);
+  color: #2a1c10;
+  background-color: #1b55b6;
+  background-image:
+    linear-gradient(101deg, transparent 0 31%, rgba(255,255,255,.10) 31.4%, transparent 33% 62%, rgba(0,0,30,.16) 62.3%, transparent 64%),
+    linear-gradient(174deg, transparent 0 44%, rgba(255,255,255,.08) 44.3%, transparent 46% 79%, rgba(0,0,30,.14) 79.2%, transparent 81%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0,0,40,.10) 0 1px, transparent 1px 3px);
 }
-main {
-  position: fixed; inset: 0;
-  display: flex; flex-direction: column; justify-content: center;
-  padding: 0 8vw 6vh;
-  box-sizing: border-box;
-}
-p {
-  margin: 0 0 .5em;
-  max-width: 17em;
-  font-size: clamp(1.9rem, 5.4vw, 4.2rem);
-  line-height: 1.12;
-  font-weight: 500;
-  letter-spacing: -.01em;
-  font-variant-numeric: tabular-nums;
-}
-#shut { color: #c23a12; }
-#you {
-  margin-top: 1.6em;
-  font-size: clamp(1rem, 1.7vw, 1.25rem);
-  line-height: 1.4;
-  font-weight: 400;
-  letter-spacing: .01em;
-  max-width: 24em;
-  color: #47606f;
-}
+main { max-width: 1500px; margin: 0 auto; padding: 5vh 5vw 110px; overflow: hidden; }
 
-/* the lids: seen from inside, lit through */
-#lid, #lower {
-  position: fixed; left: -25vw; width: 150vw;
-  pointer-events: none;
-  will-change: transform;
+.card {
+  display: block; width: fit-content; max-width: 100%;
+  margin: 0 auto 6vh; padding: 1.1em 1.6em 1.2em;
+  background: #e9ff1f; color: #0b0b0b; text-align: center;
+  transform: rotate(-1.6deg);
+  box-shadow: 0 1px 0 #b9cc00, 4px 9px 0 rgba(0,0,40,.28);
 }
-#lid {
-  top: -30vh; height: 122vh;
-  border-radius: 0 0 50% 50% / 0 0 26vh 26vh;
+.card h1 {
+  font-size: clamp(2.1rem, 8.6vw, 6.4rem); line-height: .9; font-weight: 900;
+  text-transform: uppercase; letter-spacing: -.02em;
+}
+.card p { margin-top: .7em; font-size: clamp(.8rem, 1.5vw, 1.15rem); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.card p + p { margin-top: .25em; font-weight: 400; letter-spacing: .03em; }
+.card i { display: inline-block; width: .45em; height: .45em; margin: 0 .35em .1em; background: currentColor; border-radius: 50%; vertical-align: middle; }
+
+#lots {
+  list-style: none; display: flex; flex-wrap: wrap;
+  align-items: center; justify-content: center; gap: 2.2em 2em;
+}
+.lot {
+  position: relative; font-size: calc(var(--s) * 1em);
+  width: 13.5em; max-width: 100%;
+  padding: .9em 3.4em .95em 2.6em;
+  transform: rotate(var(--r));
+  filter: drop-shadow(.12em .22em 0 rgba(0,0,40,.3));
+}
+.lot::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
   background:
-    radial-gradient(ellipse 60% 50% at 50% 62%, #e2551c 0%, #a82a0c 45%, #4a0d06 100%);
-  box-shadow: 0 6px 0 #1d0503, 0 18px 40px rgba(40, 6, 2, .45);
-  transform: translateY(-101%);
+    radial-gradient(circle at 1.15em 50%, #1b55b6 0 .3em, #8a6a3a .31em .46em, transparent .48em),
+    linear-gradient(#ecd6a0, #e2c88c);
+  clip-path: polygon(1.1em 0, 100% 0, 100% 100%, 1.1em 100%, 0 calc(100% - 1.1em), 0 1.1em);
 }
-#lower {
-  bottom: -30vh; height: 48vh;
-  border-radius: 50% 50% 0 0 / 14vh 14vh 0 0;
-  background: linear-gradient(#7a1a09, #4a0d06);
-  box-shadow: 0 -4px 0 #1d0503;
-  transform: translateY(101%);
+.lot b { display: block; font-size: .62em; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; opacity: .65; margin-bottom: .35em; }
+.lot strong { display: block; font-weight: 700; line-height: 1.12; }
+.lot span { display: block; margin-top: .3em; font-size: .78em; line-height: 1.25; }
+.lot em {
+  position: absolute; right: -.75em; top: -.8em;
+  width: 3.9em; height: 3.9em; border-radius: 50%;
+  display: grid; place-content: center; text-align: center;
+  background: #ff4f12; color: #0b0b0b;
+  font-style: normal; font-weight: 900; font-size: 1.02em; line-height: .95;
+  transform: rotate(var(--q));
+  box-shadow: inset 0 0 0 1px rgba(120,20,0,.25);
 }
-body.soft #lid, body.soft #lower {
-  top: 0; bottom: 0; left: 0; width: 100vw; height: 100vh;
-  border-radius: 0; box-shadow: none;
-  transform: none; opacity: 0;
-}
-body.soft #lower { display: none; }
+.lot em small { display: block; font-size: .5em; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin-top: .15em; }

@@ -717,5 +717,34 @@
       "replies": 10,
       "seconds": 177
     }
+  },
+  {
+    "n": 25,
+    "date": "2026-12-06",
+    "title": "Everything must go",
+    "idea": "A house clearance prices a life at what a stranger will pay on a Sunday, and by that measure the things that mattered most are worth least: the ring goes by weight, the frames are a pound each and the photographs come out. The page is a blue tarpaulin laid with twenty-five manila lot tags, dearest first, each drawn as large as its price, so the fridge is the first thing you see and you have to hunt for the diaries. Nothing moves and nothing is data; the house and every lot are invented.",
+    "kind": "still",
+    "techniques": [
+      "html and css only for the drawing",
+      "tags built from a priced list",
+      "element size as a log of price",
+      "sorted dearest first",
+      "css gradient tarpaulin weave and creases",
+      "clip-path luggage tags with a punched hole",
+      "fixed pseudo-random scatter"
+    ],
+    "thread": null,
+    "mood": "mordant, brisk, unsentimental",
+    "look": "saturated tarpaulin blue ground, manila luggage tags, fluorescent orange round price stickers and one dayglo yellow sale card across the top; Rockwell-style slab serif (typewriter fallback) in near-black; text is a dealer’s lot tickets scattered over the whole page, a lot number, an item and a terse condition note, with the price on the sticker; a shouted uppercase sign as heading, no caption",
+    "first": "the first piece written as a priced inventory, where the price is the commentary and the size of each thing on the page is set by what it would fetch rather than by what it is",
+    "scale": "small",
+    "usage": {
+      "input": 14,
+      "cache_write": 54321,
+      "cache_read": 324771,
+      "output": 14234,
+      "replies": 6,
+      "seconds": 181
+    }
   }
 ]

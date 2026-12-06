@@ -1,91 +1,58 @@
-// 24. Nothing happened while you blinked
-// The page blinks, as you do. Its figures are only ever rewritten while
-// its lids are down, so no one has seen them change. The time it reports
-// as shut is its own, measured; nothing here is data.
-(() => {
-  const lid = document.getElementById("lid");
-  const lower = document.getElementById("lower");
-  const pOpen = document.getElementById("open");
-  const pShut = document.getElementById("shut");
-  const pYou = document.getElementById("you");
-  const soft = matchMedia("(prefers-reduced-motion: reduce)");
-  const setSoft = () => document.body.classList.toggle("soft", soft.matches);
-  setSoft();
-  soft.addEventListener("change", setSoft);
+// 25. Everything must go.
+// A house clearance. Nothing here is data: the house, the lots and the
+// prices are invented. Each tag is drawn as large as its price, and the
+// lots are laid out dearest first.
+(function () {
+  // [lot number, pounds, sticker, sticker small print, what, note]
+  var lots = [
+    [31, 70, "£70", "by weight", "Ring, gold, 9 carat", "Engraved inside. Will polish out."],
+    [2, 60, "£60", "", "Fridge-freezer", "Works. Drawings on the door come off."],
+    [7, 45, "£45", "", "Television, 43 inch", "With remote."],
+    [8, 35, "£35", "", "Armchair, electric recliner", "One owner."],
+    [40, 25, "£25", "", "Lawnmower", "Starts."],
+    [29, 20, "£20", "", "Medals, three, with ribbons", "No paperwork."],
+    [41, 12, "£12", "", "Stepladder", ""],
+    [5, 10, "£10", "", "Dinner service, six place, boxed", "Kept for best. Never used."],
+    [19, 8, "£8", "", "Sewing machine in case", "Still threaded."],
+    [22, 5, "£5", "", "Mattress, double", "Good on the left side."],
+    [24, 4, "£4", "", "Suit, 38 short", "Worn twice."],
+    [36, 2, "£2", "each", "Presents, wrapped, two", "Tags say “for Sam”. Contents unknown."],
+    [12, 1, "£1", "each", "Picture frames, about thirty", "Photographs come out."],
+    [10, 1, "£1", "", "Answering machine", "Tape still in it."],
+    [15, 0.5, "50p", "each", "Reading glasses, five pairs", "One from every room."],
+    [20, 0.5, "50p", "", "Tin of buttons", ""],
+    [4, 0.2, "20p", "", "Recipe book, handwritten", "Some pages stuck together."],
+    [3, 0.1, "10p", "", "Mug, “World’s Best Grandad”", "Chipped."],
+    [11, 0.1, "10p", "", "Address book, full", "Mostly crossed out."],
+    [1, 0.05, "5p", "the lot", "Keys, assorted", "Locks unknown."],
+    [9, 0, "free", "", "Piano, upright", "Buyer collects."],
+    [42, 0, "free", "", "Tomato plants, six", "Need watering today."],
+    [17, 0, "free", "", "Christmas cards, forty years of", ""],
+    [26, 0, "free", "", "Diaries, 1971 to 2019", "Take the box."],
+    [13, 0, "free", "with any frame", "Photographs, loose", "Four shoeboxes."]
+  ];
 
-  let openMs = 0;   // time the tab has been visible
-  let shutMs = 0;   // of that, time with the lids down
-  let blinks = 0;
-  let last = performance.now();
-  let phase = "open"; // open | closing | held | opening
-  let t0 = 0, dur = 0, hold = 0;
-  let next = 1900;  // ms of open time until the next blink
-  let again = false; // a double blink
+  var list = document.getElementById("lots");
+  var top = Math.log(1 + 70 * 20);
+  function el(tag, text) { var e = document.createElement(tag); e.textContent = text; return e; }
 
-  const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
-  const span = (ms) => {
-    const s = Math.floor(ms / 1000);
-    if (s < 60) return plural(s, "second");
-    const m = Math.floor(s / 60), r = s % 60;
-    if (m < 60) return plural(m, "minute") + (r ? " " + plural(r, "second") : "");
-    const h = Math.floor(m / 60), mm = m % 60;
-    return plural(h, "hour") + (mm ? " " + plural(mm, "minute") : "");
-  };
-
-  const rewrite = () => {
-    pOpen.textContent = "This page has been open for " + span(openMs) + ".";
-    const s = shutMs / 1000;
-    pShut.textContent = "Its eyes were shut for " + (s < 100 ? s.toFixed(1) : Math.round(s)) + " of " + (openMs < 2000 ? "it" : "them") + ".";
-    pYou.textContent = blinks < 2
-      ? "So were yours, more or less."
-      : "It has blinked " + blinks + " times. You have kept roughly the same pace and saw none of yours. Neither of these figures has ever been seen to change.";
-  };
-
-  const place = (k) => { // k: 0 open, 1 shut
-    if (document.body.classList.contains("soft")) {
-      lid.style.opacity = (k * 0.92).toFixed(3);
-      lid.style.transform = lower.style.transform = "";
-    } else {
-      lid.style.opacity = "";
-      lid.style.transform = "translateY(" + (-101 + 101 * k).toFixed(2) + "%)";
-      lower.style.transform = "translateY(" + (101 - 62 * k).toFixed(2) + "%)";
-    }
-  };
-  const ease = (x) => x * x * (3 - 2 * x);
-
-  const frame = (now) => {
-    const dt = Math.min(now - last, 100);
-    last = now;
-    if (!document.hidden) {
-      openMs += dt;
-      const slow = document.body.classList.contains("soft") ? 3.2 : 1;
-      if (phase === "open") {
-        next -= dt;
-        if (next <= 0) {
-          phase = "closing"; t0 = now;
-          const long = !again && Math.random() < 0.12; // now and then, a slow one
-          dur = (long ? 260 : 95) * slow;
-          hold = long ? 520 : 70 + Math.random() * 50;
-        }
-      } else if (phase === "closing") {
-        const x = (now - t0) / dur;
-        if (x > 0.6) shutMs += dt;
-        if (x >= 1) { place(1); phase = "held"; t0 = now; blinks++; rewrite(); }
-        else place(ease(x));
-      } else if (phase === "held") {
-        shutMs += dt;
-        if (now - t0 >= hold) { phase = "opening"; t0 = now; dur = (dur > 200 * slow ? 420 : 170) * slow; }
-      } else {
-        const x = (now - t0) / dur;
-        if (x < 0.4) shutMs += dt;
-        if (x >= 1) {
-          place(0); phase = "open";
-          if (!again && Math.random() < 0.16) { again = true; next = 140; }
-          else { again = false; next = (2600 + Math.random() * 4200) * (slow > 1 ? 1.6 : 1); }
-        } else place(1 - ease(x));
-      }
-    }
-    requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
+  lots.forEach(function (l, i) {
+    var li = document.createElement("li");
+    li.className = "lot";
+    // size by price, on a log scale so that free is still legible
+    var s = 0.8 + 0.95 * Math.log(1 + l[1] * 20) / top;
+    // a fixed scatter, so the table is the same for everyone
+    var r = (((i * 37) % 11) - 5) * 0.55;
+    var q = (((i * 53) % 13) - 6) * 2.2;
+    li.style.setProperty("--s", s.toFixed(3));
+    li.style.setProperty("--r", r.toFixed(2) + "deg");
+    li.style.setProperty("--q", q.toFixed(1) + "deg");
+    li.appendChild(el("b", "Lot " + l[0]));
+    li.appendChild(el("strong", l[4]));
+    if (l[5]) li.appendChild(el("span", l[5]));
+    var price = el("em", l[2]);
+    if (l[3]) price.appendChild(el("small", l[3]));
+    li.appendChild(price);
+    list.appendChild(li);
+  });
 })();
