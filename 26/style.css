@@ -1,0 +1,75 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #140607;
+  overflow: hidden;
+}
+#sun {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#you, #log {
+  position: fixed;
+  font: 400 12px/1.55 Optima, Candara, "Gill Sans", "Gill Sans MT", "Segoe UI", sans-serif;
+  letter-spacing: 0.09em;
+  color: #f3d9c4;
+  font-variant-numeric: tabular-nums;
+}
+#you {
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+#you i {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 5px;
+  height: 5px;
+  border: 1px solid #f3d9c4;
+  border-radius: 50%;
+}
+#you span {
+  position: absolute;
+  top: -9px;
+  right: 10px;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+}
+#log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  right: max(18px, env(safe-area-inset-right));
+  text-align: right;
+  max-width: 21em;
+}
+#log li {
+  margin: 0 0 0.75em;
+  opacity: 0.4;
+}
+#log li:first-child { opacity: 1; }
+#log li:nth-child(2) { opacity: 0.72; }
+#log li:nth-child(3) { opacity: 0.55; }
+#log li.hit { color: #fff6a8; opacity: 1; }
+#log b {
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  display: block;
+  color: #e58a7b;
+}
+body.tall #log {
+  right: auto;
+  left: 50%;
+  width: min(21em, 86vw);
+  margin-left: calc(min(21em, 86vw) / -2);
+  text-align: center;
+}
+body.tall #you span { right: auto; left: 10px; }

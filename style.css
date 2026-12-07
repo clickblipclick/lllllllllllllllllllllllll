@@ -1,64 +1,75 @@
-/* 25. Everything must go. A blue tarpaulin, manila tags, dayglo price dots.
-   Each tag is as big as its price. */
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html { background: #1b55b6; }
-body {
-  min-height: 100vh;
-  font-family: Rockwell, "Rockwell Nova", "American Typewriter", "Roboto Slab", "Courier New", serif;
-  font-size: clamp(14px, 0.5vw + 12px, 19px);
-  color: #2a1c10;
-  background-color: #1b55b6;
-  background-image:
-    linear-gradient(101deg, transparent 0 31%, rgba(255,255,255,.10) 31.4%, transparent 33% 62%, rgba(0,0,30,.16) 62.3%, transparent 64%),
-    linear-gradient(174deg, transparent 0 44%, rgba(255,255,255,.08) 44.3%, transparent 46% 79%, rgba(0,0,30,.14) 79.2%, transparent 81%),
-    repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgba(0,0,40,.10) 0 1px, transparent 1px 3px);
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #140607;
+  overflow: hidden;
 }
-main { max-width: 1500px; margin: 0 auto; padding: 5vh 5vw 110px; overflow: hidden; }
-
-.card {
-  display: block; width: fit-content; max-width: 100%;
-  margin: 0 auto 6vh; padding: 1.1em 1.6em 1.2em;
-  background: #e9ff1f; color: #0b0b0b; text-align: center;
-  transform: rotate(-1.6deg);
-  box-shadow: 0 1px 0 #b9cc00, 4px 9px 0 rgba(0,0,40,.28);
+#sun {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
-.card h1 {
-  font-size: clamp(2.1rem, 8.6vw, 6.4rem); line-height: .9; font-weight: 900;
-  text-transform: uppercase; letter-spacing: -.02em;
+#you, #log {
+  position: fixed;
+  font: 400 12px/1.55 Optima, Candara, "Gill Sans", "Gill Sans MT", "Segoe UI", sans-serif;
+  letter-spacing: 0.09em;
+  color: #f3d9c4;
+  font-variant-numeric: tabular-nums;
 }
-.card p { margin-top: .7em; font-size: clamp(.8rem, 1.5vw, 1.15rem); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-.card p + p { margin-top: .25em; font-weight: 400; letter-spacing: .03em; }
-.card i { display: inline-block; width: .45em; height: .45em; margin: 0 .35em .1em; background: currentColor; border-radius: 50%; vertical-align: middle; }
-
-#lots {
-  list-style: none; display: flex; flex-wrap: wrap;
-  align-items: center; justify-content: center; gap: 2.2em 2em;
+#you {
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
 }
-.lot {
-  position: relative; font-size: calc(var(--s) * 1em);
-  width: 13.5em; max-width: 100%;
-  padding: .9em 3.4em .95em 2.6em;
-  transform: rotate(var(--r));
-  filter: drop-shadow(.12em .22em 0 rgba(0,0,40,.3));
+#you i {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 5px;
+  height: 5px;
+  border: 1px solid #f3d9c4;
+  border-radius: 50%;
 }
-.lot::before {
-  content: ""; position: absolute; inset: 0; z-index: -1;
-  background:
-    radial-gradient(circle at 1.15em 50%, #1b55b6 0 .3em, #8a6a3a .31em .46em, transparent .48em),
-    linear-gradient(#ecd6a0, #e2c88c);
-  clip-path: polygon(1.1em 0, 100% 0, 100% 100%, 1.1em 100%, 0 calc(100% - 1.1em), 0 1.1em);
+#you span {
+  position: absolute;
+  top: -9px;
+  right: 10px;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.22em;
 }
-.lot b { display: block; font-size: .62em; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; opacity: .65; margin-bottom: .35em; }
-.lot strong { display: block; font-weight: 700; line-height: 1.12; }
-.lot span { display: block; margin-top: .3em; font-size: .78em; line-height: 1.25; }
-.lot em {
-  position: absolute; right: -.75em; top: -.8em;
-  width: 3.9em; height: 3.9em; border-radius: 50%;
-  display: grid; place-content: center; text-align: center;
-  background: #ff4f12; color: #0b0b0b;
-  font-style: normal; font-weight: 900; font-size: 1.02em; line-height: .95;
-  transform: rotate(var(--q));
-  box-shadow: inset 0 0 0 1px rgba(120,20,0,.25);
+#log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  right: max(18px, env(safe-area-inset-right));
+  text-align: right;
+  max-width: 21em;
 }
-.lot em small { display: block; font-size: .5em; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin-top: .15em; }
+#log li {
+  margin: 0 0 0.75em;
+  opacity: 0.4;
+}
+#log li:first-child { opacity: 1; }
+#log li:nth-child(2) { opacity: 0.72; }
+#log li:nth-child(3) { opacity: 0.55; }
+#log li.hit { color: #fff6a8; opacity: 1; }
+#log b {
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  display: block;
+  color: #e58a7b;
+}
+body.tall #log {
+  right: auto;
+  left: 50%;
+  width: min(21em, 86vw);
+  margin-left: calc(min(21em, 86vw) / -2);
+  text-align: center;
+}
+body.tall #you span { right: auto; left: 10px; }

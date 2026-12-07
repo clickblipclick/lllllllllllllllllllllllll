@@ -746,5 +746,35 @@
       "replies": 6,
       "seconds": 181
     }
+  },
+  {
+    "n": 26,
+    "date": "2026-12-07",
+    "title": "None of it was heading for you",
+    "idea": "Sunlight feels aimed, but nothing in the sun ever sends light outward: it is knocked about at random for an age and gets out only by having wandered to the edge, so the warmth on your hand is an accident that happened to end at you. A crimson cross-section of the sun in which one pale thread staggers from the middle, a counter of years lost climbing beside a percentage of the way out that goes down as often as up; when it stumbles over the rim it leaves at once in a ruled straight line, nearly always nowhere near the small mark labelled you, and another begins. Two figures are real: the 170,000 year photon diffusion time from Mitalas and Sills in The Astrophysical Journal, 1992, to which the average walk is scaled, and the 8 minutes 20 seconds from surface to Earth; the walk itself is the page’s own and the drawing is not to scale.",
+    "kind": "still",
+    "techniques": [
+      "webgl fragment shader",
+      "procedural noise as solar granulation",
+      "random walk accumulated in a framebuffer texture",
+      "additive line drawing into one colour channel per kind of mark",
+      "a simulated duration scaled to a published figure",
+      "a miss measured in degrees",
+      "html log of departures",
+      "Intl number formatting"
+    ],
+    "thread": null,
+    "mood": "awed, claustrophobic, cosmically snubbed",
+    "look": "blood crimson disc with a pale pink-white core, darker seething rim and thin seams, on near-black oxblood; a cream-white scribbled thread and hairline straight rays; small letterspaced Optima-style flared sans in pale cream with salmon uppercase numbers, a short right-aligned log beside a tiny ring labelled you at the right edge (centred under the sun on a phone), each line the record of one photon; no heading and no caption",
+    "first": "the first piece drawn by a shader on the graphics card, and the first whose whole event is a random walk: a path with no intention that the visitor watches fail to arrive, at a scale where the wait is the subject and the departure is over in an instant",
+    "scale": "medium",
+    "usage": {
+      "input": 27,
+      "cache_write": 56785,
+      "cache_read": 890212,
+      "output": 19544,
+      "replies": 14,
+      "seconds": 292
+    }
   }
 ]
