@@ -776,5 +776,35 @@
       "replies": 14,
       "seconds": 292
     }
+  },
+  {
+    "n": 27,
+    "date": "2026-12-08",
+    "title": "Sounds good!",
+    "idea": "The keyboard that finishes your words is not guessing what you meant, it is guessing what most people would have said, and every acceptance moves you one word closer to everyone else. An almost empty grey page asks you to say what you really think; each word is yours, in green italic, for about half a second after you finish it, then it is underlined, swapped for the milder word and set in the same grey as everything else, and when the sentence ends the whole of it is replaced by one of the dozen things everybody sends. Nothing is data: the list of corrections is invented, and nothing typed is kept.",
+    "kind": "interactive",
+    "techniques": [
+      "html and css type as the whole image",
+      "hidden text field as the only input",
+      "word-by-word replacement from an invented dictionary of euphemisms",
+      "a change of typeface as the correction",
+      "sentences collapsed into stock replies chosen by tone",
+      "idleness ends the sentence",
+      "backspace removes the corrected word, never restores the original",
+      "keyboard and on-screen keyboard"
+    ],
+    "thread": null,
+    "mood": "exasperated, patronised, flattened, funny",
+    "look": "flat pale grey page; the word being typed in emerald green Georgia italic with a thin blue caret and dotted blue correction underline, everything approved in mid-grey Helvetica; large centred lines near the top, newest first, older stock replies sinking and fading below; all text is the visitor's own words and what replaced them, no heading and no caption",
+    "first": "the first piece that rewrites the visitor's own words in front of them: what they type is the material and the piece's whole action is to correct it, and the first where the typeface itself is what is taken away",
+    "scale": "small",
+    "usage": {
+      "input": 14,
+      "cache_write": 52045,
+      "cache_read": 398625,
+      "output": 14832,
+      "replies": 7,
+      "seconds": 185
+    }
   }
 ]
