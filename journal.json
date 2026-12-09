@@ -806,5 +806,41 @@
       "replies": 7,
       "seconds": 185
     }
+  },
+  {
+    "n": 28,
+    "date": "2026-12-09",
+    "title": "A good drying day",
+    "idea": "A washing line is the only place a household shows its whole self to the street without embarrassment, because wind makes everything look glad. A back garden under a primrose sky with a sheet and two pillowcases already out and a basket on the grass; each tap pegs up the next thing, a towel, a red T-shirt, jeans, a school shirt, a baby's suit, and last a row of socks from large to tiny with one odd one, and every piece is cloth in a gusting wind that you can also push a hand through. The haze thins as the lines fill, and when the basket is empty the day is bright and a tap only brings another gust. Nothing is data; the household is invented.",
+    "kind": "interactive",
+    "techniques": [
+      "canvas 2d",
+      "cloth as verlet point grids in three dimensions",
+      "wind that acts only on the face it meets",
+      "travelling gusts and lulls",
+      "garments cut from a grid by a mask function",
+      "ropes that sag under what is pegged to them",
+      "flat shading from the cloth's own normals",
+      "oblique projection of depth",
+      "shadows cast on the lawn",
+      "pointer as a hand through the washing",
+      "layout repacked into two, three or four lines by window shape",
+      "brightness tied to progress",
+      "generated wind, peg clicks and cloth flaps",
+      "keyboard"
+    ],
+    "thread": null,
+    "mood": "breezy, contented, house-proud",
+    "look": "primrose yellow sky with cream clouds over a row of brick-pink house backs and a dark hedge, a striped spring-green lawn with daisies; white, pale blue, coral, faded red, denim, mint and yellow cotton on blue lines between brown posts, a wicker basket at the bottom right; no text on the page and no typeface",
+    "first": "the first piece made of simulated cloth: soft things with weight that billow, fold and snap in a wind with its own gusts, and the first where the visitor's part is an ordinary chore done to completion and the reward is the weather",
+    "scale": "medium",
+    "usage": {
+      "input": 15,
+      "cache_write": 80179,
+      "cache_read": 529185,
+      "output": 36800,
+      "replies": 8,
+      "seconds": 448
+    }
   }
 ]

@@ -1,72 +1,18 @@
-html, body { margin: 0; height: 100%; }
-body {
-  background: #e9eaec;
-  color: #9a9ca3;
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #f6e7a0;
   overflow: hidden;
-  cursor: text;
+}
+#yard {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-}
-
-/* the real field: present and focusable, never seen */
-#in {
-  position: fixed; left: 50%; top: 14vh;
-  width: 2px; height: 1.2em; margin: 0; padding: 0; border: 0;
-  opacity: 0; resize: none; outline: none;
-  font-size: 16px; background: transparent; color: transparent;
-}
-
-#out {
-  position: fixed; left: 0; right: 0; top: 0; bottom: 0;
-  box-sizing: border-box;
-  padding: 13vh 7vw 0;
-  display: flex; flex-direction: column; align-items: center;
-  gap: 0.5em;
-  font: 400 clamp(26px, 6.2vw, 68px)/1.16 Helvetica, Arial, sans-serif;
-  letter-spacing: -0.015em;
-  text-align: center;
-  pointer-events: none;
-}
-
-.line {
-  display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline;
-  gap: 0 0.27em; min-height: 1.16em; max-width: 100%;
-  transition: opacity 1.2s, font-size 0.8s;
-}
-.line:nth-child(2) { opacity: 0.8; }
-.line:nth-child(3) { opacity: 0.55; }
-.line:nth-child(4) { opacity: 0.36; }
-.line:nth-child(5) { opacity: 0.22; }
-.line:nth-child(6) { opacity: 0.12; }
-.line:nth-child(n+7) { opacity: 0; }
-
-/* what you typed: yours for about half a second */
-.w, .cur {
-  font-family: Georgia, "Times New Roman", serif; font-style: italic;
-  color: #087f4a; letter-spacing: 0;
-  overflow-wrap: anywhere;
-  text-decoration: underline 0.07em transparent; text-underline-offset: 0.14em;
-  transition: color 0.35s, text-decoration-color 0.15s;
-}
-/* flagged */
-.w.flag, .line.flag .w { text-decoration-color: #2f7cf6; text-decoration-style: dotted; }
-/* approved */
-.w.ok {
-  font-family: Helvetica, Arial, sans-serif; font-style: normal;
-  color: #9a9ca3; letter-spacing: -0.015em;
-}
-.w.gone { display: none; }
-
-.first .cur:empty::before { content: "say what you really think"; opacity: 0.32; }
-
-.caret {
-  align-self: center;
-  width: 0.05em; min-width: 2px; height: 0.95em; margin-left: -0.2em;
-  background: #2f7cf6; border-radius: 1px;
-  animation: blink 1.1s steps(1) infinite;
-}
-@keyframes blink { 50% { opacity: 0; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .caret { animation: none; }
-  .line, .w, .cur { transition: none; }
+  user-select: none;
+  -webkit-user-select: none;
 }
