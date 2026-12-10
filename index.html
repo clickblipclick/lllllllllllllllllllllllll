@@ -4,13 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
-<title>A good drying day</title>
+<title>Where your thumb lives</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<canvas id="yard" role="img" aria-label="A back garden with washing lines in a gusting wind. A sheet and two pillowcases are already pegged out; a basket on the grass holds the rest of a household's washing. Tap, or press space, to peg up the next thing. Move a hand through the washing to push it."></canvas>
-<prev-iteration n="28"></prev-iteration>
+<body data-state="feed">
+
+<main id="feed" aria-label="a feed of nothing in particular"><div id="inner"><div id="stories"><div id="srow"></div></div></div></main>
+
+<section id="lock" aria-label="lock screen">
+  <div id="clock"><span id="time"></span><span id="day"></span></div>
+  <div id="dots"><i></i><i></i><i></i><i></i></div>
+  <div id="pad"></div>
+</section>
+
+<div id="dim"></div>
+<canvas id="glass" aria-hidden="true"></canvas>
+<div id="tags" aria-live="polite"></div>
+
+<prev-iteration n="29"></prev-iteration>
 <script src="/shared/prev.js"></script>
 <script src="script.js"></script>
 </body>

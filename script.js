@@ -1,661 +1,562 @@
-// 28. A good drying day
-// A washing line is the only place a household shows its whole self to the
-// street without embarrassment, because wind makes everything look glad.
-// Cloth is a grid of points held together by fixed lengths (verlet), in three
-// dimensions, pushed by a wind that only acts on the face it meets.
-// Nothing is data; the household is invented.
-
+// Where your thumb lives
+// A feed of nothing, a lock screen, and the grease you leave on both.
+// Every contact is recorded on a hidden layer that is only shown when the
+// screen goes dark. Nothing is data and nothing is kept: the notes on the
+// dark glass are counted from what you did on this visit.
 (() => {
   'use strict';
 
-  const canvas = document.getElementById('yard');
-  const ctx = canvas.getContext('2d');
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 
-  // ---------- the wash, in the order it comes out of the basket ----------
+  const body = document.body;
+  const feed = $('#feed'), inner = $('#inner'), stories = $('#stories'), srow = $('#srow');
+  const pad = $('#pad'), dots = [...document.querySelectorAll('#dots i')];
+  const tagsEl = $('#tags');
+  const glass = $('#glass'), gx = glass.getContext('2d');
+  const grease = document.createElement('canvas'), gr = grease.getContext('2d');
+  const tmp = document.createElement('canvas'), tx = tmp.getContext('2d');
 
-  const rect = () => true;
-  const teeShape = (u, v) => v < 0.34 || (u > 0.2 && u < 0.8);
-  const P = {
-    white: [250, 247, 238], blue: [170, 201, 224], coral: [236, 116, 94], cream: [250, 236, 214],
-    red: [212, 82, 68], redDark: [168, 58, 52], shirt: [226, 236, 246], shirtLine: [190, 205, 224],
-    mint: [150, 212, 182], denim: [72, 104, 150], denimDark: [54, 80, 122], yellow: [245, 198, 60],
-    green: [64, 148, 108], navy: [44, 58, 98], sockBlue: [88, 168, 200], pink: [240, 148, 176],
-    orange: [240, 138, 40], purple: [120, 70, 160]
+  let W = innerWidth, H = innerHeight;
+  let state = 'feed';
+  let lastTouch = performance.now();
+  let idleLimit = 7000;
+
+  // ---------- what was done to the glass ----------
+  const S = {
+    touched: false, contactMs: 0,
+    swipes: 0, up: 0, xs: [], ys: [], mouse: false,
+    likes: 0, likeAt: null,
+    side: 0, sideAt: null,
+    code: null,
+    wakes: [],
+    rest: null,
+    offAt: null,
   };
 
-  const WASH = [
-    { w: 15, h: 11, pegs: [0, 0.34, 0.66, 1], shape: rect, col: () => P.white },
-    { w: 7, h: 5, pegs: [0.04, 0.96], shape: rect, col: (u) => (u > 0.84 ? P.white : P.blue) },
-    { w: 7, h: 5, pegs: [0.04, 0.96], shape: rect, col: (u) => (u > 0.84 ? P.white : P.blue) },
-    { w: 6, h: 9, pegs: [0.04, 0.96], shape: rect, col: (u, v) => (Math.floor(v * 7) % 2 ? P.cream : P.coral) },
-    { w: 10, h: 9, pegs: [0.06, 0.5, 0.94], shape: teeShape,
-      col: (u, v) => (v < 0.1 && Math.abs(u - 0.5) < 0.13 ? P.redDark : P.red) },
-    { w: 6, h: 12, pegs: [0.05, 0.95], shape: (u, v) => v < 0.3 || Math.abs(u - 0.5) > 0.07,
-      col: (u, v) => (v < 0.07 ? P.denimDark : P.denim) },
-    { w: 7.5, h: 7, pegs: [0.08, 0.92], shape: teeShape,
-      col: (u, v) => (Math.abs(u - 0.5) < 0.035 || (v < 0.1 && Math.abs(u - 0.5) < 0.16) ? P.shirtLine : P.shirt) },
-    { w: 5, h: 7, pegs: [0.05, 0.95], shape: rect,
-      col: (u, v) => ((Math.floor(u * 5) + Math.floor(v * 7)) % 2 ? P.white : P.green) },
-    { w: 5.5, h: 4, pegs: [0.06, 0.94], shape: (u, v) => v < 0.6 || Math.abs(u - 0.5) > 0.1,
-      col: (u) => (Math.floor(u * 11) % 2 ? P.white : P.yellow) },
-    { w: 5, h: 5.5, pegs: [0.2, 0.8],
-      shape: (u, v) => v < 0.3 || (u > 0.22 && u < 0.78 && (v < 0.68 || Math.abs(u - 0.5) > 0.07)),
-      col: (u, v) => ((Math.floor(u * 9) + 2 * Math.floor(v * 10)) % 5 === 0 ? P.white : P.mint) }
-  ];
-  const sockShape = (u, v) => u < 0.6 || v > 0.72;
-  const sock = (w, h, col) => ({ w, h, pegs: [0.3], shape: sockShape, col, gap: 0.7 });
-  const navySock = (u, v) => (v < 0.14 || (v > 0.72 && u > 0.72) ? P.red : P.navy);
-  const stripeSock = (u, v) => (Math.floor(v * 9) % 2 ? P.white : P.sockBlue);
-  const pinkSock = (u, v) => (v < 0.2 ? P.white : P.pink);
-  WASH.push(
-    sock(3, 5, navySock), sock(3, 5, navySock),
-    sock(2.3, 3.8, stripeSock), sock(2.3, 3.8, stripeSock),
-    sock(1.5, 2.4, pinkSock), sock(1.5, 2.4, pinkSock),
-    sock(2.6, 4.4, (u, v) => (Math.floor(v * 6) % 3 === 1 ? P.purple : P.orange))
-  );
-  const GAP = 1.3;
-  const ALREADY_OUT = 3;
+  // ---------- the feed ----------
+  const HEART = 'M12 20.5s-7.3-4.6-9.3-9C1.2 8.2 3.1 4.8 6.6 4.8c2 0 3.6 1 5.4 3.1 1.8-2.1 3.4-3.1 5.4-3.1 3.5 0 5.4 3.4 3.9 6.7-2 4.4-9.3 9-9.3 9z';
+  const TALK = 'M4 5.5h16v10.5H10l-4.5 3.5V16H4z';
+  const SEND = 'M3.5 11.5 20.5 4l-6 16.5-3-7z';
+  const HUES = ['#ff6b4a', '#ffc53d', '#2fbf9f', '#3d8bff', '#b46bff', '#ff5fa2', '#14b8d4', '#9bd13a', '#f2542d', '#6d5efc'];
 
-  // ---------- state ----------
-
-  let W = 0, H = 0, DPR = 1;
-  let rows = [];          // washing lines, back to front
-  let items = [];         // cloth currently pegged out
-  let slots = [];         // where each thing in WASH will go
-  let hung = 0;
-  let C = 16;             // one unit of cloth, in px, on the front line
-  let grav = 900;
-  let T = 0;
-  let sun = 0;
-  let userGust = 0;
-  let basket = { x: 0, y: 0, s: 1, bump: 0 };
-  let backdrop = null;
-  let horizon = 0;
-  const pointer = { x: -1e4, y: -1e4, has: false };
-
-  const PX = 0.4, PY = -0.1; // how depth shows on the flat screen
-
-  // ---------- wind ----------
-
-  function windAt(x, row, t) {
-    const lull = 0.5 + 0.5 * Math.sin(t * 0.37 + 2 * Math.sin(t * 0.13));
-    let s = 0.5 + 0.28 * Math.sin(t * 0.23 + row * 1.3)
-      + 0.3 * Math.sin(x * 0.0042 - t * 1.25 + row * 1.7)
-      + 0.2 * Math.sin(x * 0.011 - t * 2.9 + row);
-    s = Math.max(0.04, s) * (0.3 + 0.7 * lull) + userGust;
-    if (calm.matches) s = 0.12 + s * 0.12;
-    return s * (0.85 + 0.25 * sun);
+  function svg(d, cls) {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    if (cls) s.setAttribute('class', cls);
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', d);
+    s.appendChild(p);
+    return s;
   }
-  function meanWind() { return windAt(W * 0.5, 1, T); }
 
-  // ---------- layout ----------
+  function picture() {
+    const a = pick(HUES), b = pick(HUES), c = pick(HUES), d = pick(HUES);
+    const kinds = [
+      () => `radial-gradient(circle at ${rand(25, 75)}% ${rand(25, 55)}%, ${a} 0 ${rand(12, 24)}%, transparent 0), linear-gradient(${b} 0 62%, ${c} 62%)`,
+      () => `radial-gradient(ellipse 80% 45% at ${rand(10, 90)}% 100%, ${a} 0 99%, transparent 0), radial-gradient(ellipse 70% 38% at ${rand(10, 90)}% 100%, ${b} 0 99%, transparent 0), ${c}`,
+      () => `repeating-linear-gradient(${Math.round(rand(0, 180))}deg, ${a} 0 ${rand(8, 16)}%, ${b} 0 ${rand(18, 34)}%)`,
+      () => `conic-gradient(from ${Math.round(rand(0, 360))}deg at ${rand(30, 70)}% ${rand(30, 70)}%, ${a}, ${b}, ${c}, ${d}, ${a})`,
+      () => `radial-gradient(circle at 30% 40%, ${a} 0 18%, transparent 0), radial-gradient(circle at 68% 58%, ${b} 0 26%, transparent 0), ${d}`,
+    ];
+    return pick(kinds)();
+  }
 
-  function plan(c, n, fill) {
-    const out = [];
-    let r = 0, used = 0;
-    for (let i = 0; i < WASH.length; i++) {
-      const it = WASH[i];
-      let row = rowGeom(r, n);
-      let wpx = (it.w + (it.gap || GAP)) * c * row.s;
-      if (used + wpx > row.len * fill && used > 0) {
-        r++; used = 0;
-        if (r >= n) return null;
-        row = rowGeom(r, n);
-        wpx = (it.w + (it.gap || GAP)) * c * row.s;
-        if (wpx > row.len) return null;
+  function bar(w, dark) {
+    const b = el('div', 'bar' + (dark ? ' dark' : ''));
+    b.style.width = w;
+    return b;
+  }
+
+  function addPost() {
+    const p = el('article', 'post');
+    const who = el('div', 'who');
+    const av = el('div', 'av'); av.style.setProperty('--c', pick(HUES));
+    who.append(av, bar(rand(70, 130) + 'px', true));
+    const pic = el('div', 'pic');
+    pic.style.aspectRatio = pick(['1 / 1', '4 / 5', '5 / 4', '1 / 1']);
+    pic.style.background = picture();
+    pic.appendChild(svg(HEART, 'pop'));
+    const acts = el('div', 'acts');
+    acts.append(svg(HEART, 'heart'), svg(TALK), svg(SEND));
+    const cap = el('div', 'cap');
+    cap.append(bar(rand(60, 92) + '%'), bar(rand(30, 70) + '%'));
+    p.append(who, pic, acts, cap);
+    inner.appendChild(p);
+  }
+
+  for (let i = 0; i < 14; i++) {
+    const s = el('div', 'story');
+    s.style.setProperty('--c', pick(HUES));
+    s.style.setProperty('--ring', pick(HUES));
+    srow.appendChild(s);
+  }
+  for (let i = 0; i < 6; i++) addPost();
+
+  let pos = 0, vel = 0, maxPos = 0, sx = 0, posts = 6;
+  function measure() { maxPos = Math.max(0, inner.offsetHeight - H); }
+  function applyScroll() {
+    pos = clamp(pos, 0, maxPos);
+    inner.style.transform = `translate3d(0,${-pos}px,0)`;
+    if (pos > maxPos - H * 1.5 && posts < 240) {
+      for (let i = 0; i < 4; i++) addPost();
+      posts += 4;
+      measure();
+    }
+  }
+  function applySide() {
+    const max = Math.max(0, srow.offsetWidth - stories.offsetWidth);
+    sx = clamp(sx, 0, max);
+    srow.style.transform = `translate3d(${-sx}px,0,0)`;
+  }
+
+  // ---------- the lock screen ----------
+  for (const d of '1234567890') {
+    const k = el('div', 'key');
+    k.textContent = d;
+    k.dataset.d = d;
+    pad.appendChild(k);
+  }
+  let entry = [];
+  function clock() {
+    const now = new Date();
+    $('#time').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/i, '');
+    $('#day').textContent = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  clock();
+  setInterval(clock, 20000);
+
+  function press(key, x, y) {
+    if (entry.length >= 4) return;
+    key.classList.add('hit');
+    setTimeout(() => key.classList.remove('hit'), 90);
+    entry.push({ d: key.dataset.d, x, y });
+    dots.forEach((dot, i) => dot.classList.toggle('on', i < entry.length));
+    if (entry.length === 4) {
+      if (entry.every((e) => e.x !== null)) S.code = entry.slice();
+      setTimeout(() => setState('feed'), 280);
+    }
+  }
+
+  // ---------- states ----------
+  function setState(s) {
+    if (s === 'off') {
+      body.dataset.from = state;
+      S.offAt = new Date();
+      tagsEl.classList.remove('show');
+      setTimeout(() => { if (state === 'off') { placeTags(); tagsEl.classList.add('show'); } }, reduce ? 300 : 1500);
+    } else {
+      tagsEl.classList.remove('show');
+      idleLimit = 5000;
+    }
+    if (s === 'lock') {
+      entry = [];
+      dots.forEach((d) => d.classList.remove('on'));
+      clock();
+    }
+    state = s;
+    body.dataset.state = s;
+    body.classList.remove('dim');
+    lastTouch = performance.now();
+  }
+
+  // ---------- grease ----------
+  function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+  function makePrint(seed) {
+    const n = Math.round(76 * dpr), c = canvas(n, n), x = c.getContext('2d');
+    x.translate(n / 2, n / 2);
+    x.scale(dpr, dpr);
+    let g = x.createRadialGradient(0, 0, 2, 0, 0, 32);
+    g.addColorStop(0, 'rgba(255,255,255,.34)');
+    g.addColorStop(.7, 'rgba(255,255,255,.2)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.save(); x.scale(.76, 1); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 32, 0, 7); x.fill(); x.restore();
+    // ridges: a loop pattern, a little different for each sprite
+    x.strokeStyle = 'rgba(255,255,255,.6)';
+    x.lineWidth = 1.05;
+    const cx = Math.sin(seed * 7.1) * 4, cy = 5 + Math.cos(seed * 3.3) * 4;
+    for (let r = 1.6; r < 44; r += 2.8) {
+      x.beginPath();
+      for (let a = 0; a <= 6.31; a += .1) {
+        const wob = 1 + .07 * Math.sin(a * 3 + r * .6 + seed * 2);
+        const px = cx + Math.cos(a) * r * .8 * wob;
+        const py = cy + Math.sin(a) * r * 1.08 * wob - r * r * .007;
+        if (a === 0) x.moveTo(px, py); else x.lineTo(px, py);
       }
-      out.push({ row: r, off: used, wpx });
-      used += wpx;
+      x.stroke();
     }
-    return out;
-  }
-  function rowGeom(i, n) {
-    const f = n === 1 ? 1 : i / (n - 1);
-    const s = 0.72 + 0.28 * f;
-    const half = W * 0.43 * (0.82 + 0.18 * f);
-    const band = H - horizon;
-    const gy = horizon + band * (0.2 + 0.74 * f);
-    return { s, x0: W / 2 - half, x1: W / 2 + half, len: 2 * half - 14 * s, gy };
-  }
-
-  function layout() {
-    const rect = canvas.getBoundingClientRect();
-    W = Math.max(200, rect.width); H = Math.max(200, rect.height);
-    DPR = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
-    const ar = W / H;
-    const n = ar > 1.25 ? 2 : ar > 0.72 ? 3 : 4;
-    horizon = H * 0.36;
-    const cap = (rowGeom(0, n).gy - H * 0.07) / (13.6 * 0.72);
-    let lo = 2, hi = cap;
-    if (!plan(hi, n, 1)) {
-      for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (plan(m, n, 1)) lo = m; else hi = m; }
-      C = lo;
-    } else C = hi;
-    // spread the wash over all the lines rather than cramming the back ones
-    let flo = 0.2, fhi = 1;
-    for (let k = 0; k < 20; k++) { const m = (flo + fhi) / 2; if (plan(C, n, m)) fhi = m; else flo = m; }
-    const p = plan(C, n, fhi) || plan(C, n, 1);
-    grav = 58 * C;
-
-    rows = [];
-    for (let i = 0; i < n; i++) {
-      const g = rowGeom(i, n);
-      const c = C * g.s;
-      const N = 30;
-      const row = { i, s: g.s, c, x0: g.x0, x1: g.x1, gy: g.gy, top: g.gy - 13.6 * c, N,
-        x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N),
-        px: new Float32Array(N), py: new Float32Array(N), pz: new Float32Array(N), rest: 0 };
-      row.rest = (g.x1 - g.x0) / (N - 1) * 1.003;
-      for (let k = 0; k < N; k++) {
-        const u = k / (N - 1);
-        row.x[k] = row.px[k] = g.x0 + (g.x1 - g.x0) * u;
-        row.y[k] = row.py[k] = row.top + Math.sin(u * Math.PI) * c * 0.4;
-      }
-      rows.push(row);
-    }
-    // justify each line's things across its length
-    slots = [];
-    for (let r = 0; r < n; r++) {
-      const mine = p.map((s, i) => ({ s, i })).filter((o) => o.s.row === r);
-      if (!mine.length) continue;
-      const row = rows[r];
-      const used = mine.reduce((a, o) => a + o.s.wpx, 0);
-      const span = row.x1 - row.x0 - 14 * row.s;
-      const extra = Math.max(0, span - used) / mine.length;
-      let x = row.x0 + 7 * row.s + extra / 2;
-      for (const o of mine) {
-        const it = WASH[o.i];
-        const pad = (it.gap || GAP) * row.c / 2;
-        slots[o.i] = { row: r, x: x + pad };
-        x += o.s.wpx + extra;
-      }
-    }
-    items = [];
-    for (let i = 0; i < hung; i++) items.push(makeCloth(i, false));
-    basket.s = C;
-    basket.x = Math.min(W - C * 3.4, W * 0.9);
-    basket.y = H - Math.max(8, C * 0.5);
-    paintBackdrop();
-  }
-
-  // ---------- cloth ----------
-
-  function makeCloth(index, thrown) {
-    const spec = WASH[index], slot = slots[index], row = rows[slot.row];
-    const c = row.c;
-    const d = Math.min(12, Math.max(4.5, c * 0.5));
-    const cols = Math.max(2, Math.round(spec.w * c / d));
-    const rws = Math.max(2, Math.round(spec.h * c / d));
-    const dx = spec.w * c / cols, dy = spec.h * c / rws;
-    const nx = cols + 1, n = nx * (rws + 1);
-    const it = {
-      spec, row, n, dx, dy,
-      x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n),
-      px: new Float32Array(n), py: new Float32Array(n), pz: new Float32Array(n),
-      ax: new Float32Array(n), ay: new Float32Array(n), az: new Float32Array(n),
-      live: new Uint8Array(n), cells: [], cons: [], pins: [],
-      minX: 0, maxX: 0, minY: 0, maxY: 0, lastVz: 0, flapAt: 0, tail: 0
-    };
-    const seen = new Set();
-    const link = (a, b, rest) => {
-      const k = a < b ? a * 65536 + b : b * 65536 + a;
-      if (seen.has(k)) return; seen.add(k); it.cons.push(a, b, rest);
-    };
-    const diag = Math.hypot(dx, dy);
-    for (let j = 0; j < rws; j++) {
-      for (let i = 0; i < cols; i++) {
-        const u = (i + 0.5) / cols, v = (j + 0.5) / rws;
-        if (!spec.shape(u, v)) continue;
-        const a = j * nx + i, b = a + 1, e = a + nx, f = e + 1;
-        it.live[a] = it.live[b] = it.live[e] = it.live[f] = 1;
-        it.cells.push({ a, b, f, e, col: spec.col(u, v) });
-        link(a, b, dx); link(e, f, dx); link(a, e, dy); link(b, f, dy);
-        link(a, f, diag); link(b, e, diag);
-      }
-    }
-    it.cons = new Float32Array(it.cons);
-    it.tail = (rws) * nx + Math.floor(cols * 0.3);
-    if (!it.live[it.tail]) it.tail = rws * nx;
-    const ropeLen = row.x1 - row.x0;
-    for (const pu of spec.pegs) {
-      const i = Math.round(pu * cols);
-      const x = slot.x + i * dx;
-      it.pins.push({ p: i, u: Math.min(row.N - 1.001, Math.max(0, (x - row.x0) / ropeLen * (row.N - 1))) });
-    }
-    const y0 = ropeY(row, it.pins[0].u);
-    for (let j = 0; j <= rws; j++) {
-      for (let i = 0; i <= cols; i++) {
-        const k = j * nx + i;
-        it.x[k] = it.px[k] = slot.x + i * dx;
-        it.y[k] = it.py[k] = y0 + j * dy * (thrown ? 0.93 : 1);
-        const zz = thrown ? Math.sin(i * 0.9 + j * 0.6) * dy * 0.5 : 0;
-        it.z[k] = zz; it.pz[k] = zz - (thrown ? j * dy * 0.035 : 0);
-        if (thrown) it.py[k] += j * dy * 0.02;
-      }
-    }
-    return it;
-  }
-  function ropeY(row, u) {
-    const a = Math.floor(u), f = u - a;
-    return row.y[a] * (1 - f) + row.y[a + 1] * f;
-  }
-
-  function stepRope(row, dt) {
-    const N = row.N, g = grav * 0.5 * dt * dt;
-    for (let k = 1; k < N - 1; k++) {
-      const s = windAt(row.x[k], row.i, T) * grav * 0.25 * dt * dt;
-      const vx = (row.x[k] - row.px[k]) * 0.97, vy = (row.y[k] - row.py[k]) * 0.97, vz = (row.z[k] - row.pz[k]) * 0.97;
-      row.px[k] = row.x[k]; row.py[k] = row.y[k]; row.pz[k] = row.z[k];
-      row.x[k] += vx + s * 0.3; row.y[k] += vy + g; row.z[k] += vz + s * 0.5;
-    }
-    solveRope(row, 14);
-  }
-  function solveRope(row, n) {
-    const N = row.N, rest = row.rest;
-    const ax = row.x0, bx = row.x1, ty = row.top;
-    for (let q = 0; q < n; q++) {
-      row.x[0] = ax; row.y[0] = ty; row.z[0] = 0;
-      row.x[N - 1] = bx; row.y[N - 1] = ty; row.z[N - 1] = 0;
-      for (let k = 0; k < N - 1; k++) {
-        const dx = row.x[k + 1] - row.x[k], dy = row.y[k + 1] - row.y[k], dz = row.z[k + 1] - row.z[k];
-        const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
-        if (l < rest) continue; // a rope pulls, it does not push
-        const m = (l - rest) / l * 0.5;
-        const wa = k === 0 ? 0 : 1, wb = k === N - 2 ? 0 : 1;
-        row.x[k] += dx * m * wa; row.y[k] += dy * m * wa; row.z[k] += dz * m * wa;
-        row.x[k + 1] -= dx * m * wb; row.y[k + 1] -= dy * m * wb; row.z[k + 1] -= dz * m * wb;
-      }
-    }
-  }
-
-  function stepCloth(it, dt) {
-    const { x, y, z, px, py, pz, ax, ay, az, live, cells, cons, row, n } = it;
-    ax.fill(0); az.fill(0); ay.fill(grav);
-    const aw = grav * 1.9;
-    const rip = 14 / row.c;
-    for (let q = 0; q < cells.length; q++) {
-      const c = cells[q], a = c.a, b = c.b, f = c.f, e = c.e;
-      const ux = x[f] - x[a], uy = y[f] - y[a], uz = z[f] - z[a];
-      const vx = x[e] - x[b], vy = y[e] - y[b], vz = z[e] - z[b];
-      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-      const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1e-6;
-      nx /= l; ny /= l; nz /= l;
-      c.nx = nx; c.ny = ny; c.nz = nz;
-      const cx = x[a] + ux * 0.5, cy = y[a] + uy * 0.5;
-      const s = windAt(cx, row.i, T);
-      const flutter = Math.sin(cx * 0.045 * rip + cy * 0.06 * rip - T * 9) * 0.35
-        + Math.sin(cx * 0.021 * rip - cy * 0.05 * rip - T * 5.3 + row.i) * 0.25;
-      const wx = s * 0.6, wy = -s * 0.12;
-      const wz = s * (0.5 + 0.3 * Math.sin(T * 0.45 + cx * 0.003) + flutter);
-      const dot = (wx * nx + wy * ny + wz * nz) * aw * 0.27;
-      const fx = dot * nx + wx * grav * 0.05, fy = dot * ny, fz = dot * nz;
-      ax[a] += fx; ay[a] += fy; az[a] += fz;
-      ax[b] += fx; ay[b] += fy; az[b] += fz;
-      ax[f] += fx; ay[f] += fy; az[f] += fz;
-      ax[e] += fx; ay[e] += fy; az[e] += fz;
-    }
-    const dt2 = dt * dt, damp = 0.986;
-    for (let k = 0; k < n; k++) {
-      if (!live[k]) continue;
-      const vx = (x[k] - px[k]) * damp, vy = (y[k] - py[k]) * damp, vz = (z[k] - pz[k]) * damp;
-      px[k] = x[k]; py[k] = y[k]; pz[k] = z[k];
-      x[k] += vx + ax[k] * dt2; y[k] += vy + ay[k] * dt2; z[k] += vz + az[k] * dt2;
-    }
-    const pins = it.pins, R = row;
-    for (let q = 0; q < 5; q++) {
-      for (let k = 0; k < cons.length; k += 3) {
-        const a = cons[k], b = cons[k + 1], rest = cons[k + 2];
-        const dx = x[b] - x[a], dy = y[b] - y[a], dz = z[b] - z[a];
-        const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6;
-        const m = (l - rest) / l * 0.5;
-        x[a] += dx * m; y[a] += dy * m; z[a] += dz * m;
-        x[b] -= dx * m; y[b] -= dy * m; z[b] -= dz * m;
-      }
-      for (let k = 0; k < pins.length; k++) {
-        const pin = pins[k], p = pin.p, i0 = Math.floor(pin.u), f = pin.u - i0, i1 = i0 + 1;
-        let tx = R.x[i0] * (1 - f) + R.x[i1] * f, ty = R.y[i0] * (1 - f) + R.y[i1] * f, tz = R.z[i0] * (1 - f) + R.z[i1] * f;
-        const kx = (x[p] - tx) * 0.05, ky = (y[p] - ty) * 0.05, kz = (z[p] - tz) * 0.05;
-        if (i0 > 0) { R.x[i0] += kx * (1 - f); R.y[i0] += ky * (1 - f); R.z[i0] += kz * (1 - f); }
-        if (i1 < R.N - 1) { R.x[i1] += kx * f; R.y[i1] += ky * f; R.z[i1] += kz * f; }
-        tx = R.x[i0] * (1 - f) + R.x[i1] * f; ty = R.y[i0] * (1 - f) + R.y[i1] * f; tz = R.z[i0] * (1 - f) + R.z[i1] * f;
-        x[p] = tx; y[p] = ty; z[p] = tz;
-      }
-    }
-    // a hem that changes direction hard enough makes a noise
-    const tv = (z[it.tail] - pz[it.tail]) / dt;
-    if (tv * it.lastVz < 0 && Math.abs(tv - it.lastVz) > grav * 0.5 && T - it.flapAt > 0.5) {
-      it.flapAt = T; flap(it);
-    }
-    it.lastVz = tv;
-  }
-
-  function hand(dxs, dys) {
-    const R = Math.max(34, C * 3), R2 = R * R;
-    const sp = Math.min(40, Math.hypot(dxs, dys));
-    if (sp < 0.5) return;
-    for (const it of items) {
-      if (pointer.x < it.minX - R || pointer.x > it.maxX + R || pointer.y < it.minY - R || pointer.y > it.maxY + R) continue;
-      const { x, y, z, px, py, pz, live, n } = it;
-      for (let k = 0; k < n; k++) {
-        if (!live[k]) continue;
-        const sx = x[k] + z[k] * PX - pointer.x, sy = y[k] + z[k] * PY - pointer.y;
-        const d2 = sx * sx + sy * sy;
-        if (d2 > R2) continue;
-        const f = (1 - d2 / R2) * 0.12;
-        px[k] -= dxs * f; py[k] -= dys * f * 0.6; pz[k] -= sp * f * 0.9;
-      }
-    }
-  }
-
-  // ---------- the garden ----------
-
-  function rnd(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
-
-  function paintBackdrop() {
-    backdrop = document.createElement('canvas');
-    backdrop.width = canvas.width; backdrop.height = canvas.height;
-    const g = backdrop.getContext('2d');
-    g.scale(DPR, DPR);
-    const r = rnd(28);
-    const sky = g.createLinearGradient(0, 0, 0, horizon);
-    sky.addColorStop(0, '#f3dc84'); sky.addColorStop(1, '#fcf4d2');
-    g.fillStyle = sky; g.fillRect(0, 0, W, horizon + 2);
-    // the backs of the next street
-    const u = Math.max(26, Math.min(W, H) * 0.075);
-    const base = horizon - u * 0.3;
-    let x = -u * 0.6;
-    while (x < W + u) {
-      const w = u * (1.5 + r() * 0.5), h = u * (1.15 + r() * 0.3);
-      g.fillStyle = r() > 0.5 ? '#d98f6c' : '#cf8262';
-      g.fillRect(x, base - h, w + 1, h + u);
-      g.fillStyle = '#7d7f93';
-      g.beginPath(); g.moveTo(x - 2, base - h); g.lineTo(x + w * 0.5, base - h - u * 0.62); g.lineTo(x + w + 2, base - h); g.fill();
-      g.fillStyle = '#b76b52';
-      g.fillRect(x + w * 0.72, base - h - u * 0.72, u * 0.2, u * 0.55);
-      g.fillStyle = '#f7edc4';
-      g.fillRect(x + w * 0.18, base - h + u * 0.22, u * 0.34, u * 0.4);
-      g.fillRect(x + w * 0.6, base - h + u * 0.22, u * 0.34, u * 0.4);
-      x += w;
-    }
-    // hedge
-    g.fillStyle = '#2f6b45';
-    g.beginPath(); g.moveTo(0, horizon + 2);
-    const hh = u * 0.55;
-    for (let hx = 0; hx <= W + 20; hx += 14) g.lineTo(hx, horizon - hh - r() * u * 0.14);
-    g.lineTo(W, horizon + 2); g.fill();
-    // lawn, mown in stripes that narrow toward the hedge
-    const lawn = g.createLinearGradient(0, horizon, 0, H);
-    lawn.addColorStop(0, '#9fcb62'); lawn.addColorStop(1, '#6fae45');
-    g.fillStyle = lawn; g.fillRect(0, horizon, W, H - horizon);
-    g.fillStyle = 'rgba(255,255,210,0.13)';
-    const stripes = 9;
-    for (let i = -stripes; i < stripes; i += 2) {
-      const a0 = W / 2 + (i / stripes) * W * 0.5, a1 = W / 2 + ((i + 1) / stripes) * W * 0.5;
-      const b0 = W / 2 + (i / stripes) * W * 1.5, b1 = W / 2 + ((i + 1) / stripes) * W * 1.5;
-      g.beginPath(); g.moveTo(a0, horizon); g.lineTo(a1, horizon); g.lineTo(b1, H); g.lineTo(b0, H); g.fill();
-    }
+    // pores and breaks
+    x.globalCompositeOperation = 'destination-out';
     for (let i = 0; i < 90; i++) {
-      const f = Math.pow(r(), 0.7), dy = horizon + 6 + f * (H - horizon - 8), s = 0.7 + f * 1.6;
-      const dxp = r() * W;
-      g.fillStyle = '#fffdf2'; g.beginPath(); g.arc(dxp, dy, s * 1.5, 0, 7); g.fill();
-      g.fillStyle = '#f2c230'; g.beginPath(); g.arc(dxp, dy, s * 0.6, 0, 7); g.fill();
+      x.globalAlpha = rand(.4, .9);
+      x.beginPath();
+      x.arc(rand(-26, 26), rand(-32, 32), rand(.5, 1.6), 0, 7);
+      x.fill();
     }
+    // the edge of the fingertip
+    x.globalAlpha = 1;
+    x.globalCompositeOperation = 'destination-in';
+    g = x.createRadialGradient(0, 0, 0, 0, 0, 32);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(.72, 'rgba(0,0,0,.95)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.save(); x.scale(.76, 1); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 32, 0, 7); x.fill(); x.restore();
+    return c;
   }
 
-  const clouds = [0, 1, 2, 3].map((i) => ({ x: i * 0.31 + 0.05, y: 0.05 + (i % 3) * 0.055, s: 0.8 + (i % 2) * 0.5, v: 0.006 + i * 0.002 }));
-  function drawClouds(dt) {
-    ctx.fillStyle = 'rgba(255,253,240,0.85)';
-    const u = Math.max(20, Math.min(W, H) * 0.06);
-    for (const c of clouds) {
-      c.x += c.v * dt * (calm.matches ? 0.3 : 1) * (0.6 + meanWind());
-      if (c.x > 1.25) c.x = -0.25;
-      const x = c.x * W, y = c.y * H + u, s = c.s * u;
-      ctx.beginPath();
-      ctx.ellipse(x, y, s * 1.6, s * 0.5, 0, 0, 7);
-      ctx.ellipse(x - s * 0.5, y - s * 0.3, s * 0.7, s * 0.5, 0, 0, 7);
-      ctx.ellipse(x + s * 0.4, y - s * 0.42, s * 0.8, s * 0.6, 0, 0, 7);
-      ctx.fill();
+  function makeStreak() {
+    const w = Math.round(48 * dpr), h = Math.round(40 * dpr), c = canvas(w, h), x = c.getContext('2d');
+    x.scale(dpr, dpr);
+    x.translate(24, 20);
+    const g = x.createRadialGradient(0, 0, 0, 0, 0, 20);
+    g.addColorStop(0, 'rgba(255,255,255,.5)');
+    g.addColorStop(.6, 'rgba(255,255,255,.3)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.save(); x.scale(1.2, 1); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 20, 0, 7); x.fill(); x.restore();
+    x.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 7; i++) {
+      x.globalAlpha = rand(.25, .7);
+      x.fillRect(-24, rand(-17, 17), 48, rand(.6, 1.6));
     }
+    return c;
   }
 
-  function drawRow(row) {
-    const c = row.c, mine = items.filter((it) => it.row === row);
-    // shadows on the grass
-    ctx.fillStyle = `rgba(28,70,36,${0.1 + 0.2 * sun})`;
-    ctx.beginPath();
-    const gy = row.gy;
-    const sh = (x, y, z) => {
-      const h = gy - y;
-      ctx.lineTo(x + z * PX + h * 0.42, gy + c * 0.5 - h * 0.07 + z * 0.05);
+  const prints = [makePrint(1), makePrint(2), makePrint(3), makePrint(4)];
+  const streakSprite = makeStreak();
+
+  function lean(x, type) {
+    if (type === 'mouse') return rand(-.6, .6);
+    return (x > W / 2 ? -.5 : .5) + rand(-.25, .25);
+  }
+
+  function stampPrint(x, y, scale, alpha, rot) {
+    gr.setTransform(dpr, 0, 0, dpr, 0, 0);
+    gr.translate(x, y);
+    gr.rotate(rot);
+    gr.scale(scale, scale);
+    gr.globalAlpha = alpha;
+    gr.drawImage(pick(prints), -38, -38, 76, 76);
+    gr.globalAlpha = 1;
+  }
+
+  function stampStreak(x0, y0, x1, y1, scale) {
+    const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy);
+    if (d < .5) return;
+    const a = Math.atan2(dy, dx), n = Math.ceil(d / 6);
+    const wd = 34 * scale;
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      gr.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gr.translate(x0 + dx * t, y0 + dy * t);
+      gr.rotate(a);
+      gr.globalAlpha = .09;
+      gr.drawImage(streakSprite, -24, -wd / 2, 48, wd);
+    }
+    gr.globalAlpha = 1;
+  }
+
+  // ---------- the dark glass ----------
+  function paint(now) {
+    const w = glass.width, h = glass.height;
+    const c = reduce ? .46 : .46 + .2 * Math.sin(now / 4200);
+    const film = (ctx, base, hot) => {
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, base);
+      g.addColorStop(c - .22, base);
+      g.addColorStop(c - .1, hot[0]);
+      g.addColorStop(c, hot[1]);
+      g.addColorStop(c + .1, hot[2]);
+      g.addColorStop(c + .2, hot[3]);
+      g.addColorStop(c + .3, base);
+      g.addColorStop(1, base);
+      return g;
     };
-    for (const it of mine) {
-      const { x, y, z, cells } = it;
-      const step = cells.length > 500 ? 2 : 1;
-      for (let q = 0; q < cells.length; q += step) {
-        const k = cells[q];
-        ctx.moveTo(x[k.a] + z[k.a] * PX + (gy - y[k.a]) * 0.42, gy + c * 0.5 - (gy - y[k.a]) * 0.07 + z[k.a] * 0.05);
-        sh(x[k.b] + (step - 1) * it.dx, y[k.b], z[k.b]); sh(x[k.f] + (step - 1) * it.dx, y[k.f], z[k.f]); sh(x[k.e], y[k.e], z[k.e]);
-        ctx.closePath();
+    tx.globalCompositeOperation = 'copy';
+    tx.drawImage(grease, 0, 0);
+    tx.globalCompositeOperation = 'source-in';
+    tx.fillStyle = film(tx, 'rgba(132,150,170,.5)',
+      ['rgba(80,225,210,.62)', 'rgba(238,242,255,.95)', 'rgba(236,120,205,.6)', 'rgba(232,180,92,.42)']);
+    tx.fillRect(0, 0, w, h);
+
+    gx.globalCompositeOperation = 'source-over';
+    gx.fillStyle = '#040506';
+    gx.fillRect(0, 0, w, h);
+    gx.fillStyle = film(gx, 'rgba(255,255,255,0)',
+      ['rgba(150,190,210,.025)', 'rgba(210,220,235,.07)', 'rgba(190,160,200,.03)', 'rgba(255,255,255,0)']);
+    gx.fillRect(0, 0, w, h);
+    gx.drawImage(tmp, 0, 0);
+  }
+
+  // ---------- evidence ----------
+  function orders(code) {
+    const counts = {};
+    for (const e of code) counts[e.d] = (counts[e.d] || 0) + 1;
+    const k = Object.keys(counts).length;
+    return [0, 1, 14, 36, 24][k];
+  }
+
+  function buildTags() {
+    const t = [];
+    if (!S.touched) {
+      t.push({ x: W / 2 - 108, y: H / 2 - 20, text: 'no marks. clean glass, never handled.' });
+      return t;
+    }
+    if (S.swipes) {
+      const mx = median(S.xs), my = median(S.ys);
+      const who = S.mouse ? 'a cursor, held down' : mx > W * .58 ? 'right thumb' : mx < W * .42 ? 'left thumb' : 'one finger, mid-glass';
+      const n = S.swipes === 1
+        ? `one pass, ${S.up ? 'upward' : 'downward'}.`
+        : `${S.swipes} passes, ${S.up === S.swipes ? 'all' : S.up} of them upward.`;
+      t.push({ x: mx, y: my, text: `${who}. ${n} what it was passing is not recorded.` });
+    }
+    if (S.likes) {
+      t.push({ x: S.likeAt.x, y: S.likeAt.y, text: `approved of ${S.likes === 1 ? 'one thing' : S.likes + ' things'}. cannot say what.` });
+    }
+    if (S.side) {
+      t.push({ x: S.sideAt.x, y: S.sideAt.y, text: `went sideways ${S.side === 1 ? 'once' : S.side + ' times'}, looking for something else.` });
+    }
+    if (S.code) {
+      const ds = [...new Set(S.code.map((e) => e.d))].sort();
+      const o = orders(S.code);
+      const top = S.code.reduce((a, b) => (b.y < a.y || (b.y === a.y && b.x < a.x) ? b : a));
+      t.push({ x: top.x, y: top.y, text: `passcode. key${ds.length > 1 ? 's' : ''} ${ds.join(' ')}. ${o === 1 ? 'one order' : o + ' orders'} to try.` });
+    }
+    if (S.wakes.length) {
+      const w = S.wakes[S.wakes.length - 1];
+      t.push({ x: w.x, y: w.y, text: `woke it here${S.wakes.length > 1 ? ', ' + S.wakes.length + ' times' : ''}. nothing had happened.` });
+    }
+    if (S.rest && S.rest.ms > 1500) {
+      t.push({ x: S.rest.x, y: S.rest.y, text: `rested here ${(S.rest.ms / 1000).toFixed(1)} s without moving.` });
+    }
+    return t;
+  }
+
+  function placeTags() {
+    tagsEl.textContent = '';
+    const ex = el('div');
+    ex.id = 'exhibit';
+    const s = Math.round(S.contactMs / 1000);
+    const handled = S.touched ? `handled ${s >= 60 ? Math.floor(s / 60) + ' min ' : ''}${s % 60} s` : 'not handled';
+    const lit = S.offAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    ex.textContent = `exhibit 29 · glass, ${W} × ${H} · ${handled} · last lit ${lit}`;
+    tagsEl.appendChild(ex);
+
+    const tw = 216, th = 58, top = 44;
+    const list = buildTags().map((t) => ({
+      text: t.text,
+      x: clamp(t.x + 22, 10, W - tw - 8),
+      y: clamp(t.y - 9, top, H - th - 8),
+    })).sort((a, b) => a.y - b.y);
+    // keep them off each other, and out of the corner that is not mine
+    for (let pass = 0; pass < 4; pass++) {
+      for (let i = 0; i < list.length; i++) {
+        const a = list[i];
+        if (a.x < 70 && a.y > H - th - 70) a.y = H - th - 70;
+        for (let j = 0; j < i; j++) {
+          const b = list[j];
+          if (Math.abs(a.x - b.x) < tw && Math.abs(a.y - b.y) < th) a.y = b.y + th;
+        }
+        if (a.y > H - th - 8) { a.y = H - th - 8; a.x = a.x > W / 2 ? a.x - tw - 12 : a.x + tw + 12; a.x = clamp(a.x, 10, W - tw - 8); }
       }
     }
-    ctx.fill();
-    // posts
-    const pw = Math.max(3, c * 0.42);
-    for (const px of [row.x0, row.x1]) {
-      ctx.fillStyle = '#8c6a48';
-      ctx.fillRect(px - pw / 2, row.top - c * 0.4, pw, gy - row.top + c * 0.4);
-      ctx.fillStyle = '#6f5237';
-      ctx.fillRect(px - pw / 2, row.top - c * 0.4, pw * 0.3, gy - row.top + c * 0.4);
-      ctx.fillStyle = '#8c6a48';
-      ctx.fillRect(px - pw * 1.6, row.top - c * 0.15, pw * 3.2, pw * 0.7);
+    list.forEach((t, i) => {
+      const d = el('div', 'tag');
+      d.style.left = t.x + 'px';
+      d.style.top = t.y + 'px';
+      const b = el('b'); b.textContent = 'ABCDEFGH'[i];
+      const sp = el('span'); sp.textContent = t.text;
+      d.append(b, sp);
+      tagsEl.appendChild(d);
+    });
+  }
+
+  // ---------- fingers ----------
+  const P = new Map();
+  let lastTap = null;
+
+  function tapAt(p) {
+    const t = document.elementFromPoint(p.x, p.y);
+    if (!t) return;
+    if (state === 'lock') {
+      const k = t.closest('.key');
+      if (k) press(k, p.x, p.y);
+      return;
     }
-    // the line
-    ctx.strokeStyle = '#3d5a80'; ctx.lineWidth = Math.max(1, c * 0.09); ctx.lineJoin = 'round';
-    ctx.beginPath();
-    for (let k = 0; k < row.N; k++) {
-      const sx = row.x[k] + row.z[k] * PX, sy = row.y[k] + row.z[k] * PY;
-      if (k) ctx.lineTo(sx, sy); else ctx.moveTo(sx, sy);
+    if (state !== 'feed') return;
+    const like = (post, on) => {
+      const h = post.querySelector('.heart');
+      const was = h.classList.contains('on');
+      h.classList.toggle('on', on === undefined ? !was : on);
+      if (!was && h.classList.contains('on')) { S.likes++; S.likeAt = { x: p.x, y: p.y }; }
+    };
+    const heart = t.closest('.heart');
+    if (heart) { like(heart.closest('.post')); return; }
+    const pic = t.closest('.pic');
+    const now = performance.now();
+    if (pic && lastTap && lastTap.pic === pic && now - lastTap.t < 340 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40) {
+      like(pic.closest('.post'), true);
+      const pop = pic.querySelector('.pop');
+      pop.classList.remove('go');
+      void pop.getBoundingClientRect();
+      pop.classList.add('go');
+      lastTap = null;
+      return;
     }
-    ctx.stroke();
-    // cloth
-    ctx.lineWidth = 0.9;
-    for (const it of mine) {
-      const { x, y, z, cells } = it;
-      let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
-      for (let q = 0; q < cells.length; q++) {
-        const k = cells[q];
-        let nx = k.nx || 0, ny = k.ny || 0, nz = k.nz === undefined ? 1 : k.nz;
-        if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
-        let s = 0.56 + 0.5 * (nx * -0.38 + ny * -0.46 + nz * 0.8);
-        s = (s < 0.5 ? 0.5 : s > 1.06 ? 1.06 : s) * (0.93 + 0.07 * sun);
-        const col = k.col;
-        const r = Math.min(255, col[0] * s) | 0, g = Math.min(255, col[1] * s) | 0, b = Math.min(255, col[2] * (s * 0.9 + 0.1)) | 0;
-        const style = 'rgb(' + r + ',' + g + ',' + b + ')';
-        const x0 = x[k.a] + z[k.a] * PX, y0 = y[k.a] + z[k.a] * PY;
-        ctx.fillStyle = style; ctx.strokeStyle = style;
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.lineTo(x[k.b] + z[k.b] * PX, y[k.b] + z[k.b] * PY);
-        ctx.lineTo(x[k.f] + z[k.f] * PX, y[k.f] + z[k.f] * PY);
-        ctx.lineTo(x[k.e] + z[k.e] * PX, y[k.e] + z[k.e] * PY);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        if (x0 < minX) minX = x0; if (x0 > maxX) maxX = x0;
-        if (y0 < minY) minY = y0; if (y0 > maxY) maxY = y0;
+    lastTap = pic ? { pic, t: now, x: p.x, y: p.y } : null;
+  }
+
+  addEventListener('pointerdown', (e) => {
+    if (e.target.closest && e.target.closest('prev-iteration')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const now = performance.now();
+    const scale = e.pointerType === 'touch' && e.width > 1 ? clamp(e.width / 42, .8, 1.35) : e.pointerType === 'mouse' ? .85 : 1;
+    const p = {
+      x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: now,
+      mode: null, type: e.pointerType, scale, primary: e.isPrimary,
+      restAt: now, rx: e.clientX, ry: e.clientY, woke: false,
+      inStories: state === 'feed' && !!e.target.closest('#stories'),
+      vy: 0, lt: now,
+    };
+    P.set(e.pointerId, p);
+    S.touched = true;
+    lastTouch = now;
+    body.classList.remove('dim');
+    vel = 0;
+    stampPrint(p.x, p.y, scale, .85, lean(p.x, p.type));
+    if (state === 'off') {
+      p.woke = true;
+      S.wakes.push({ x: p.x, y: p.y });
+      setState('lock');
+    }
+  });
+
+  function rested(p, now) {
+    const ms = now - p.restAt;
+    if (!S.rest || ms > S.rest.ms) S.rest = { x: p.rx, y: p.ry, ms };
+  }
+
+  addEventListener('pointermove', (e) => {
+    const p = P.get(e.pointerId);
+    if (!p) return;
+    const now = performance.now();
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (Math.hypot(e.clientX - p.rx, e.clientY - p.ry) > 4) {
+      rested(p, now);
+      p.restAt = now; p.rx = e.clientX; p.ry = e.clientY;
+    }
+    if (!p.mode && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) > 8) {
+      p.mode = p.inStories && Math.abs(e.clientX - p.x0) > Math.abs(e.clientY - p.y0) ? 'side' : 'drag';
+    }
+    if (p.mode) stampStreak(p.x, p.y, e.clientX, e.clientY, p.scale);
+    if (state === 'feed' && p.primary) {
+      if (p.mode === 'drag') {
+        pos -= dy;
+        applyScroll();
+        const dt = Math.max(1, now - p.lt);
+        p.vy = p.vy * .6 + (-dy / dt) * .4;
+      } else if (p.mode === 'side') {
+        sx -= dx;
+        applySide();
       }
-      it.minX = minX; it.maxX = maxX; it.minY = minY; it.maxY = maxY;
-      // pegs
-      for (const pin of it.pins) {
-        const p = pin.p, sx = x[p] + z[p] * PX, sy = y[p] + z[p] * PY;
-        const w = Math.max(2.2, c * 0.24), h = Math.max(6, c * 0.75);
-        ctx.fillStyle = '#e3bf7c'; ctx.fillRect(sx - w / 2, sy - h * 0.45, w, h);
-        ctx.fillStyle = '#a97f45'; ctx.fillRect(sx - w / 2, sy - h * 0.08, w, Math.max(1, h * 0.12));
+    }
+    p.x = e.clientX; p.y = e.clientY; p.lt = now;
+    lastTouch = now;
+  });
+
+  function lift(e) {
+    const p = P.get(e.pointerId);
+    if (!p) return;
+    P.delete(e.pointerId);
+    const now = performance.now();
+    rested(p, now);
+    S.contactMs += now - p.t0;
+    lastTouch = now;
+    if (p.mode) {
+      stampPrint(p.x, p.y, p.scale * .8, .22, lean(p.x, p.type));
+      if (p.mode === 'side') {
+        S.side++;
+        S.sideAt = { x: (p.x0 + p.x) / 2, y: p.y0 };
+      } else if (Math.abs(p.y - p.y0) > 24) {
+        S.swipes++;
+        if (p.y < p.y0) S.up++;
+        S.xs.push((p.x0 + p.x) / 2);
+        S.ys.push((p.y0 + p.y) / 2);
+        if (p.type === 'mouse') S.mouse = true;
       }
+      if (state === 'feed' && p.primary && p.mode === 'drag' && now - p.lt < 80) vel = clamp(p.vy, -4, 4);
+    } else if (!p.woke && e.type === 'pointerup') {
+      tapAt(p);
     }
   }
+  addEventListener('pointerup', lift);
+  addEventListener('pointercancel', lift);
 
-  function drawBasket(dt) {
-    const s = basket.s, left = WASH.length - hung;
-    basket.bump = Math.max(0, basket.bump - dt * 4);
-    const bx = basket.x, by = basket.y - Math.sin(basket.bump * Math.PI) * s * 0.3;
-    const w = s * 2.6, h = s * 2.1;
-    ctx.fillStyle = `rgba(28,70,36,${0.14 + 0.16 * sun})`;
-    ctx.beginPath(); ctx.ellipse(bx + s * 0.6, basket.y, w * 1.15, s * 0.42, 0, 0, 7); ctx.fill();
-    // what is still in it, next thing on top
-    const show = Math.min(4, left);
-    for (let i = show - 1; i >= 0; i--) {
-      const spec = WASH[hung + i];
-      const col = spec.col(0.3, 0.5);
-      ctx.fillStyle = 'rgb(' + col[0] + ',' + col[1] + ',' + col[2] + ')';
-      const lift = (left / WASH.length) * s * 0.9;
-      ctx.beginPath();
-      ctx.ellipse(bx + (i - 1.3) * s * 0.55 * (i % 2 ? 1 : -0.8), by - h - lift * 0.5 + i * s * 0.2, w * (0.52 - i * 0.03), s * (0.55 + lift / s * 0.4), (i - 1) * 0.2, 0, 7);
-      ctx.fill();
+  addEventListener('wheel', (e) => {
+    lastTouch = performance.now();
+    body.classList.remove('dim');
+    if (state === 'feed') { pos += e.deltaY; vel = 0; applyScroll(); }
+  }, { passive: true });
+
+  // Keys work the page but touch nothing, so they leave no marks.
+  addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    lastTouch = performance.now();
+    body.classList.remove('dim');
+    if (state === 'off') {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setState('lock'); }
+    } else if (state === 'lock') {
+      if (/^\d$/.test(e.key)) press(pad.querySelector(`[data-d="${e.key}"]`), null, null);
+    } else {
+      const step = { ArrowDown: 90, ArrowUp: -90, PageDown: H * .8, PageUp: -H * .8, ' ': H * .8 }[e.key];
+      if (step) { e.preventDefault(); pos += step; applyScroll(); }
     }
-    ctx.fillStyle = '#c9974f';
-    ctx.beginPath();
-    ctx.moveTo(bx - w, by - h); ctx.lineTo(bx + w, by - h);
-    ctx.lineTo(bx + w * 0.78, by - s * 0.2); ctx.quadraticCurveTo(bx, by + s * 0.2, bx - w * 0.78, by - s * 0.2);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#a2743a'; ctx.lineWidth = Math.max(1, s * 0.09);
-    ctx.beginPath();
-    for (let i = 1; i < 5; i++) {
-      const yy = by - h + (h * i) / 5, k = 1 - (i / 5) * 0.22;
-      ctx.moveTo(bx - w * k, yy); ctx.lineTo(bx + w * k, yy);
+  });
+
+  // ---------- size ----------
+  function size() {
+    W = innerWidth; H = innerHeight;
+    const w = Math.round(W * dpr), h = Math.round(H * dpr);
+    if (grease.width !== w || grease.height !== h) {
+      const keep = canvas(grease.width, grease.height);
+      keep.getContext('2d').drawImage(grease, 0, 0);
+      grease.width = w; grease.height = h;
+      gr.setTransform(1, 0, 0, 1, 0, 0);
+      gr.drawImage(keep, 0, 0);
     }
-    for (let i = -3; i <= 3; i++) {
-      ctx.moveTo(bx + (i / 3.5) * w, by - h); ctx.lineTo(bx + (i / 3.5) * w * 0.8, by - s * 0.1);
-    }
-    ctx.stroke();
-    ctx.fillStyle = '#b5843f';
-    ctx.fillRect(bx - w * 1.04, by - h - s * 0.2, w * 2.08, s * 0.36);
+    glass.width = tmp.width = w;
+    glass.height = tmp.height = h;
+    measure(); applyScroll(); applySide();
+    if (state === 'off') placeTags();
   }
+  addEventListener('resize', size);
+  size();
 
-  // ---------- sound: silent until the first tap ----------
-
-  let ac = null, windGain = null, windFilter = null, noiseBuf = null;
-  function startSound() {
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    try { ac = new AC(); } catch (e) { ac = null; return; }
-    noiseBuf = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate);
-    const d = noiseBuf.getChannelData(0);
-    let b = 0;
-    for (let i = 0; i < d.length; i++) { b = b * 0.97 + (Math.random() * 2 - 1) * 0.25; d[i] = b; }
-    const src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
-    windFilter = ac.createBiquadFilter(); windFilter.type = 'bandpass'; windFilter.frequency.value = 320; windFilter.Q.value = 0.6;
-    windGain = ac.createGain(); windGain.gain.value = 0;
-    src.connect(windFilter); windFilter.connect(windGain); windGain.connect(ac.destination);
-    src.start();
-  }
-  function burst(freq, dur, gain, type, pan) {
-    if (!ac || ac.state !== 'running') return;
-    const src = ac.createBufferSource(); src.buffer = noiseBuf;
-    const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = 1.2;
-    const g = ac.createGain();
-    const t = ac.currentTime;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    let out = g;
-    if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
-    src.connect(f); f.connect(g); out.connect(ac.destination);
-    src.start(t, Math.random() * 2, dur + 0.05);
-  }
-  function flap(it) {
-    const size = Math.min(1, (it.spec.w * it.spec.h) / 120);
-    burst(900 - size * 600, 0.09 + size * 0.1, 0.5 + size * 0.9, 'lowpass', ((it.minX + it.maxX) / 2 / W) * 1.6 - 0.8);
-  }
-  function pegClick(x) {
-    const pan = (x / W) * 1.6 - 0.8;
-    burst(2600, 0.035, 2.2, 'bandpass', pan);
-    setTimeout(() => burst(1900, 0.03, 1.4, 'bandpass', pan), 70);
-  }
-
-  // ---------- doing things ----------
-
-  function hangNext() {
-    if (hung >= WASH.length) { userGust = Math.min(1.1, userGust + 0.7); return; }
-    const it = makeCloth(hung, true);
-    items.push(it); hung++;
-    basket.bump = 1;
-    pegClick(slots[hung - 1].x);
-  }
-
-  let down = null;
-  canvas.addEventListener('pointerdown', (e) => {
-    startSound();
-    down = { x: e.clientX, y: e.clientY, moved: 0 };
-    pointer.x = e.clientX; pointer.y = e.clientY; pointer.has = true;
-  });
-  canvas.addEventListener('pointermove', (e) => {
-    if (pointer.has) {
-      const dx = e.clientX - pointer.x, dy = e.clientY - pointer.y;
-      pointer.x = e.clientX; pointer.y = e.clientY;
-      hand(dx, dy);
-      if (down) down.moved += Math.abs(dx) + Math.abs(dy);
-    } else { pointer.x = e.clientX; pointer.y = e.clientY; pointer.has = true; }
-  });
-  canvas.addEventListener('pointerup', (e) => {
-    if (down && down.moved < 12) hangNext();
-    down = null;
-    if (e.pointerType !== 'mouse') pointer.has = false;
-  });
-  canvas.addEventListener('pointercancel', () => { down = null; pointer.has = false; });
-  canvas.addEventListener('pointerleave', () => { pointer.has = false; });
-  window.addEventListener('keydown', (e) => {
-    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); startSound(); if (!e.repeat) hangNext(); }
-    else if (e.key.startsWith('Arrow')) { startSound(); userGust = Math.min(1.1, userGust + 0.5); }
-  });
-
-  // ---------- the day ----------
-
-  let last = 0, acc = 0;
-  const STEP = 1 / 120;
+  // ---------- time ----------
+  let prev = performance.now();
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
-    last = now;
-    acc = Math.min(acc + dt, STEP * 5);
-    while (acc >= STEP) {
-      T += STEP;
-      userGust *= 0.992;
-      for (const row of rows) stepRope(row, STEP);
-      for (const it of items) stepCloth(it, STEP);
-      acc -= STEP;
+    const dt = Math.min(50, now - prev);
+    prev = now;
+    if (state === 'feed' && Math.abs(vel) > .01 && P.size === 0) {
+      pos += vel * dt;
+      vel *= Math.pow(.997, dt);
+      if (pos <= 0 || pos >= maxPos) vel = 0;
+      applyScroll();
     }
-    // the day brightens as the line fills
-    const want = Math.pow(hung / WASH.length, 1.5);
-    sun += (want - sun) * Math.min(1, dt * 0.8);
-
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    ctx.drawImage(backdrop, 0, 0, W, H);
-    drawClouds(dt);
-    for (const row of rows) drawRow(row);
-    drawBasket(dt);
-    // thin cloud over everything, burnt off by the end
-    const veil = 0.2 * (1 - sun);
-    if (veil > 0.004) { ctx.fillStyle = `rgba(150,160,170,${veil})`; ctx.fillRect(0, 0, W, H); }
-    else { ctx.fillStyle = `rgba(255,240,170,${0.06 * sun})`; ctx.fillRect(0, 0, W, H); }
-
-    if (windGain && ac.state === 'running') {
-      const s = meanWind(), t = ac.currentTime;
-      windGain.gain.setTargetAtTime(0.25 + 1.5 * s * s, t, 0.3);
-      windFilter.frequency.setTargetAtTime(240 + 420 * s, t, 0.4);
+    if (state !== 'off' && P.size === 0 && !document.hidden) {
+      const idle = now - lastTouch;
+      if (idle > idleLimit + 2200) setState('off');
+      else if (idle > idleLimit) body.classList.add('dim');
     }
+    if (state === 'off') paint(now);
     requestAnimationFrame(frame);
   }
-
-  let resizeTimer = 0;
-  window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(layout, 120); });
-  document.addEventListener('visibilitychange', () => {
-    if (!ac) return;
-    if (document.hidden) ac.suspend(); else ac.resume();
-  });
-
-  hung = ALREADY_OUT;
-  layout();
-  // let the first things settle before anyone sees them
-  for (let i = 0; i < 240; i++) { T += STEP; for (const row of rows) stepRope(row, STEP); for (const it of items) stepCloth(it, STEP); }
-  requestAnimationFrame((t) => { last = t; frame(t); });
+  document.addEventListener('visibilitychange', () => { lastTouch = performance.now(); });
+  requestAnimationFrame(frame);
 })();

@@ -842,5 +842,39 @@
       "replies": 8,
       "seconds": 448
     }
+  },
+  {
+    "n": 29,
+    "date": "2026-12-10",
+    "title": "Where your thumb lives",
+    "idea": "Switched off, a phone is the only honest record of how you use it: it has kept nothing you looked at, only where you touched, and your passcode is written on it in grease. A bright feed with nothing in it, just coloured pictures, grey bars and hearts, that you scroll, like and swipe as usual; leave it alone for a few seconds and the screen dims and goes dark, and on the black glass are your own fingerprints and smears, catching the light as it tilts, with yellow evidence markers and typewritten notes counted from what you actually did. Tap to wake it, enter any four digits, and the next time it sleeps the notes include which keys and how many orders are left to try. Nothing is data and nothing is kept.",
+    "kind": "interactive",
+    "techniques": [
+      "canvas 2d",
+      "a hidden layer that records every contact and is shown only when the screen sleeps",
+      "generated fingerprint sprites with ridges and pores",
+      "streaks stamped along the drag",
+      "thin-film tint by source-in compositing with a drifting band of light",
+      "three screen states: feed, lock, off",
+      "idleness dims and then sleeps the page",
+      "hand-rolled drag scrolling with inertia",
+      "double tap to like",
+      "passcode keypad that accepts anything",
+      "evidence tags computed from gesture counts",
+      "keyboard works the page but leaves no marks"
+    ],
+    "thread": null,
+    "mood": "grubby, forensic, squeamish, found out",
+    "look": "black glass with faint grey fingerprints and smears that turn teal, white, magenta and amber where a band of light crosses them, small square police-yellow lettered markers; pale grey Courier in lowercase placed beside the marks themselves as an examiner's notes, one uppercase exhibit line along the top; the lit feed is white with saturated flat pictures and grey bars in place of every word, the lock screen aubergine and teal with thin rounded numerals",
+    "first": "the first piece whose drawing is the residue of the visitor's own touches: everything they do to the page is secretly kept as grease and shown back as evidence, and the first with a screen that turns itself off, where the dark state is the piece and the lit one is the bait",
+    "scale": "medium",
+    "usage": {
+      "input": 19,
+      "cache_write": 78775,
+      "cache_read": 812396,
+      "output": 31127,
+      "replies": 10,
+      "seconds": 387
+    }
   }
 ]
