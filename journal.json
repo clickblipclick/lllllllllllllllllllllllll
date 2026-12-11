@@ -876,5 +876,42 @@
       "replies": 10,
       "seconds": 387
     }
+  },
+  {
+    "n": 30,
+    "date": "2026-12-11",
+    "title": "Please remove me from this list",
+    "idea": "One email sent to everyone by mistake is harmless; the catastrophe is built almost entirely out of people asking for it to stop, each of them to everyone. The page is the inbox of an invented company's mail program: a notice about a fridge, one reply about a lasagne, and then a storm among 4,812 staff that breeds itself, with a server that falls further behind the more it is sent, two out-of-office replies answering each other, IT, HR, Legal, a director, a sofa for sale and a meeting about the emails. Every tool you are given is either another message or does nothing: reply all feeds it, a private reply gets quoted to everyone, ignoring a conversation makes someone start a new one, and deleting is undone by a legal hold. It ends by itself after a few minutes with a post-incident report whose every figure is counted from your own visit, and then it is Monday and the fridge notice arrives again. Nothing is data and nothing typed is kept.",
+    "kind": "interactive",
+    "techniques": [
+      "html and css mail client: folders, list, reading pane, toolbar",
+      "branching process: each delivered message provokes a Poisson number of replies",
+      "appetite that damps as the count rises",
+      "server queue whose capacity falls as it fills, so sent and received times drift apart",
+      "scripted offices triggered by message count",
+      "two auto-responders in a loop",
+      "subjects that mutate into new conversations",
+      "nested quoted replies built from each message's parent",
+      "free text matched by keyword",
+      "mailbox quota that blocks sending",
+      "ignore and delete that are later reversed",
+      "closing report computed from the session",
+      "a hidden tab comes back to what it missed",
+      "generated two-note mail chime, off until asked for",
+      "keyboard"
+    ],
+    "thread": null,
+    "mood": "farcical, panicky glee, helpless",
+    "look": "office software: white panes with a navy title bar, pale blue-grey folder rail, cornflower unread bars, red count badge, a yellow information strip and amber late-mail clocks; small Verdana throughout; the text is the inbox itself, a dense list of senders, subjects and first lines filling the window, with a reading pane of nested quoted replies and a status bar of server figures along the bottom; no caption and nothing addressed to the visitor except by the software",
+    "first": "the first piece that is a cascade: a self-feeding branching process throttled by a simulated server, where each message breeds more; the first set inside a working imitation of desktop software with folders and a toolbar, and the first where every tool the visitor is handed, including the ones meant to help, is another input to the thing they are trying to stop",
+    "scale": "large",
+    "usage": {
+      "input": 32,
+      "cache_write": 122839,
+      "cache_read": 1661538,
+      "output": 70917,
+      "replies": 16,
+      "seconds": 1065
+    }
   }
 ]

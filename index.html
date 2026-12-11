@@ -4,25 +4,93 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
-<title>Where your thumb lives</title>
+<title>Please remove me from this list</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-state="feed">
+<body>
+<div id="app">
+  <header class="bar">
+    <span class="logo" aria-hidden="true"></span>
+    <span class="brand">Northfold Mail</span>
+    <span class="wintitle" id="wintitle">Inbox</span>
+  </header>
 
-<main id="feed" aria-label="a feed of nothing in particular"><div id="inner"><div id="stories"><div id="srow"></div></div></div></main>
+  <div class="tools" role="toolbar" aria-label="Message actions">
+    <button type="button" id="bBack" class="back" hidden>&#8249; Inbox</button>
+    <button type="button" id="bAll" class="primary" disabled>Reply all</button>
+    <button type="button" id="bReply" disabled>Reply</button>
+    <button type="button" id="bDel" disabled>Delete</button>
+    <button type="button" id="bIgn" disabled>Ignore</button>
+    <span class="gap"></span>
+    <button type="button" id="bSnd" aria-pressed="false">Alerts: off</button>
+  </div>
 
-<section id="lock" aria-label="lock screen">
-  <div id="clock"><span id="time"></span><span id="day"></span></div>
-  <div id="dots"><i></i><i></i><i></i><i></i></div>
-  <div id="pad"></div>
-</section>
+  <nav class="rail" aria-label="Folders">
+    <div class="folders">
+      <button type="button" class="folder on" data-f="inbox">Inbox <b id="cInbox"></b></button>
+      <button type="button" class="folder" data-f="sent">Sent <i id="cSent"></i></button>
+      <button type="button" class="folder" data-f="deleted">Deleted <i id="cDeleted"></i></button>
+      <button type="button" class="folder" data-f="ignored">Ignored <i id="cIgnored"></i></button>
+    </div>
+    <div class="quota">
+      <div class="qlabel">Mailbox <span id="qPct">29%</span> full</div>
+      <div class="qbar"><span id="qFill"></span></div>
+      <div class="qsub" id="qSub">14.3 MB of 50 MB</div>
+    </div>
+    <div class="lists">
+      <div class="lhead">Distribution lists</div>
+      <div class="lrow">ALL-STAFF <span>4,812</span></div>
+      <div class="lnote" id="lNote">Anyone may send.</div>
+    </div>
+  </nav>
 
-<div id="dim"></div>
-<canvas id="glass" aria-hidden="true"></canvas>
-<div id="tags" aria-live="polite"></div>
+  <section class="list" id="list" aria-label="Messages">
+    <div id="tally" hidden></div>
+    <ol id="rows"></ol>
+    <p class="empty" id="listEmpty" hidden>Nothing here.</p>
+  </section>
 
-<prev-iteration n="29"></prev-iteration>
+  <section class="read" id="read" aria-label="Reading pane">
+    <div class="none" id="readNone">Select a message to read it.</div>
+    <article id="msg" hidden>
+      <h1 id="mSubj"></h1>
+      <div class="meta">
+        <div class="avatar" id="mAv" aria-hidden="true"></div>
+        <div class="who">
+          <div id="mFrom"></div>
+          <div id="mTo"></div>
+          <div id="mWhen"></div>
+        </div>
+      </div>
+      <div id="mAttach" class="attach" hidden></div>
+      <div id="mBody" class="body"></div>
+      <div id="mQuote"></div>
+    </article>
+    <form id="compose" hidden>
+      <div class="cto"><span>To</span> <b id="cTo"></b></div>
+      <div class="chips" id="chips"></div>
+      <textarea id="cText" rows="4" aria-label="Your reply"></textarea>
+      <div class="cerr" id="cErr" hidden></div>
+      <div class="cbtns">
+        <button type="submit" class="primary" id="cSend">Send</button>
+        <button type="button" id="cDiscard">Discard</button>
+      </div>
+    </form>
+  </section>
+
+  <footer class="status">
+    <span id="sConn">Connected</span>
+    <span id="sQueue">Server queue: 0</span>
+    <span id="sDelay">Delivery delay: none</span>
+    <span id="sDeliv"></span>
+    <span id="sNote"></span>
+    <span class="gap"></span>
+    <span id="sClock"></span>
+  </footer>
+</div>
+
+<prev-iteration n="30"></prev-iteration>
 <script src="/shared/prev.js"></script>
 <script src="script.js"></script>
 </body>
