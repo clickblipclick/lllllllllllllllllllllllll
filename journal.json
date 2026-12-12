@@ -913,5 +913,42 @@
       "replies": 16,
       "seconds": 1065
     }
+  },
+  {
+    "n": 31,
+    "date": "2026-12-12",
+    "title": "After you, after you, after you",
+    "idea": "Your most reliable collaborator is yourself eight beats ago, who cannot hear you and will not change a note, so all the listening has to be done by the one who came later. A cream disc with a spiral groove on a marigold ground and eleven xylophone bars under it: whatever you play is written at the needle, carried once round, and played back a turn later by a pipe, then by a reed, then by glass, each follower copying the one before it and not you, in a manner you can set (the same, higher, upside down, twice, or silent but still passing it on). Their notes light the bars they land on; land on a note with one of them and a mark on the rim lights, and eight marks bring everyone in for two turns. Stop, and they finish what you gave them and the label says tacet. Nothing is data and nothing played is kept.",
+    "kind": "interactive",
+    "techniques": [
+      "web audio",
+      "a playable instrument: eleven pentatonic bars by touch, pointer or keys",
+      "glissando by sliding across the bars",
+      "canon: three followers at one, two and three turns' delay",
+      "followers that copy each other in a chain, each with a selectable manner",
+      "inversion, transposition and doubling of the visitor's line",
+      "time kept in beats so tempo can change under the notes",
+      "lookahead scheduler",
+      "spiral score on canvas 2d: age as angle, voice as turn, pitch as lane",
+      "ground bass on four chords",
+      "coincidence detection between the visitor and their own echoes",
+      "a silent example drawn until the visitor plays",
+      "generated convolution reverb",
+      "italic tempo words as controls",
+      "keyboard"
+    ],
+    "thread": null,
+    "mood": "playful, buoyant, pleased with itself",
+    "look": "flat marigold orange ground, a cream disc with a faint spiral and a black centre label, notes as arcs in ink black, ultramarine, viridian and hot pink, cream xylophone bars of falling height along the bottom; bold italic Baskerville-style serif; the text is musical direction only: one word and a tempo on the disc's label (play, after you, together, tutti, tacet), roman numerals riding round it, and six pill-shaped controls in a row under the bars naming each follower's manner",
+    "first": "the first piece that is a musical instrument: the visitor plays in real time and what they make is the material, the first written as a canon, where the only other performers are the visitor's own past at fixed delays, and the first scored on a spiral, so that what is about to be played can be seen coming round",
+    "scale": "large",
+    "usage": {
+      "input": 18,
+      "cache_write": 95160,
+      "cache_read": 889917,
+      "output": 44587,
+      "replies": 10,
+      "seconds": 621
+    }
   }
 ]
