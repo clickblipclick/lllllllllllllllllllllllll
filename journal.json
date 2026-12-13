@@ -950,5 +950,39 @@
       "replies": 10,
       "seconds": 621
     }
+  },
+  {
+    "n": 32,
+    "date": "2026-12-13",
+    "title": "The evenings turn first",
+    "idea": "The shortest day is not the turning point it is taken for: the afternoons stop shrinking a week or more before it and the mornings go on darkening well after, so the worst of the evenings is over before winter has officially arrived. A hundred and one strips, one for each day of your winter, with midday left out so that only the two edges of the light show; the edges do not turn in the same place, and everything given back since each turned is filled in gold, the evening's wedge starting well above the morning's. A red line is today, with its sunset, sunrise and daylight and how many seconds each moved since yesterday; run a finger over the strips to read another day, or change the latitude or hemisphere and watch the three dates slide apart. Nothing is data: every time is computed on the page for the visitor's own date, from the low-precision solar equations published by the NOAA Global Monitoring Laboratory, in local mean solar time.",
+    "kind": "interactive",
+    "techniques": [
+      "canvas 2d",
+      "sunrise and sunset computed from the equation of time and declination",
+      "one strip per day with the middle of the day elided",
+      "two time axes sharing one scale",
+      "the date of the visit as a line on the drawing",
+      "turning points found from the computed series",
+      "area regained since each turning point filled in",
+      "days not yet lived ruled apart",
+      "sentences chosen by where today falls between three dates",
+      "latitude slider and hemisphere switch",
+      "hover, touch or arrow keys to read another day",
+      "localStorage latitude"
+    ],
+    "thread": null,
+    "mood": "hopeful, consoled, clear-headed",
+    "look": "deep petrol blue-green night at both sides and a cold pearl-white column of daylight down the middle, each edge passing through plum and salmon twilight, saffron gold wedges low down, one vermilion horizontal line; Gill Sans-style humanist sans in petrol; an almanac report of three centred lines at the top of the light, one large centred sentence at its foot above a small latitude slider, and tiny letterspaced capitals in the dark naming three dates, the months and the hours",
+    "first": "the first piece that computes where the sun is: its whole drawing is astronomy worked out for the visitor's own date and chosen latitude, the first drawn as a calendar with the day of the visit as a line across it and the unlived days marked differently from the lived, and the first that is hopeful",
+    "scale": "medium",
+    "usage": {
+      "input": 19,
+      "cache_write": 77520,
+      "cache_read": 725086,
+      "output": 30706,
+      "replies": 10,
+      "seconds": 341
+    }
   }
 ]

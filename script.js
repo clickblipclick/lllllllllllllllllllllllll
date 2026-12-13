@@ -1,510 +1,342 @@
-// After you, after you, after you
-// A round: whatever you play is written at the needle, carried once round the
-// spiral, and played again by three followers, each copying the one before it
-// in its own manner. Nothing is data; nothing played is kept.
+// The evenings turn first.
+//
+// Nothing here is data. Every time on the page is computed, for the visitor's
+// own date and a latitude they choose, from the low-precision solar equations
+// (equation of time and declination as short Fourier series in the day of the
+// year) published by the NOAA Global Monitoring Laboratory in its "General
+// Solar Position Calculations". Times are local mean solar time, so they are a
+// clock's time only for someone standing on their time zone's own meridian.
 (() => {
   'use strict';
 
-  const REV = 8;                       // beats in one turn of the disc
-  const PENT = [0, 2, 4, 7, 9];        // five notes to the octave
-  const NP = 11;                       // bars
-  const TEMPI = [['adagio', 66], ['andante', 84], ['allegretto', 104], ['vivace', 126]];
-  const HABITS = ['the same', 'higher', 'upside down', 'twice', 'tacet'];
-  const COL = ['#1d1a16', '#2443d0', '#0a8a5f', '#e22f86'];
-  const CREAM = '#f8edd2', GROUND = '#f4a40f', INK = '#1d1a16', GOLD = '#f4a40f';
-  const LETTERS = ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';', "'"];
-  const CODES = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'];
-  const NUMERALS = ['I', 'vi', 'IV', 'V'];
-  const BASS = [130.81, 110.0, 87.31, 98.0];
-  const CHORDS = [[261.63, 329.63, 392.0], [220.0, 261.63, 329.63], [174.61, 220.0, 261.63], [196.0, 246.94, 293.66]];
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const DAY = 86400000;
+  const SPAN = 101;            // days drawn
+  const HALF = 50;             // the solstice sits on the middle row
+  const NIGHT = '#0f3540', PALE = '#eef3ea', MARK = '#e4572e', GOLD = '#f3c44f';
+  const FACE = '"Gill Sans", "Gill Sans MT", "Gill Sans Nova", Candara, Calibri, "Trebuchet MS", sans-serif';
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-  // ---------- the clock: everything is kept in beats ----------
-  const now = () => performance.now() / 1000;
-  let tempoIx = 1, bpm = TEMPI[1][1], beatRef = 0, timeRef = now();
-  const beatAt = (t) => beatRef + (t - timeRef) * bpm / 60;
-  const timeOfBeat = (b) => timeRef + (b - beatRef) * 60 / bpm;
-  function setTempo(n) { const t = now(); beatRef = beatAt(t); timeRef = t; bpm = n; }
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  const mid = document.getElementById('mid');
+  const elWhen = document.getElementById('when');
+  const elRep = document.getElementById('rep');
+  const elSay = document.getElementById('say');
+  const elDeg = document.getElementById('deg');
+  const elLab = document.getElementById('deglab');
+  const elHemi = document.getElementById('hemi');
 
-  // ---------- state ----------
-  const voices = [[], [], [], []];     // 0 is you; 1 to 3 follow
-  const habits = [0, 0, 0];
-  const held = new Map();
-  const ripples = [];
-  let started = false, groundOn = false, nextG = 1;
-  const GHOSTS = [[[0, 1], [2, 0.5], [4, 0.5], [7, 2]], [[9, 0.5], [7, 0.5], [5, 1], [4, 1.5]], [[2, 1], [4, 1], [5, 0.5], [7, 0.5], [5, 2]]];
-  let nextGhost = 2, ghostIx = 0;
-  let lit = 0, lastHit = -99, tuttiUntil = -1, everPlayed = false, lastSound = -99;
+  let lat = 52, south = false;
+  try {
+    const s = JSON.parse(localStorage.getItem('l32') || 'null');
+    if (s && s.lat >= 25 && s.lat <= 62) { lat = Math.round(s.lat); south = !!s.south; }
+  } catch (e) { /* no storage, no matter */ }
 
-  // ---------- sound ----------
-  let ctx = null, bus = null, wet = null;
-  function wake() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    ctx = new AC();
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -16; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.2;
-    const out = ctx.createGain(); out.gain.value = 0.9;
-    bus = ctx.createGain(); bus.gain.value = 1;
-    bus.connect(comp); comp.connect(out); out.connect(ctx.destination);
-    // a small room, made of noise
-    const len = Math.floor(ctx.sampleRate * 1.7), ir = ctx.createBuffer(2, len, ctx.sampleRate);
-    for (let c = 0; c < 2; c++) {
-      const d = ir.getChannelData(c);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+  // ---- the sun ----------------------------------------------------------
+
+  // day: whole days since the epoch (UTC). Returns minutes after midnight.
+  function sun(day, latDeg) {
+    const d = new Date(day * DAY);
+    const doy = (day * DAY - Date.UTC(d.getUTCFullYear(), 0, 1)) / DAY;
+    const g = 2 * Math.PI / 365 * doy;
+    const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g)
+      - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    const dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g)
+      - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g)
+      - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    const p = latDeg * Math.PI / 180;
+    const ch = Math.cos(90.833 * Math.PI / 180) / (Math.cos(p) * Math.cos(dec)) - Math.tan(p) * Math.tan(dec);
+    const ha = Math.acos(Math.max(-1, Math.min(1, ch))) * 180 / Math.PI;
+    return { rise: 720 - 4 * ha - eq, set: 720 + 4 * ha - eq, len: 8 * ha };
+  }
+
+  function todayDay() {
+    const n = new Date();
+    return Math.round(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / DAY);
+  }
+
+  // ---- the winter being drawn -------------------------------------------
+
+  let W = null;   // { start, rows[], iDusk, iShort, iDawn, ... }
+
+  function build() {
+    const L = south ? -lat : lat;
+    const t = todayDay();
+    const y = new Date(t * DAY).getUTCFullYear();
+    // the winter you are in, or else the next one
+    let best = null;
+    for (let k = -1; k <= 1 && best === null; k++) {
+      const c = Math.round(Date.UTC(y + k, south ? 5 : 11, 21) / DAY);
+      if (c + HALF >= t) best = c;
     }
-    const conv = ctx.createConvolver(); conv.buffer = ir;
-    wet = ctx.createGain(); wet.gain.value = 0.22;
-    wet.connect(conv); conv.connect(comp);
-    started = true;
-    nextG = Math.ceil(beatAt(now()));
+    const start = best - HALF;
+    const rows = [];
+    let iDusk = 0, iShort = 0, iDawn = 0;
+    for (let i = 0; i < SPAN; i++) {
+      rows.push(sun(start + i, L));
+      if (rows[i].set < rows[iDusk].set) iDusk = i;
+      if (rows[i].len < rows[iShort].len) iShort = i;
+      if (rows[i].rise > rows[iDawn].rise) iDawn = i;
+    }
+    let rLo = Infinity, rHi = -Infinity, sLo = Infinity, sHi = -Infinity;
+    for (const r of rows) {
+      rLo = Math.min(rLo, r.rise); rHi = Math.max(rHi, r.rise);
+      sLo = Math.min(sLo, r.set); sHi = Math.max(sHi, r.set);
+    }
+    W = { L, start, rows, iDusk, iShort, iDawn, rLo, rHi, sLo, sHi, today: t };
   }
-  const at = (t) => ctx.currentTime + (t - now());
-  const freq = (p, k) => {
-    const o = Math.floor(p / 5), s = PENT[((p % 5) + 5) % 5] + 12 * o + [0, 0, -12, 12][k];
-    return 261.63 * Math.pow(2, s / 12);
+
+  // ---- words ------------------------------------------------------------
+
+  const clock = m => {
+    const r = Math.round(m);
+    return Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0');
   };
-  function chain(pan) {
-    const g = ctx.createGain(), p = ctx.createStereoPanner();
-    p.pan.value = pan; g.gain.value = 0;
-    g.connect(p); p.connect(bus); p.connect(wet);
-    return g;
+  const dateOf = day => {
+    const d = new Date(day * DAY);
+    return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()];
+  };
+  const days = n => n === 1 ? 'one day' : n + ' days';
+  function drift(min, later, earlier) {
+    const s = Math.round(Math.abs(min) * 60);
+    if (s < 2) return 'the same as the day before';
+    let q;
+    if (s < 90) q = s + ' seconds';
+    else { const m = Math.floor(s / 60), r = s % 60; q = m + ' min' + (r ? ' ' + r + ' s' : ''); }
+    return 'about ' + q + ' ' + (min > 0 ? later : earlier);
   }
-  // your own bar: struck, then held as long as you hold it
-  function strike(p) {
-    const f = freq(p, 0), t = ctx.currentTime, g = chain(0);
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(g);
-    const o1 = ctx.createOscillator(); o1.type = 'triangle'; o1.frequency.value = f;
-    const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 4;
-    const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.25, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-    o1.connect(lp); o2.connect(g2); g2.connect(lp);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.3, t + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.13, t + 0.35);
-    o1.start(t); o2.start(t);
-    return {
-      stop() {
-        const e = ctx.currentTime;
-        if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(e);
-        else { const v = g.gain.value; g.gain.cancelScheduledValues(e); g.gain.setValueAtTime(v, e); }
-        g.gain.setTargetAtTime(0, e + 0.005, 0.07);
-        o1.stop(e + 0.6); o2.stop(e + 0.6);
+
+  function say(d) {
+    const E = W.start + W.iDusk, S = W.start + W.iShort, M = W.start + W.iDawn;
+    if (d < W.start) {
+      return 'Winter is ' + days(W.start + HALF - d) + ' off here. Its evenings will turn on ' + dateOf(E) + ', ' + days(S - E) + ' before its shortest day.';
+    }
+    if (d < E) {
+      const n = E - d;
+      return 'The evenings turn ' + (n === 1 ? 'tomorrow' : 'in ' + days(n)) + ', ' + days(S - E) + ' before the shortest day.';
+    }
+    if (d === E) return 'The earliest sunset of the winter. The shortest day is still ' + days(S - E) + ' off.';
+    if (d < S) {
+      const n = d - E;
+      return 'The days are still getting shorter. The evenings have been getting longer ' + (n === 1 ? 'since yesterday.' : 'for ' + days(n) + '.');
+    }
+    if (d === S) return 'The shortest day. The evenings turned ' + days(S - E) + ' ago; the mornings go on getting darker for ' + days(M - S) + ' more.';
+    if (d < M) return 'The days are getting longer, all of it at the evening end. The mornings go on getting darker for ' + days(M - d) + ' more.';
+    if (d === M) return 'The latest sunrise of the winter. From here both ends come back.';
+    return 'Both ends of the day are coming back.';
+  }
+
+  let sel = null;          // a day being read instead of today
+  function words() {
+    const d = sel === null ? W.today : sel;
+    const a = sun(d, W.L), b = sun(d - 1, W.L);
+    elWhen.textContent = (d === W.today ? 'Today, ' : '') + dateOf(d);
+    elRep.innerHTML =
+      '<span>Sunset <b>' + clock(a.set) + '</b>, ' + drift(a.set - b.set, 'later than the day before', 'earlier than the day before') + '.</span>' +
+      '<span>Sunrise <b>' + clock(a.rise) + '</b>, ' + drift(a.rise - b.rise, 'later', 'earlier') + '.</span>' +
+      '<span>Daylight <b>' + Math.floor(a.len / 60) + ' h ' + Math.round(a.len % 60) + ' min</b>, ' + drift(a.len - b.len, 'more', 'less') + '.</span>';
+    elSay.textContent = say(d);
+    elLab.textContent = lat + '° ' + (south ? 'south' : 'north');
+    elHemi.textContent = south ? 'north' : 'south';
+  }
+
+  // ---- the drawing ------------------------------------------------------
+
+  let vw = 0, vh = 0, dpr = 1, G = null;
+
+  function layout() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    vw = window.innerWidth; vh = window.innerHeight;
+    cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
+    const zone = vw < 560 ? 0.27 : vw < 1000 ? 0.31 : 0.34;
+    G = { zw: vw * zone, rh: vh / SPAN };
+    mid.style.left = G.zw + 'px';
+    mid.style.width = (vw - 2 * G.zw) + 'px';
+  }
+
+  function draw() {
+    const { rows, iDusk, iShort, iDawn } = W;
+    const { zw, rh } = G;
+    const PAD = 26;                                   // minutes of margin either side
+    const range = Math.max(W.rHi - W.rLo, W.sHi - W.sLo) + 2 * PAD;
+    const ppm = zw / range;
+    const rMid = (W.rLo + W.rHi) / 2, sMid = (W.sLo + W.sHi) / 2;
+    const xr = m => zw / 2 + (m - rMid) * ppm;
+    const xs = m => vw - zw / 2 + (m - sMid) * ppm;
+    const tw = Math.max(10, 30 * ppm);                // half an hour of twilight
+    const ti = W.today - W.start;                     // today's row, perhaps off the sheet
+    const yOf = i => Math.round(i * rh);
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = NIGHT;
+    ctx.fillRect(0, 0, vw, vh);
+    ctx.fillStyle = PALE;                             // midday, left out, is never dark
+    ctx.fillRect(zw - 1, 0, vw - 2 * zw + 2, vh);
+
+    for (let i = 0; i < SPAN; i++) {
+      const r = rows[i];
+      const y0 = yOf(i);
+      const h = yOf(i + 1) - y0;
+      const a = xr(r.rise), b = xs(r.set);
+      ctx.fillStyle = PALE;
+      ctx.fillRect(a, y0, b - a, h);
+      // what has been given back
+      ctx.fillStyle = GOLD;
+      if (i > iDusk) { const m = xs(rows[iDusk].set); ctx.fillRect(m, y0, b - m, h); }
+      if (i > iDawn) { const m = xr(rows[iDawn].rise); ctx.fillRect(a, y0, m - a, h); }
+      // dawn
+      let g = ctx.createLinearGradient(a - tw, 0, a + tw * 0.35, 0);
+      g.addColorStop(0, NIGHT); g.addColorStop(0.42, '#6a4868'); g.addColorStop(0.7, '#e58a78');
+      g.addColorStop(0.76, '#f4c9a4'); g.addColorStop(1, 'rgba(244,201,164,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(a - tw, y0, tw * 1.35, h);
+      // dusk
+      g = ctx.createLinearGradient(b + tw, 0, b - tw * 0.35, 0);
+      g.addColorStop(0, NIGHT); g.addColorStop(0.42, '#6a4868'); g.addColorStop(0.7, '#e58a78');
+      g.addColorStop(0.76, '#f4c9a4'); g.addColorStop(1, 'rgba(244,201,164,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(b - tw * 0.35, y0, tw * 1.35, h);
+      // days not yet lived are ruled apart; the ones behind you have run together
+      if (i > ti && rh > 4) {
+        ctx.fillStyle = 'rgba(238,243,234,0.42)';
+        ctx.fillRect(0, y0, zw, 1); ctx.fillRect(vw - zw, y0, zw, 1);
+      }
+    }
+
+    // the hours, ruled faintly through each night
+    const small = vw < 560;
+    const fs = small ? 9.5 : 11;
+    const step = [15, 30, 60, 120].find(s => s * ppm >= (small ? 40 : 46)) || 180;
+    ctx.font = fs + 'px ' + FACE;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'center';
+    const ticks = (mid0, xf, lo, hi) => {
+      for (let m = Math.ceil((mid0 - range / 2) / step) * step; m <= mid0 + range / 2; m += step) {
+        const x = xf(m);
+        if (x < 16 || x > vw - 16) continue;
+        ctx.fillStyle = 'rgba(238,243,234,0.13)';
+        ctx.fillRect(Math.round(x), 0, 1, vh);
+        ctx.fillStyle = (m > lo && m < hi) ? NIGHT : 'rgba(238,243,234,0.8)';
+        ctx.fillText(clock(m), x, 7);
       }
     };
-  }
-  // the followers, each on its own instrument
-  function follow(k, p, t0, dur) {
-    const f = freq(p, k);
-    if (t0 < ctx.currentTime) { if (t0 < ctx.currentTime - 0.08) return; t0 = ctx.currentTime; }
-    dur = Math.max(dur, 0.09);
-    if (k === 1) {            // breathy pipe, to the left
-      const g = chain(-0.6), o = ctx.createOscillator(), o2 = ctx.createOscillator(), g2 = ctx.createGain();
-      const lfo = ctx.createOscillator(), lg = ctx.createGain();
-      o.type = 'sine'; o.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2; g2.gain.value = 0.18;
-      lfo.frequency.value = 5.2; lg.gain.value = 7; lfo.connect(lg); lg.connect(o.detune);
-      o.connect(g); o2.connect(g2); g2.connect(g);
-      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.24, t0 + 0.035);
-      g.gain.setValueAtTime(0.24, t0 + dur); g.gain.setTargetAtTime(0, t0 + dur, 0.08);
-      for (const x of [o, o2, lfo]) { x.start(t0); x.stop(t0 + dur + 0.6); }
-    } else if (k === 2) {     // reed, an octave down, to the right
-      const g = chain(0.6), o = ctx.createOscillator(), lp = ctx.createBiquadFilter();
-      o.type = 'square'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 950; lp.Q.value = 0.8;
-      o.connect(lp); lp.connect(g);
-      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.13, t0 + 0.02);
-      g.gain.setValueAtTime(0.13, t0 + dur); g.gain.setTargetAtTime(0, t0 + dur, 0.06);
-      o.start(t0); o.stop(t0 + dur + 0.5);
-    } else {                  // glass, an octave up
-      const g = chain(0.2), o = ctx.createOscillator(), o2 = ctx.createOscillator(), g2 = ctx.createGain();
-      o.type = 'sine'; o.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 3.01; g2.gain.value = 0.16;
-      o.connect(g); o2.connect(g2); g2.connect(g);
-      const tail = Math.max(dur, 0.35) + 0.9;
-      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.13, t0 + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.0008, t0 + tail);
-      for (const x of [o, o2]) { x.start(t0); x.stop(t0 + tail + 0.05); }
+    ticks(rMid, xr, rows[0].rise + 8, Infinity);
+    ticks(sMid, xs, -Infinity, rows[0].set - 8);
+
+    // months, down the left edge
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < SPAN; i++) {
+      const d = new Date((W.start + i) * DAY);
+      if (d.getUTCDate() !== 1 || i < 4 || i > SPAN - 9) continue;
+      ctx.fillStyle = 'rgba(238,243,234,0.8)';
+      ctx.fillRect(0, yOf(i), 7, 1);
+      if (small && Math.abs(i - iDawn) < 4) continue;
+      ctx.fillText(spaced(MONTHS[d.getUTCMonth()].slice(0, 3).toUpperCase()), 11, yOf(i) + 1);
     }
-  }
-  function bass(i, t0, beatLen) {
-    if (t0 < ctx.currentTime - 0.05) return;
-    t0 = Math.max(t0, ctx.currentTime);
-    const c = Math.floor((((i % REV) + REV) % REV) / 2), odd = i % 2 !== 0;
-    const g = chain(0), o = ctx.createOscillator(), lp = ctx.createBiquadFilter();
-    o.type = 'triangle'; o.frequency.value = BASS[c] * (odd ? 2 : 1);
-    lp.type = 'lowpass'; lp.frequency.value = 700; o.connect(lp); lp.connect(g);
-    const d = beatLen * (odd ? 0.5 : 1.05), pk = odd ? 0.1 : 0.3;
-    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(pk, t0 + 0.015);
-    g.gain.setTargetAtTime(pk * 0.55, t0 + 0.02, 0.2);
-    g.gain.setTargetAtTime(0, t0 + d, 0.09);
-    o.start(t0); o.stop(t0 + d + 0.7);
-  }
-  function pad(i, t0, beatLen) {
-    if (t0 < ctx.currentTime - 0.05) return;
-    t0 = Math.max(t0, ctx.currentTime);
-    const c = Math.floor((((i % REV) + REV) % REV) / 2), d = beatLen * 2;
-    CHORDS[c].forEach((f, n) => {
-      const g = chain([-0.4, 0.4, 0][n]), o = ctx.createOscillator(), o2 = ctx.createOscillator();
-      o.type = 'sine'; o.frequency.value = f; o2.type = 'triangle'; o2.frequency.value = f * 2.003;
-      const g2 = ctx.createGain(); g2.gain.value = 0.2;
-      o.connect(g); o2.connect(g2); g2.connect(g);
-      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.075, t0 + 0.12);
-      g.gain.setTargetAtTime(0, t0 + d - 0.1, 0.18);
-      o.start(t0); o2.start(t0); o.stop(t0 + d + 1); o2.stop(t0 + d + 1);
-    });
-  }
-  function chime(p) {
-    const t = ctx.currentTime, g = chain(-0.1), o = ctx.createOscillator();
-    o.type = 'sine'; o.frequency.value = freq(p, 0) * 4;
-    o.connect(g);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.9);
-    o.start(t); o.stop(t + 1);
+
+    // the three turning points
+    const yc = i => yOf(i) + rh / 2;
+    const ri = (sel === null ? W.today : sel) - W.start;   // the row being read
+    // a label straddles its line, unless the red line is in the way
+    const lab = (txt, sub, x, y, align, col, i) => {
+      const near = Math.abs(ri - i) < 3 && rh < 14;
+      const o = !near ? 0 : ri <= i ? fs + 5 : -(fs + 5);
+      ctx.fillStyle = col; ctx.textAlign = align;
+      ctx.font = fs + 'px ' + FACE;
+      ctx.textBaseline = 'bottom'; ctx.fillText(small && col === PALE ? txt.toUpperCase() : spaced(txt.toUpperCase()), x, y - 4 + o + (o > 0 ? 3 : 0));
+      ctx.textBaseline = 'top'; ctx.fillText(sub, x, y + 5 + o - (o < 0 ? 3 : 0));
+    };
+    const monthNear = i => { for (let k = -3; k <= 3; k++) { if (new Date((W.start + i + k) * DAY).getUTCDate() === 1) return true; } return false; };
+    const dot = (x, y, col) => {
+      ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 7); ctx.fillStyle = col; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = NIGHT; ctx.stroke();
+    };
+    const paleLine = 'rgba(238,243,234,0.75)';
+    // earliest dusk: out in the evening's dark
+    {
+      const y = yc(iDusk), x = xs(rows[iDusk].set);
+      ctx.fillStyle = paleLine; ctx.fillRect(x, Math.round(y), vw - x, 1);
+      lab(small ? 'earliest dusk' : 'earliest sunset', dateOf(W.start + iDusk), vw - 9, y, 'right', PALE, iDusk);
+      dot(x, y, PALE);
+    }
+    // latest dawn: out in the morning's dark
+    {
+      const y = yc(iDawn), x = xr(rows[iDawn].rise);
+      ctx.fillStyle = paleLine; ctx.fillRect(0, Math.round(y), x, 1);
+      lab(small ? 'latest dawn' : 'latest sunrise', dateOf(W.start + iDawn), monthNear(iDawn) && !small ? 46 : 9, y, 'left', PALE, iDawn);
+      dot(x, y, PALE);
+    }
+    // shortest day: across the light
+    {
+      const y = yc(iShort), a = xr(rows[iShort].rise), b = xs(rows[iShort].set);
+      ctx.fillStyle = 'rgba(15,53,64,0.55)'; ctx.fillRect(a, Math.round(y), b - a, 1);
+      lab('shortest day', dateOf(W.start + iShort), vw - zw - 8, y, 'right', NIGHT, iShort);
+      dot(a, y, NIGHT); dot(b, y, NIGHT);
+    }
+    // the day being read
+    const d = sel === null ? W.today : sel;
+    const i = d - W.start;
+    if (i >= 0 && i < SPAN) {
+      const y = yc(i);
+      ctx.fillStyle = MARK;
+      ctx.fillRect(0, Math.round(y) - 1, vw, 2);
+      ctx.font = '600 ' + (fs + 1) + 'px ' + FACE;
+      ctx.textAlign = 'left';
+      const t = spaced(d === W.today ? 'TODAY' : dateOf(d).toUpperCase());
+      const below = i < 6;
+      ctx.textBaseline = below ? 'top' : 'bottom';
+      ctx.fillText(t, zw + 9, y + (below ? 6 : -5));
+      dot(xr(rows[i].rise), y, MARK); dot(xs(rows[i].set), y, MARK);
+    }
   }
 
-  // ---------- playing ----------
-  function press(id, p, el) {
-    if (held.has(id)) release(id);
-    wake();
-    if (!everPlayed) for (const v of voices) v.length = 0;      // the silent example steps aside
-    const b = beatAt(now());
-    const note = { p, b0: b, b1: null, mute: false, ghost: false, passed: false, rung: true };
-    voices[0].push(note);
-    everPlayed = true; lastSound = b;
-    held.set(id, { note, synth: ctx ? strike(p) : null, el });
-    if (el) el.classList.add('down');
-    ripples.push({ k: 0, p, t: now(), gold: false });
-    // did you land with one of them?
-    let hit = false;
-    for (let k = 1; k < 4 && !hit; k++) {
-      for (const n of voices[k]) if (!n.mute && Math.abs(n.b0 - b) < 0.14) { hit = true; break; }
-    }
-    if (hit) {
-      lastHit = b;
-      if (b > tuttiUntil) {
-        lit = Math.min(REV, lit + 1);
-        if (lit === REV) { tuttiUntil = Math.ceil(b / 2) * 2 + 16; }
-      }
-      if (ctx) chime(p);
-      ripples.push({ k: 0, p, t: now(), gold: true });
-    }
-  }
-  function release(id) {
-    const h = held.get(id);
-    if (!h) return;
-    held.delete(id);
-    h.note.b1 = Math.max(beatAt(now()), h.note.b0 + 0.12);
-    if (h.synth) h.synth.stop();
-    if (h.el && ![...held.values()].some((o) => o.el === h.el)) h.el.classList.remove('down');
-  }
-  // one follower hears the voice before it and plays it in its own manner
-  function spawn(k, src) {
-    const habit = HABITS[habits[k - 1]];
-    let p = src.p;
-    if (habit === 'higher') { p += 2; if (p > NP - 1) p -= 5; }
-    if (habit === 'upside down') p = NP - 1 - p;
-    const b0 = src.b0 + REV, b1 = src.b1 + REV, d = b1 - b0;
-    const out = [];
-    if (habit === 'twice') {
-      if (d < 0.6) { const l = Math.min(d, 0.3); out.push([b0, b0 + l], [b0 + 0.5, b0 + 0.5 + l]); }
-      else out.push([b0, b0 + d / 2 - 0.08], [b0 + d / 2, b1]);
-    } else out.push([b0, b1]);
-    for (const [s, e] of out) {
-      const mute = habit === 'tacet' || src.ghost;
-      voices[k].push({ p, b0: s, b1: e, mute, ghost: src.ghost, passed: false, rung: false });
-      if (!mute && ctx) follow(k, p, at(timeOfBeat(s)), (e - s) * 60 / bpm);
-    }
-  }
-  function tick() {
-    const t = now(), b = beatAt(t), ahead = b + 0.3 * bpm / 60;
-    for (const [id, h] of held) if (b - h.note.b0 > REV - 1) release(id);
-    // until somebody plays, a silent hand shows how it goes
-    if (!everPlayed && b >= nextGhost) {
-      const ph = GHOSTS[ghostIx++ % GHOSTS.length];
-      let x = Math.ceil(b);
-      for (const [p, d] of ph) { voices[0].push({ p, b0: x, b1: x + d * 0.8, mute: true, ghost: true, passed: false, rung: true }); x += d; }
-      nextGhost = Math.ceil(b) + REV;
-    }
-    for (let k = 0; k < 3; k++) {
-      for (const n of voices[k]) {
-        if (!n.passed && n.b1 !== null && n.b0 + REV <= ahead) { n.passed = true; spawn(k + 1, n); }
-      }
-    }
-    for (let k = 0; k < 4; k++) {
-      const v = voices[k];
-      for (let i = v.length - 1; i >= 0; i--) {
-        const n = v[i];
-        if (n.b1 !== null && n.b1 + REV < b && (n.passed || k === 3)) v.splice(i, 1);
-      }
-    }
-    if (nextG < Math.floor(b)) nextG = Math.floor(b);
-    const ga = b + 0.15 * bpm / 60;
-    while (nextG <= ga) {
-      if (ctx) {
-        const tt = at(timeOfBeat(nextG)), bl = 60 / bpm;
-        if (groundOn) bass(nextG, tt, bl);
-        if (nextG < tuttiUntil && nextG % 2 === 0) { pad(nextG, tt, bl); if (!groundOn) bass(nextG, tt, bl); }
-      }
-      nextG++;
-    }
-    if (tuttiUntil > 0 && b >= tuttiUntil) { tuttiUntil = -1; lit = 0; lastHit = b; }
-    if (lit > 0 && b > tuttiUntil && b - lastHit > REV) { lit--; lastHit = b; }
-  }
-  setInterval(tick, 30);
+  // canvas has no letter-spacing that is widely available; hair spaces do
+  function spaced(s) { return s.split('').join(' '); }
 
-  // ---------- the bars ----------
-  const keys = document.getElementById('keys');
-  const bars = [];
-  for (let p = 0; p < NP; p++) {
-    const el = document.createElement('button');
-    el.type = 'button'; el.className = 'bar' + (p % 5 === 0 ? ' home' : '');
-    el.dataset.p = p; el.textContent = LETTERS[p];
-    el.style.height = (100 - p * 3.6) + '%';
-    el.setAttribute('aria-label', 'bar ' + (p + 1) + ' of ' + NP);
-    keys.appendChild(el); bars.push(el);
+  function all() { build(); words(); draw(); }
+
+  // ---- reading other days ----------------------------------------------
+
+  let back = 0;
+  function read(i) {
+    const d = (i === null || i < 0 || i >= SPAN) ? null : W.start + i;
+    const v = d === W.today ? null : d;
+    if (v === sel) return;
+    sel = v; words(); draw();
   }
-  // a follower's note shows on the bar it is played on, in the follower's colour
-  const sung = new Map();
-  function sing(k, n) {
-    const el = bars[n.p]; if (!el) return;
-    clearTimeout(sung.get(el));
-    el.style.setProperty('--peg', COL[k]);
-    el.classList.add('sung');
-    const ms = Math.max(200, (n.b1 - n.b0) * 60000 / bpm);
-    sung.set(el, setTimeout(() => el.classList.remove('sung'), ms));
-  }
-  const barAt = (e) => {
-    const el = document.elementFromPoint(e.clientX, e.clientY);
-    return el && el.classList && el.classList.contains('bar') ? el : null;
-  };
-  keys.addEventListener('pointerdown', (e) => {
-    const el = barAt(e); if (!el) return;
+  const rowAt = e => Math.floor(e.clientY / G.rh);
+  cv.addEventListener('pointerdown', e => { clearTimeout(back); read(rowAt(e)); });
+  cv.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse' || e.buttons) { clearTimeout(back); read(rowAt(e)); }
+  });
+  cv.addEventListener('pointerup', e => {
+    if (e.pointerType !== 'mouse') { clearTimeout(back); back = setTimeout(() => read(null), 6000); }
+  });
+  cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') read(null); });
+  cv.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { read(null); return; }
+    const k = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    if (!k) return;
     e.preventDefault();
-    try { keys.setPointerCapture(e.pointerId); } catch (_) {}
-    press('p' + e.pointerId, +el.dataset.p, el);
+    const cur = (sel === null ? W.today : sel) - W.start;
+    read(Math.max(0, Math.min(SPAN - 1, (cur < 0 || cur >= SPAN ? HALF : cur) + k)));
   });
-  keys.addEventListener('pointermove', (e) => {
-    const h = held.get('p' + e.pointerId); if (!h) return;
-    const el = barAt(e);
-    if (el && el !== h.el) press('p' + e.pointerId, +el.dataset.p, el);   // run a finger along them
+
+  // ---- latitude ---------------------------------------------------------
+
+  function keep() {
+    try { localStorage.setItem('l32', JSON.stringify({ lat, south })); } catch (e) { /* fine */ }
+  }
+  elDeg.value = lat;
+  elDeg.addEventListener('input', () => { lat = +elDeg.value; sel = null; all(); keep(); });
+  elHemi.addEventListener('click', () => { south = !south; sel = null; all(); keep(); });
+
+  window.addEventListener('resize', () => { layout(); draw(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && todayDay() !== W.today) all();   // midnight passed while away
   });
-  const up = (e) => release('p' + e.pointerId);
-  keys.addEventListener('pointerup', up);
-  keys.addEventListener('pointercancel', up);
-  keys.addEventListener('lostpointercapture', up);
-  keys.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  // ---------- the six small controls ----------
-  const chipEls = [...document.querySelectorAll('.chip[data-v]')];
-  const groundEl = document.getElementById('ground'), tempoEl = document.getElementById('tempo'), hushEl = document.getElementById('hush');
-  function showHabit(i) {
-    const el = chipEls[i], h = HABITS[habits[i]];
-    el.lastElementChild.textContent = h;
-    el.classList.toggle('mute', h === 'tacet');
-    el.setAttribute('aria-label', ['first', 'second', 'third'][i] + ' follower plays ' + h);
-  }
-  function turnHabit(i) { habits[i] = (habits[i] + 1) % HABITS.length; showHabit(i); }
-  chipEls.forEach((el, i) => { showHabit(i); el.addEventListener('click', () => { wake(); turnHabit(i); }); });
-  function toggleGround() {
-    wake(); groundOn = !groundOn;
-    groundEl.setAttribute('aria-pressed', String(groundOn));
-  }
-  function turnTempo(d) {
-    tempoIx = (tempoIx + d + TEMPI.length) % TEMPI.length;
-    setTempo(TEMPI[tempoIx][1]);
-    tempoEl.lastElementChild.textContent = TEMPI[tempoIx][0];
-  }
-  function hush() {
-    for (const id of [...held.keys()]) release(id);
-    for (const v of voices) v.length = 0;
-    lit = 0; tuttiUntil = -1; hushAt = now();
-  }
-  let hushAt = -9;
-  groundEl.addEventListener('click', toggleGround);
-  tempoEl.addEventListener('click', () => { wake(); turnTempo(1); });
-  hushEl.addEventListener('click', hush);
-  if (still.matches) { tempoIx = 0; setTempo(TEMPI[0][1]); tempoEl.lastElementChild.textContent = TEMPI[0][0]; }
-
-  addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const p = CODES.indexOf(e.code);
-    if (p >= 0) { e.preventDefault(); if (!e.repeat) press('k' + e.code, p, bars[p]); return; }
-    if (e.repeat) return;
-    if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') { wake(); turnHabit(+e.code.slice(5) - 1); }
-    else if (e.code === 'Space' && !(document.activeElement && document.activeElement.classList.contains('chip'))) { e.preventDefault(); toggleGround(); }
-    else if (e.code === 'ArrowUp' || e.code === 'ArrowRight') { e.preventDefault(); turnTempo(1); }
-    else if (e.code === 'ArrowDown' || e.code === 'ArrowLeft') { e.preventDefault(); turnTempo(-1); }
-    else if (e.code === 'Escape' || e.code === 'Backspace') hush();
-  });
-  addEventListener('keyup', (e) => release('k' + e.code));
-  addEventListener('blur', () => { for (const id of [...held.keys()]) release(id); });
-
-  // ---------- the disc ----------
-  const cv = document.getElementById('disc'), g = cv.getContext('2d');
-  const stat = document.createElement('canvas'), sg = stat.getContext('2d');
-  let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, R = 100;
-  const R0 = 0.32;                                  // the label, as a share of the disc
-  const NEEDLE = -Math.PI / 2;
-  // the groove winds inward, one turn a voice; your own turn is the widest
-  const TURN = [0.32, 0.26, 0.22, 0.20, 0.20], EDGE = [0, 0.32, 0.58, 0.80, 1];
-  const turnW = (s) => { const k = Math.min(3, Math.max(0, Math.floor(s))), f = s - k; return R * (1 - R0) * (TURN[k] * (1 - f) + TURN[k + 1] * f); };
-  const rad = (s) => { const k = Math.min(3, Math.max(0, Math.floor(s))), f = s - k; return R * (1 - (1 - R0) * (EDGE[k] + (EDGE[k + 1] - EDGE[k]) * f)); };
-  const laneR = (s, p) => rad(s) - turnW(s) * (0.15 + 0.7 * (1 - p / (NP - 1)));
-  const serif = 'Baskerville, "Baskerville Old Face", "Hoefler Text", "Palatino Linotype", Palatino, "Book Antiqua", serif';
-
-  function size() {
-    const r = cv.getBoundingClientRect();
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    W = Math.max(50, r.width); H = Math.max(50, r.height);
-    cv.width = stat.width = Math.round(W * dpr); cv.height = stat.height = Math.round(H * dpr);
-    cx = W / 2; cy = H / 2 + 4;
-    R = Math.max(40, Math.min(W / 2 - 16, H / 2 - 26));
-    paintStatic();
-  }
-  function spiralPath(c, s0, s1, fn) {
-    const n = Math.ceil((s1 - s0) * 72) + 1;
-    c.beginPath();
-    for (let i = 0; i <= n; i++) {
-      const s = s0 + (s1 - s0) * i / n, a = NEEDLE + s * Math.PI * 2, r = fn(s);
-      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
-      if (i) c.lineTo(x, y); else c.moveTo(x, y);
-    }
-  }
-  function paintStatic() {
-    const c = sg;
-    c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    c.fillStyle = GROUND; c.fillRect(0, 0, W, H);
-    // the disc and its shadow
-    c.fillStyle = 'rgba(150, 78, 0, .38)';
-    c.beginPath(); c.arc(cx + R * 0.025, cy + R * 0.045, R * 1.012, 0, 7); c.fill();
-    c.fillStyle = CREAM;
-    c.beginPath(); c.arc(cx, cy, R, 0, 7); c.fill();
-    c.strokeStyle = INK; c.lineWidth = 2;
-    c.beginPath(); c.arc(cx, cy, R, 0, 7); c.stroke();
-    // each turn of the groove takes the colour of whoever plays it
-    for (let k = 0; k < 4; k++) {
-      c.globalAlpha = k ? 0.1 : 0.045;
-      c.fillStyle = COL[k];
-      spiralPath(c, k, k + 1, (s) => rad(s) - turnW(s) * 0.08);
-      for (let i = 72; i >= 0; i--) {
-        const s = k + i / 72, a = NEEDLE + s * Math.PI * 2, r = rad(s) - turnW(s) * 0.92;
-        c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-      }
-      c.closePath(); c.fill();
-    }
-    c.globalAlpha = 0.5; c.strokeStyle = '#c8b68a'; c.lineWidth = 1;
-    spiralPath(c, 0.02, 4, rad); c.stroke();
-    c.globalAlpha = 1;
-    // the label
-    c.fillStyle = INK;
-    c.beginPath(); c.arc(cx, cy, R * R0, 0, 7); c.fill();
-  }
-
-  function drawNote(n, k, b) {
-    const a0 = Math.min(1, (b - n.b0) / REV);
-    const a1 = Math.max(0, (b - (n.b1 === null ? b : n.b1)) / REV);
-    if (a0 <= 0 || a1 >= 1) return;
-    const steps = Math.max(1, Math.ceil((a0 - a1) * 60));
-    g.beginPath();
-    for (let i = 0; i <= steps; i++) {
-      const a = a1 + (a0 - a1) * i / steps, ang = NEEDLE + a * Math.PI * 2, r = laneR(k + a, n.p);
-      const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r;
-      if (i) g.lineTo(x, y); else g.moveTo(x, y);
-    }
-    g.globalAlpha = n.mute ? 0.26 : 1;
-    g.stroke();
-  }
-
-  function frame() {
-    requestAnimationFrame(frame);
-    if (!W) return;
-    const t = now(), b = beatAt(t), calm = still.matches;
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.drawImage(stat, 0, 0);
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const lws = [0, 1, 2, 3].map((k) => Math.max(2.3, turnW(k + 0.5) * 0.7 / (NP - 1) * 1.05));
-    const tutti = b < tuttiUntil;
-
-    // beats round the rim: eight marks that ride the disc, lit one by one
-    for (let i = 0; i < REV; i++) {
-      const a = NEEDLE + ((((b - i) % REV) + REV) % REV) / REV * Math.PI * 2;
-      const on = i < lit || tutti;
-      const r = R + 11, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
-      g.beginPath(); g.arc(x, y, on ? 5 : (i % 2 ? 1.6 : 2.6), 0, 7);
-      if (on) { g.fillStyle = CREAM; g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke(); }
-      else { g.fillStyle = INK; g.fill(); }
-    }
-
-    // the notes
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    for (let k = 0; k < 4; k++) {
-      g.strokeStyle = COL[k]; g.lineWidth = lws[k];
-      for (const n of voices[k]) {
-        drawNote(n, k, b);
-        if (!n.rung && b >= n.b0) { n.rung = true; if (!n.mute) { ripples.push({ k, p: n.p, t, gold: false }); lastSound = b; if (k) sing(k, n); } }
-      }
-    }
-    g.globalAlpha = 1;
-
-    // the label: the ground's four chords ride round it
-    const lr = R * R0, fs = Math.max(9, lr * 0.2);
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (let c = 0; c < 4; c++) {
-      const age = ((((b - c * 2) % REV) + REV) % REV) / REV, a = NEEDLE + (age - 0.125) * Math.PI * 2;
-      const here = age < 0.25, x = cx + Math.cos(a) * lr * 0.8, y = cy + Math.sin(a) * lr * 0.8;
-      g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2);
-      g.font = 'italic 600 ' + fs + 'px ' + serif;
-      g.fillStyle = groundOn || tutti ? (here ? GOLD : CREAM) : CREAM;
-      g.globalAlpha = groundOn || tutti ? (here ? 1 : 0.55) : 0.2;
-      g.fillText(NUMERALS[c], 0, 0);
-      g.restore();
-    }
-    g.globalAlpha = 1;
-    for (let c = 0; c < 4; c++) {
-      const a = NEEDLE + ((((b - c * 2) % REV) + REV) % REV) / REV * Math.PI * 2;
-      g.strokeStyle = CREAM; g.globalAlpha = 0.3; g.lineWidth = 1;
-      g.beginPath(); g.moveTo(cx + Math.cos(a) * lr * 0.66, cy + Math.sin(a) * lr * 0.66);
-      g.lineTo(cx + Math.cos(a) * lr * 0.95, cy + Math.sin(a) * lr * 0.95); g.stroke();
-    }
-    g.globalAlpha = 1;
-    // what the label says
-    let word = '';
-    const empty = !voices[0].length && !voices[1].length && !voices[2].length && !voices[3].length;
-    if (!everPlayed) word = 'play';
-    else if (tutti) word = 'tutti';
-    else if (b - lastHit < 3) word = 'together';
-    else if (t - hushAt < 2.5) word = 'hush';
-    else if (empty) word = 'tacet';
-    else if (!voices[0].length && b - lastSound < REV) word = 'after you';
-    g.fillStyle = word === 'tutti' || word === 'together' ? GOLD : CREAM;
-    g.font = 'italic 600 ' + Math.max(12, lr * 0.3) + 'px ' + serif;
-    g.fillText(word || TEMPI[tempoIx][0], cx, cy - lr * 0.05);
-    g.fillStyle = CREAM; g.globalAlpha = 0.6;
-    g.font = 'italic ' + Math.max(9, lr * 0.17) + 'px ' + serif;
-    g.fillText(word ? TEMPI[tempoIx][0] : bpm + ' to the minute', cx, cy + lr * 0.27);
-    g.globalAlpha = 1;
-    // the pulse, as a dot that breathes on the beat
-    const ph = b - Math.floor(b), pr = calm ? 2.5 : 2 + 2.2 * Math.exp(-ph * 5);
-    g.fillStyle = CREAM; g.beginPath(); g.arc(cx, cy - lr * 0.4, pr, 0, 7); g.fill();
-
-    // rings where a note has just sounded
-    for (let i = ripples.length - 1; i >= 0; i--) {
-      const rp = ripples[i], age = (t - rp.t) / (rp.gold ? 0.8 : 0.45);
-      if (age >= 1) { ripples.splice(i, 1); continue; }
-      if (calm) continue;
-      const y = cy - laneR(rp.k, rp.p);
-      g.strokeStyle = rp.gold ? INK : COL[rp.k]; g.globalAlpha = (1 - age) * (rp.gold ? 0.9 : 0.75);
-      g.lineWidth = rp.gold ? 2.5 : 2;
-      g.beginPath(); g.arc(cx, y, 4 + age * (rp.gold ? 26 : 13), 0, 7); g.stroke();
-    }
-    g.globalAlpha = 1;
-
-    // the needle
-    g.strokeStyle = INK; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(cx, cy - R - 20); g.lineTo(cx, cy - lr); g.stroke();
-    g.fillStyle = INK;
-    g.beginPath(); g.moveTo(cx - 6, cy - R - 22); g.lineTo(cx + 6, cy - R - 22); g.lineTo(cx, cy - R - 9); g.closePath(); g.fill();
-  }
-
-  new ResizeObserver(size).observe(cv);
-  size();
-  requestAnimationFrame(frame);
+  layout();
+  all();
 })();
