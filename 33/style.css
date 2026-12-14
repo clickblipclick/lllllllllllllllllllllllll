@@ -1,0 +1,11 @@
+html { background: #26232c; }
+body { margin: 0; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
+#c { position: fixed; left: 0; top: 0; display: block; pointer-events: none; }
+#world { position: relative; margin: 0 auto; }
+#world button {
+  position: absolute; margin: 0; padding: 0; border: 0; border-radius: 8px;
+  background: transparent; color: transparent; font-size: 0; cursor: pointer;
+  touch-action: manipulation;
+}
+#world button:focus-visible { outline: 3px solid #fff7df; outline-offset: 1px; box-shadow: 0 0 0 6px rgba(20, 14, 10, .55); }
+#live { position: fixed; left: 0; top: 0; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

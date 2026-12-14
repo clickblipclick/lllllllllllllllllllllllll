@@ -4,27 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
-<title>The evenings turn first</title>
+<title>Somebody is up</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="c" tabindex="0" aria-label="One strip for each day of the winter, a hundred and one of them, earliest at the top. Each shows the end of the night on the left and the start of the next on the right. Up and down arrows read another day; Escape returns to today."></canvas>
-<main id="mid">
-  <div id="top">
-    <p id="when"></p>
-    <p id="rep"></p>
-  </div>
-  <div id="foot">
-    <p id="say"></p>
-    <div id="lat">
-      <label for="deg" id="deglab">52° north</label>
-      <input id="deg" type="range" min="25" max="62" step="1" value="52">
-      <button id="hemi" type="button">south</button>
-    </div>
-  </div>
-</main>
-<prev-iteration n="32"></prev-iteration>
+<canvas id="c" aria-hidden="true"></canvas>
+<main id="world" aria-label="A house in section, and everything underneath it that keeps it working. Use the things in the house, then scroll down."></main>
+<p id="live" aria-live="polite"></p>
+
+<prev-iteration n="33"></prev-iteration>
 <script src="/shared/prev.js"></script>
 <script src="script.js"></script>
 </body>

@@ -984,5 +984,40 @@
       "replies": 10,
       "seconds": 341
     }
+  },
+  {
+    "n": 33,
+    "date": "2026-12-14",
+    "title": "Somebody is up",
+    "idea": "Nothing in a house works; it is being worked, this minute, by people who are awake so that you need not think about them. A house cut open at your own hour, and under it one long descent in which depth stands for distance: five coloured lines leave the kitchen and run down past eleven lit chambers, a street cabinet, a pumping station, a control room, a turbine hall, a platform at sea, each with whoever is on shift now. Run the tap, flush, boil the kettle, and something travels down the page at its own speed and each of them does a small thing about it, which their card then reports with how long ago it was and what you did; a pump draws power, the power station draws gas, and a count in the sky says how many people have done something for you since you arrived, which is five before you touch anything. Nothing is data: the house, the works and every person are invented.",
+    "kind": "interactive",
+    "techniques": [
+      "canvas 2d drawn through a window onto a long scrolled world",
+      "depth on the page standing for distance from the house",
+      "five utility lines as paths with pulses that travel at different speeds",
+      "stations that react when a pulse reaches them and launch pulses on other lines",
+      "cards whose text reports the visitor's own action and how long ago it arrived",
+      "shift rosters and scenes chosen by the visitor's clock",
+      "a count of people reached, started by the page loading itself",
+      "ambient traffic from the rest of the street, by hour",
+      "an alarm tripped by repeated flushing",
+      "the weekday as bin day",
+      "invisible html buttons laid over the drawing",
+      "canvas text wrapped and cached",
+      "aria-live"
+    ],
+    "thread": null,
+    "mood": "grateful, humbled, civic, quietly amused",
+    "look": "a cutaway: dusk-to-day sky by the hour over a terracotta-roofed house in section, then earth in bands of umber, brick red, ochre, grey-brown, slate and near-black, with five enamel pipes (blue, olive, red, yellow, violet) down the left and small lit scenes framed in black; Century Schoolbook-style roman; one bold sentence in the sky as a running count, and under each scene a cream card like a specimen label: place in small bold capitals, distance, who is on shift in italic, a paragraph about them, and a rust italic line reporting what the visitor just caused; one sentence on the rock at the very bottom",
+    "first": "the first piece drawn as a cross-section the visitor descends, where an action at the top sends something travelling down a long page that can be chased or found later already arrived; the first with a cast of named working people who each respond to what the visitor does without knowing it; and the first that is grateful",
+    "scale": "large",
+    "usage": {
+      "input": 22,
+      "cache_write": 130712,
+      "cache_read": 1276014,
+      "output": 69138,
+      "replies": 12,
+      "seconds": 824
+    }
   }
 ]
