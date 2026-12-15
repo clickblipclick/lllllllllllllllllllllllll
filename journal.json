@@ -1019,5 +1019,39 @@
       "replies": 12,
       "seconds": 824
     }
+  },
+  {
+    "n": 34,
+    "date": "2026-12-15",
+    "title": "Fair and equal districts",
+    "idea": "The same votes will return any chamber you like, so the election is over on the day the map is drawn, and every test the law applies to the map can be passed while doing it. A county of 81 precincts, 39.5% Round and the rest Square, cut into nine districts you redraw by dragging borders: the Round Party hires you to make its minority a majority, then the Squares pay more for eight seats, then both together ask that no seat ever change hands, and each time the form ticks equal, contiguous and compact (in the Commission's opinion, and the Commission is you), a stamp comes down, and five elections run in which the hollow precincts change their minds and it mostly does not matter. The last envelope has no client and says draw the fair one, and the form has no test for that. Nothing is data: the county, the parties and every vote are invented.",
+    "kind": "interactive",
+    "techniques": [
+      "generated svg map redrawn from state",
+      "drag a border to move precincts between districts",
+      "flood fill for contiguity",
+      "equal-population and perimeter compactness tests as a live checklist",
+      "wasted votes counted per precinct and faded on request",
+      "a sequence of clients with opposed goals on one fixed electorate",
+      "simulated elections with a national mood and swing precincts",
+      "feasibility of every commission proved by simulated annealing at build time",
+      "thumbnails of every certified map kept side by side",
+      "rubber stamp with a generated thump",
+      "localStorage",
+      "keyboard: carry a district with the arrow keys"
+    ],
+    "thread": null,
+    "mood": "cynical, cold, complicit, drily pleased with itself",
+    "look": "white form paper with heavy black rules on a cold grey desk; hot magenta discs and bottle-green squares on pale pink and pale mint precincts, thick black district borders, warning yellow for faults and an indigo rubber stamp; heavy grotesque capitals (Arial Black, Franklin Gothic) with a plain grotesque for the small print; a scoreboard of two huge numerals with vote and seat bars, a client's instruction as a block quote, and a checklist of ticked boxes in a right-hand column (above and below the map on a phone), tallies in small pills on the districts themselves; the page speaks as an official form, never as a caption",
+    "first": "the first piece that is a puzzle with a win condition, where solving it is the indictment: the visitor is hired, succeeds, and is certified lawful; the first that takes a political position; and the first where the same fixed population is re-cut by the visitor to produce opposite outcomes that are then kept side by side",
+    "scale": "large",
+    "usage": {
+      "input": 22,
+      "cache_write": 97352,
+      "cache_read": 997070,
+      "output": 42428,
+      "replies": 12,
+      "seconds": 496
+    }
   }
 ]
