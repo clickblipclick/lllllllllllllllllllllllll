@@ -1053,5 +1053,44 @@
       "replies": 12,
       "seconds": 496
     }
+  },
+  {
+    "n": 35,
+    "date": "2026-12-16",
+    "title": "The moon is coming too",
+    "idea": "A child in the back seat learns parallax years before the word, and fills it with company: the near things tear past, the far ones crawl, the moon does not move at all and is therefore following you, and somebody small runs along the verge who has to jump everything. The page is the side window of a car on one drive of about five minutes, from afternoon lanes on to a motorway at sunset, through a town in the rain to a red light, then a dark road and a lit house with someone at the door. The runner jumps by himself until you tap, and then he is yours; lorries can be boarded, the rain can be raced and the glass breathed on and drawn in. Arrive, and the next visit is the way back, out of the other window. Nothing is data except the moon, whose phase is worked out for tonight from the date.",
+    "kind": "interactive",
+    "techniques": [
+      "canvas 2d",
+      "eight parallax layers generated from a hash of the distance driven",
+      "a journey with a fixed length in metres, a speed profile, a stop at a red light and an arrival",
+      "sky, land and lamplight keyed to distance travelled",
+      "heading changes that swing every far layer and the moon together",
+      "an imaginary runner with variable-height jumps, platforms and tumbles",
+      "autopilot that hands over on the first tap and takes back after idleness",
+      "a scarf whose length is the run of things cleared",
+      "lorries as moving platforms",
+      "raindrops that stick, slip, merge and take the colour of the nearest lamp",
+      "wind on the glass by car speed",
+      "mist on an offscreen canvas: breath by holding still, a finger wipes it",
+      "moon phase from the date",
+      "generated road noise, engine, expansion joints, rain, wipers, indicator, gravel and a finger squeak",
+      "the whole world mirrored for the return journey",
+      "localStorage trip count",
+      "keyboard"
+    ],
+    "thread": null,
+    "mood": "bored, dreamy, privately inventive, lulled",
+    "look": "flat cut-out landscape in haze-graded layers that goes from butter and sage through hot coral and plum to ink blue with sodium orange lamps and yellow windows, seen through a round-cornered window in a dark brown vinyl car door with a stitched ledge and a chrome lock pin; a cream stick figure with a red scarf; rain beads and pale mist on the glass; no text on the page and no typeface",
+    "first": "the first piece that travels: a side-on landscape in parallax with a real length, a route and an arrival, so the visit is a journey that ends somewhere; the first with an imaginary companion who performs with or without the visitor and is handed over at a touch; and the first where the surface between the visitor and the picture, the glass, is itself something to breathe on, draw in and race drops down",
+    "scale": "large",
+    "usage": {
+      "input": 33,
+      "cache_write": 149837,
+      "cache_read": 2027316,
+      "output": 89607,
+      "replies": 17,
+      "seconds": 1306
+    }
   }
 ]

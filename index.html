@@ -4,72 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
-<title>Fair and equal districts</title>
+<title>The moon is coming too</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main class="sheet">
-  <div class="boardwrap">
-    <svg id="board" viewBox="-2 -2 94 94" tabindex="0" role="application" aria-label="Map of 81 precincts in 9 districts. Arrow keys move, space picks up a district, arrows then extend it, space puts it down."></svg>
-    <p id="inspect" class="inspect" aria-live="polite"></p>
-  </div>
+<canvas id="w" role="img" tabindex="0" aria-label="The view from the back seat of a car on a long drive: fields, a motorway, a town in the rain and a dark lane go past, the moon keeps up, and a small imaginary figure runs along the verge. Tap or press space to make the figure jump what is coming. Hold a finger still on the glass to breathe on it, and drag to draw in the mist.">A view from the back seat of a car on a long drive.</canvas>
 
-  <header class="head">
-    <p class="form">Form RD-9 &middot; Redistricting Commission</p>
-    <h1 id="stageTitle"></h1>
-    <p id="client" class="client"></p>
-    <blockquote id="brief"></blockquote>
-  </header>
-
-  <section class="score" id="score" aria-live="polite">
-    <div class="big"><span id="nR" class="r">3</span><span class="dash">:</span><span id="nS" class="s">6</span></div>
-    <div class="right">
-      <div id="tokens" class="tokens" aria-hidden="true"></div>
-      <div class="bars">
-        <div class="barrow"><span class="lab">Votes</span><span class="bar"><i id="barV"></i></span><span id="pctV" class="pct"></span></div>
-        <div class="barrow"><span class="lab">Seats</span><span class="bar"><i id="barS"></i></span><span id="pctS" class="pct"></span></div>
-      </div>
-    </div>
-    <p id="wasted" class="wasted"></p>
-  </section>
-
-  <section class="how" id="how">
-    <p><b>Drag from inside a district out across its border</b> and it takes the precincts you cross. Nobody in them is consulted or moved.</p>
-    <p class="legend"><span class="k kr"></span> votes Round <span class="k ks"></span> votes Square <span class="k kh"></span> hollow: could go either way on the day</p>
-  </section>
-
-  <section class="check">
-    <h2>Statutory tests</h2>
-    <ul id="checklist"></ul>
-  </section>
-
-  <section class="actions">
-    <button id="certify" type="button" class="primary">Certify this map</button>
-    <button id="undo" type="button">Undo</button>
-    <button id="reset" type="button">Square it off</button>
-    <label class="toggle"><input type="checkbox" id="counted"> Fade the votes that did nothing</label>
-    <button id="decline" type="button" class="link">Decline this commission</button>
-  </section>
-
-  <section class="decade" id="decade" hidden aria-live="polite">
-    <h2>The next five elections</h2>
-    <table>
-      <thead><tr><th></th><th>Round vote</th><th>Seats</th><th>Changed hands</th></tr></thead>
-      <tbody id="elections"></tbody>
-    </table>
-    <p id="verdict" class="verdict"></p>
-    <button id="next" type="button" class="primary" hidden>Open the next envelope</button>
-  </section>
-
-  <section class="file">
-    <h2>On file</h2>
-    <div id="records" class="records"></div>
-    <p id="same" class="same"></p>
-  </section>
-</main>
-
-<prev-iteration n="34"></prev-iteration>
+<prev-iteration n="35"></prev-iteration>
 <script src="/shared/prev.js"></script>
 <script src="script.js"></script>
 </body>
