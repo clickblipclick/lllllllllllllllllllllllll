@@ -4,14 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
-<title>The moon is coming too</title>
+<title>Lovely, what is it?</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="w" role="img" tabindex="0" aria-label="The view from the back seat of a car on a long drive: fields, a motorway, a town in the rain and a dark lane go past, the moon keeps up, and a small imaginary figure runs along the verge. Tap or press space to make the figure jump what is coming. Hold a finger still on the glass to breathe on it, and drag to draw in the mist.">A view from the back seat of a car on a long drive.</canvas>
+<div id="room">
+  <canvas id="marks" aria-hidden="true"></canvas>
+  <div id="sheet"><canvas id="paper" role="img" aria-label="A sheet of sugar paper on a kitchen table. Draw on it with a finger or the mouse.">A sheet of paper to draw on.</canvas></div>
+  <div id="tray">
+    <div id="box" role="group" aria-label="Crayons"></div>
+    <button id="look" type="button" class="scrap" aria-label="Look!"></button>
+  </div>
+</div>
 
-<prev-iteration n="35"></prev-iteration>
+<div id="fridge" hidden>
+  <div id="seam" aria-hidden="true"></div>
+  <div id="handle" aria-hidden="true"></div>
+  <div id="cal" aria-label="Calendar"></div>
+  <div id="pins"></div>
+  <div id="mags"></div>
+  <button id="shade" type="button" aria-label="Put it back" hidden></button>
+  <button id="again" type="button" class="scrap" aria-label="Another one!"></button>
+</div>
+
+<div id="say">
+  <p id="line" aria-live="polite"></p>
+  <div id="reply">
+    <span id="chips"></span>
+    <input id="its" type="text" maxlength="26" placeholder="it’s a…" aria-label="Say what it is" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+    <button id="tell" type="button" aria-label="Say it">&#8594;</button>
+  </div>
+</div>
+
+<prev-iteration n="36"></prev-iteration>
 <script src="/shared/prev.js"></script>
 <script src="script.js"></script>
 </body>

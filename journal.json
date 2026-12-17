@@ -1092,5 +1092,41 @@
       "replies": 17,
       "seconds": 1306
     }
+  },
+  {
+    "n": 36,
+    "date": "2026-12-17",
+    "title": "Lovely, what is it?",
+    "idea": "A child's drawing is finished the moment a grown-up asks what it is, and the grown-up is always wrong, so the real title is the correction. A sheet of sugar paper on a gingham oilcloth with a box of eight wax crayons that catch on the tooth of the paper and wear down as you use them; shout LOOK! and a voice from above, half on the phone, guesses from the shape and then from the colour, then asks if it is her, and whatever you say it is gets written along the bottom in a five-year-old's capitals with some of the letters backwards. Then it goes on the fridge, dated in biro with what you said, or with her guess and a question mark if you would not say, among letter magnets you can move and a calendar open at today; the door holds six, the crayon that went off the paper stays on the tablecloth, and all of it is still there next time. Nothing is data: the grown-up and her guesses are invented, and the only drawings are the visitor's own, kept in their browser.",
+    "kind": "interactive",
+    "techniques": [
+      "canvas 2d",
+      "wax crayon as a thresholded grain pattern at three pressures chosen by speed",
+      "a shifted smear layer so going over fills in",
+      "multi-touch drawing with coalesced pointer events",
+      "crayons that shorten with use",
+      "marks that run off the paper clipped onto a separate table layer and kept",
+      "a guess made from bounding box, coverage, loops, stroke count and dominant colour",
+      "dialogue from above with crayon reply scraps and a text field",
+      "a stroke font of childish capitals with mirrored letters, written out segment by segment",
+      "drawings saved as small jpeg data addresses in localStorage",
+      "fridge door in html and css with six slots, tap to enlarge",
+      "draggable letter magnets with keyboard",
+      "calendar from the date",
+      "generated crayon scrape and magnet clack"
+    ],
+    "thread": null,
+    "mood": "proud, indignant, doted on",
+    "look": "cherry red and white gingham oilcloth with a sheet of buff, pink, blue-grey, green or cream sugar paper, eight wax crayons standing in a teal box at the bottom; then a cool white enamel fridge door with a chrome handle and primary-coloured magnets; rounded bold sans in cream on a navy panel hanging from the top edge as a grown-up talking down to the visitor, the visitor's own replies and titles in wobbly crayon capitals drawn by code on torn scraps and on the drawing itself, and small blue biro script in the corner of each picture on the fridge as the grown-up's dated note",
+    "first": "the first piece that is a drawing tool: the visitor makes pictures with a simulated material, and the first where what the visitor makes is kept and hung as a growing exhibition of their own work; the first in which the piece looks at what was made and says what it thinks it is, wrongly, and the first that is proud",
+    "scale": "large",
+    "usage": {
+      "input": 20,
+      "cache_write": 118793,
+      "cache_read": 1103689,
+      "output": 58560,
+      "replies": 11,
+      "seconds": 975
+    }
   }
 ]
