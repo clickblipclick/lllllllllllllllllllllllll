@@ -1,0 +1,133 @@
+:root {
+  --ground: #c9b8e8;
+  --lane: #e6dcf7;
+  --ink: #17121f;
+  --hot: #f4e409;
+  --paper: #fffdf0;
+  --display: "Cooper Black", "Cooper Std", "Bookman Old Style", "URW Bookman", Bookman, Georgia, serif;
+  --text: "Bookman Old Style", "URW Bookman", Bookman, "Iowan Old Style", Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+#map { position: fixed; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-select: none; }
+.ground { fill: var(--ground); }
+.cut { fill: var(--ground); }
+.cutl { stroke: var(--ground); fill: none; stroke-linecap: round; }
+.ink { fill: var(--ink); }
+.inkl { stroke: var(--ink); fill: none; stroke-linecap: round; }
+.lane { stroke: var(--lane); fill: none; stroke-linecap: round; }
+.lane2 { stroke: var(--ink); fill: none; stroke-linecap: round; stroke-dasharray: 1 9; opacity: .55; }
+.win { fill: var(--ground); transition: fill .5s; }
+.heard .win { fill: var(--hot); }
+.slat, .bar { display: none; stroke: var(--ground); stroke-width: 2.6; stroke-linecap: square; fill: none; }
+.shut .win { fill: var(--ink); stroke: var(--ground); stroke-width: 1.2; }
+.shut .slat, .shut .bar { display: inline; }
+.shut.heard .win { fill: var(--ink); }
+.mine.shut .bar { display: none; }
+.sale { display: none; }
+.sold .sale { display: inline; }
+.mine .door { fill: var(--hot); }
+.label {
+  font-family: var(--display); font-weight: 900; fill: var(--ink); text-anchor: middle;
+  paint-order: stroke; stroke: var(--ground); stroke-width: 4px; stroke-linejoin: round;
+}
+.shutlab { opacity: .5; font-style: italic; }
+.hit { fill: transparent; cursor: pointer; outline: none; }
+.hit:focus-visible { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 5 4; }
+.fly { fill: var(--hot); stroke: var(--ink); stroke-width: 2.5; }
+.trail { stroke: var(--hot); fill: none; stroke-linecap: round; }
+.trailu { stroke: var(--ink); fill: none; stroke-linecap: round; }
+
+#bubs { position: fixed; inset: 0; pointer-events: none; }
+.bub {
+  position: absolute; pointer-events: auto;
+  max-width: min(310px, calc(100vw - 20px));
+  background: var(--paper); color: var(--ink);
+  border: 2.5px solid var(--ink); border-radius: 14px;
+  box-shadow: 5px 5px 0 var(--ink);
+  padding: 10px 13px 11px;
+  font-size: 14.5px; line-height: 1.34;
+  transform-origin: var(--tx, 50%) 100%;
+  animation: pop .22s cubic-bezier(.2, 1.5, .5, 1);
+}
+.bub.below { transform-origin: var(--tx, 50%) 0; }
+.bub.say { pointer-events: none; max-width: min(270px, calc(100vw - 20px)); }
+.bub.out { opacity: 0; transform: scale(.85); transition: opacity .3s, transform .3s; }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+.bub::after {
+  content: ""; position: absolute; left: var(--tx, 50%); bottom: -11px;
+  width: 16px; height: 16px; margin-left: -8px;
+  background: var(--paper); border: solid var(--ink); border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
+}
+.bub.below::after { bottom: auto; top: -11px; border-width: 2.5px 0 0 2.5px; }
+.bub.card::after, .bub.notes::after { display: none; }
+.bub h2 {
+  margin: 0 0 4px; font-family: var(--display); font-weight: 900; font-size: 12px;
+  letter-spacing: .06em; text-transform: uppercase;
+}
+.bub h2 span { font-family: var(--text); font-weight: 400; font-style: italic; text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+.bub p { margin: 0 0 6px; }
+.bub p:last-child { margin-bottom: 0; }
+.bub .note { font-style: italic; font-size: 12.5px; opacity: .8; }
+.bub q { quotes: "\201C" "\201D"; }
+mark { background: var(--hot); color: inherit; padding: 0 2px; border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.bub select {
+  font: inherit; font-size: 16px; font-weight: 700; color: var(--ink);
+  background: var(--hot); border: 2px solid var(--ink); border-radius: 8px;
+  padding: 3px 4px; margin: 3px 0; max-width: 100%;
+}
+.bub button {
+  font-family: var(--display); font-weight: 900; font-size: 14px; color: var(--paper);
+  background: var(--ink); border: 2.5px solid var(--ink); border-radius: 999px;
+  padding: 6px 14px; margin: 6px 6px 0 0; cursor: pointer;
+}
+.bub button.soft { background: var(--paper); color: var(--ink); }
+.bub button:focus-visible, .bub select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.bub .x {
+  position: absolute; top: -12px; right: -12px; width: 28px; height: 28px; padding: 0; margin: 0;
+  border-radius: 50%; font-size: 14px; line-height: 1; background: var(--paper); color: var(--ink);
+}
+.bub.notes {
+  background: var(--hot); border-radius: 4px; width: min(430px, calc(100vw - 26px)); max-width: none;
+  max-height: calc(100vh - 90px); overflow: auto; padding: 16px 18px 16px;
+  left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-1.2deg); animation: none;
+  box-shadow: 8px 8px 0 var(--ink);
+}
+.notes h1 {
+  font-family: var(--display); font-weight: 900; font-size: 26px; line-height: 1; margin: 0 0 2px;
+  border-bottom: 4px double var(--ink); padding-bottom: 8px;
+}
+.notes .dateline { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; margin: 6px 0 10px; }
+.notes h3 { font-family: var(--display); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; margin: 10px 0 2px; }
+.notes .said { font-size: 17px; line-height: 1.3; }
+.notes s { text-decoration-thickness: 2px; opacity: .55; }
+.notes b { font-family: var(--display); }
+.notes ul { margin: 4px 0 4px; padding-left: 18px; }
+.notes li { margin: 2px 0; }
+
+#status {
+  position: fixed; top: 10px; right: 14px; margin: 0; pointer-events: none;
+  font-family: var(--display); font-weight: 900; font-size: 15px; text-align: right; line-height: 1.15;
+}
+#status small { display: block; font-family: var(--text); font-weight: 400; font-style: italic; font-size: 12.5px; }
+#live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 520px) {
+  .bub { font-size: 13.5px; padding: 9px 11px 10px; }
+  .bub.notes { padding: 13px 14px; font-size: 13px; }
+  .notes h1 { font-size: 22px; }
+  .notes .said { font-size: 15px; }
+  #status { font-size: 13px; top: 8px; right: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bub { animation: none; }
+  .win { transition: none; }
+}

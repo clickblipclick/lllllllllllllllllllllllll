@@ -1128,5 +1128,41 @@
       "replies": 11,
       "seconds": 975
     }
+  },
+  {
+    "n": 37,
+    "date": "2026-12-18",
+    "title": "You didn't hear it from me",
+    "idea": "A rumour is not a fact that got damaged in transit; it is improved, and always the same way: each teller takes out one doubt and puts in a culprit, so the only word that survives forty tellings is usually the name. A linocut village of twenty-one invented neighbours: you tell one of them something dull and true about another (a ladder, a parcel, a light left on) and watch it go from door to door, the windows lighting as it lands, each person changing it by temperament and the changed words marked in yellow. Knock on any door to hear that house's version or to put it right, which is passed on as news; at dusk it comes back to your own door as something you never said, the parish notes strike through your sentence, and by morning there are shutters closed, a board up, and one fewer neighbour who will listen to you. Nothing is data: every person, house and sentence is invented.",
+    "kind": "interactive",
+    "techniques": [
+      "generated svg village, roughened with a turbulence displacement filter as a linocut",
+      "a rumour held as structured fields and rendered to a sentence",
+      "mutation by temperament: escalation ladders, hedges removed, misheard names, grudges, motives",
+      "spread over a neighbour graph in waves, one retelling per house per wave",
+      "each house keeps its own version, merged from what it hears",
+      "denials and corrections start new waves that worsen it",
+      "changed phrases highlighted against what was heard",
+      "speech bubbles anchored to houses",
+      "select menus as the visitor's sentence",
+      "word-by-word survival count of the original",
+      "consequences kept in localStorage: shutters, a sale board, gates across lanes",
+      "an ending when nobody is left to tell",
+      "generated whispers panned by position, door knock",
+      "keyboard"
+    ],
+    "thread": null,
+    "mood": "gossipy, mischievous, then appalled",
+    "look": "flat lilac ground with ink-black linocut houses, trees and dotted pale lanes, windows and marked words in sulphur yellow, cream speech bubbles with hard black offset shadows; Cooper Black-style soft heavy serif for names over a Bookman text face; the text is what each neighbour says, in quotation marks in bubbles pinned to their houses all over the map, with house names lettered beneath, a small day and count at the top right, and a yellow parish-magazine sheet at the end of each day",
+    "first": "the first piece in which a sentence is passed through a network of characters and rewritten by each according to its nature, so the visitor reads the same statement in twenty-one diverging versions at once; the first where the visitor's corrections are themselves absorbed as content; and the first whose map loses its people to the visitor's own actions from one day to the next",
+    "scale": "large",
+    "usage": {
+      "input": 22,
+      "cache_write": 132501,
+      "cache_read": 1353176,
+      "output": 67588,
+      "replies": 12,
+      "seconds": 1312
+    }
   }
 ]

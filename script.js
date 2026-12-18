@@ -1,552 +1,691 @@
-'use strict';
-// 36. Lovely, what is it?
-// A child's drawing is finished the moment a grown-up asks what it is, and gets
-// it wrong. Nothing here is data: the grown-up, the guesses and the fridge are
-// invented, and the only drawings are the visitor's own, kept in this browser.
+// You didn't hear it from me
+// A village of twenty-one invented neighbours. Tell one of them something dull
+// and true; each teller removes a doubt and adds something, by temperament.
+// Nothing is data: every person, house and sentence is made up.
 (() => {
-  const $ = id => document.getElementById(id);
-  const room = $('room'), marks = $('marks'), sheet = $('sheet'), paper = $('paper');
-  const box = $('box'), lookB = $('look'), fridge = $('fridge'), pins = $('pins'), mags = $('mags');
-  const say = $('say'), line = $('line'), chips = $('chips'), its = $('its'), tell = $('tell');
-  const shade = $('shade'), againB = $('again'), cal = $('cal');
-  const pctx = paper.getContext('2d'), mctx = marks.getContext('2d');
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+'use strict';
 
-  const COLS = [
-    { n: 'red', c: [212, 46, 40] }, { n: 'orange', c: [240, 128, 34] },
-    { n: 'yellow', c: [245, 203, 38] }, { n: 'green', c: [50, 146, 68] },
-    { n: 'blue', c: [38, 90, 196] }, { n: 'pink', c: [238, 118, 164] },
-    { n: 'brown', c: [116, 70, 40] }, { n: 'black', c: [36, 32, 30] }
-  ];
-  const PAPERS = ['#dccdab', '#bcc8d0', '#e3c0b8', '#c0cfae', '#ebe3cd'];
-  const MAGS = ['#d8262f', '#2a62c8', '#f2c21c', '#2f9a52', '#f07f22', '#222'];
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (s) => document.querySelector(s);
+const svg = $('#map'), bubs = $('#bubs'), statusEl = $('#status'), live = $('#live');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function rng(seed) { let t = seed >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
 
-  function rng(seed) {
-    let a = seed >>> 0;
-    return () => {
-      a = a + 0x6D2B79F5 | 0;
-      let t = Math.imul(a ^ a >>> 15, 1 | a);
-      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
+// ---------------------------------------------------------------- the people
+// name (as said mid-sentence), label (lettered under the house), temperament,
+// x, y (landscape, 0..1), kind of building, a note, rhyme partner, grudge
+const V = [
+  ['the one at number nine', 'You', 'you', .50, .40, 'house', ''],
+  ['Mrs Hale', 'Mrs Hale', 'sure', .08, .14, 'house', 'Never repeats a thing unless she is certain. She is always certain.', 2],
+  ['Mrs Gale', 'Mrs Gale', 'drama', .33, .40, 'house', 'Tells it better than it happened.', 1],
+  ['Mr Dunn', 'Mr Dunn', 'grudge', .25, .14, 'house', 'Has not spoken to Mrs Finch since the hedge.', 4, 9],
+  ['Mr Munn', 'Mr Munn', 'moral', .07, .64, 'house', 'Always wants to know what is behind it.', 3],
+  ['old Tate', 'Old Tate', 'deaf', .15, .40, 'house', 'Hears most of it.', 6],
+  ['Mrs Tait', 'Mrs Tait', 'drama', .20, .88, 'house', 'Likes a story to go somewhere.', 5],
+  ['Miss Lowe', 'Miss Lowe', 'doubt', .42, .14, 'house', 'Does not believe a word, and passes it on so you can judge for yourself.', 8],
+  ['Mr Rowe', 'Mr Rowe', 'sure', .53, .88, 'house', 'Was practically there.', 7],
+  ['Mrs Finch', 'Mrs Finch', 'drama', .77, .14, 'house', 'Can always go one better.', 10],
+  ['Mr Lynch', 'Mr Lynch', 'grudge', .85, .40, 'house', 'Blames Mr Rowe, as a rule.', 9, 8],
+  ['Miss Marsh', 'Miss Marsh', 'moral', .76, .64, 'house', 'Feels sorry for the children.', 12],
+  ['Mr March', 'Mr March', 'deaf', .93, .14, 'house', 'Gets the names nearly right.', 11],
+  ['the vicar', 'St Jude’s', 'vicar', .60, .14, 'church', 'The vicar. Thinks the best of everyone, aloud, to everyone.'],
+  ['Mrs Bolt', 'The Plough', 'pub', .58, .64, 'pub', 'Mrs Bolt, landlady. Tells the whole bar.'],
+  ['Miss Quill', 'Quill’s', 'quill', .67, .40, 'shop', 'Miss Quill, the shop. Has it from three customers by noon.'],
+  ['Mr Ives', 'Post Office', 'postie', .24, .64, 'post', 'Mr Ives. Goes to every door in the parish.'],
+  ['the constable', 'Police house', 'constable', .69, .88, 'police', 'The constable. Takes an interest once it is serious.'],
+  ['the doctor', 'Surgery', 'doctor', .93, .64, 'doctor', 'The doctor. Says nothing, loudly.'],
+  ['young Abel', 'Abel’s', 'child', .37, .88, 'house', 'Aged seven. Repeats it word for word, to the person it is about.'],
+  ['Mrs Pope', 'Mrs Pope', 'doubt', .84, .88, 'house', 'Not one to gossip, but.', 21],
+  ['Mr Cope', 'Mr Cope', 'clam', .96, .88, 'house', 'Tells one person only, in the strictest confidence.', 20],
+].map((a, id) => ({ id, name: a[0], label: a[1], temp: a[2], x: a[3], y: a[4], kind: a[5], note: a[6], rhyme: a[7], grudge: a[8] }));
+const N = V.length;
+const SUBJECTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 20, 21];
+const nm = (id) => V[id].name;
+
+// the pond sits where a house would be
+const POND = { x: .41, y: .64 };
+
+// neighbours: whoever is close enough to talk to over a fence
+const NB = V.map(() => new Set());
+(() => {
+  const d = (a, b) => Math.hypot((a.x - b.x) * 1.6, a.y - b.y);
+  for (const a of V) for (const b of V) if (a.id < b.id && d(a, b) < .31) { NB[a.id].add(b.id); NB[b.id].add(a.id); }
+  for (const a of V) {
+    if (NB[a.id].size >= 2) continue;
+    V.filter((b) => b !== a).sort((p, q) => d(a, p) - d(a, q)).slice(0, 2).forEach((b) => { NB[a.id].add(b.id); NB[b.id].add(a.id); });
   }
-  const pick = a => a[Math.floor(Math.random() * a.length)];
+  for (const r of [8, 11, 16, 19]) { NB[14].add(r); NB[r].add(14); } // regulars at the Plough
+})();
+const EDGES = [];
+for (let a = 0; a < N; a++) for (const b of NB[a]) if (a < b) EDGES.push([a, b]);
 
-  // ---------- what the house remembers ----------
-  const KEY = 'l36';
-  let S = { pics: [], gone: 0, wear: COLS.map(() => 1), table: [], mags: null, n: 0 };
-  try {
-    const j = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (j && Array.isArray(j.pics)) S = Object.assign(S, j);
-  } catch (e) { /* a house with no memory still works */ }
-  function save() {
-    for (let i = 0; i < 4; i++) {
-      try { localStorage.setItem(KEY, JSON.stringify(S)); return; }
-      catch (e) { if (S.pics.length > 1) { S.pics.pop(); S.gone++; } else if (S.table.length) S.table = []; else return; }
-    }
-  }
-  const hadTableMarks = S.table.length > 0;
+// ---------------------------------------------------------------- the story
+// eight dull true things, and what each becomes, rung by rung
+const ACTS = {
+  ladder: ['bought a ladder', 'has been buying ladders', 'has been seen up a ladder after dark',
+    'has been up a ladder looking in at bedroom windows', 'was caught on the Post Office roof at midnight',
+    'is wanted for every burglary since the war'],
+  bank: ['was in the bank on Tuesday', 'was in the bank a long while and came out pale', 'has been refused by the bank',
+    'owes money all over the parish', 'has lost the house at cards', 'has been living on other people’s money for years'],
+  doctor: ['saw the doctor about a knee', 'has been seeing a good deal of the doctor', 'has been given some news by the doctor',
+    'has months, if that', 'is not expected to see the spring', 'has already died, quietly, and they are keeping it from us'],
+  parcel: ['had a parcel come', 'has been getting parcels, plain ones', 'has parcels from abroad and signs for them in another name',
+    'is receiving something by post that cannot be discussed', 'is running a business out of that shed which the magistrate knows all about',
+    'is the reason the last constable was transferred'],
+  light: ['had a light on late last night', 'has lights on at all hours', 'has somebody there at night who is gone by morning',
+    'is carrying on with somebody from this very lane', 'is leaving, with somebody, and not with who you would think',
+    'has a second family in the next parish'],
+  vicar: ['was talking to the vicar by the gate', 'was a long while with the vicar, and one of them was upset', 'has had words with the vicar',
+    'has been asked not to come back to church', 'struck the vicar, in the vestry', 'has been at the collection plate for years'],
+  gate: ['is painting the front gate green', 'is painting everything, in a hurry', 'is doing the place up to sell',
+    'has sold up, secretly, to a man from the city', 'has sold the whole lane out from under us for a road',
+    'is the reason they are knocking the village down'],
+  dog: ['has a new dog', 'has a dog that is not right', 'has a dog that went for a child', 'keeps a dog that has killed sheep',
+    'keeps something in that yard that is not a dog', 'let it out on purpose'],
+};
+const SEEDS = Object.keys(ACTS);
+const WHY = ['for the insurance', 'on account of the money', 'because of what happened with the sister', 'to spite the parish council',
+  'since the drink took hold', 'which is what comes of marrying in from outside'];
+const MORAL = ['It’s the children I feel sorry for.', 'I always said so.', 'You could tell by the curtains.', 'And the family so respectable.',
+  'Not that it’s any business of mine.', 'Poor soul. We must all be very kind.'];
+const RETORT = ['Well, you would say that, wouldn’t you.', 'Nobody had mentioned you, dear. Until now.', 'I am only saying what I was told.',
+  'If there were nothing in it you would not be on my doorstep.', 'Then why have you gone red?'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-  // ---------- wax: paper tooth, and crayon that only catches the high parts ----------
-  const G = 160;
-  const grain = new Float32Array(G * G);
-  (() => {
-    const r = rng(36), C = 80, co = new Float32Array(C * C);
-    for (let i = 0; i < C * C; i++) co[i] = r();
-    for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
-      const fx = x / 2, fy = y / 2, x0 = fx | 0, y0 = fy | 0, tx = fx - x0, ty = fy - y0;
-      const x1 = (x0 + 1) % C, y1 = (y0 + 1) % C;
-      const v = (co[y0 * C + x0] * (1 - tx) + co[y0 * C + x1] * tx) * (1 - ty) + (co[y1 * C + x0] * (1 - tx) + co[y1 * C + x1] * tx) * ty;
-      grain[y * G + x] = v * .62 + r() * .38;
-    }
-  })();
-  const sorted = Float32Array.from(grain).sort();
-  const LEVELS = [.4, .62, .84].map(q => sorted[Math.floor((1 - q) * (G * G - 1))]);
-  const tiles = COLS.map((col, ci) => LEVELS.map((thr, li) => {
-    const c = document.createElement('canvas'); c.width = c.height = G;
-    const x = c.getContext('2d'), im = x.createImageData(G, G), d = im.data, r = rng(ci * 7 + li + 1);
-    for (let i = 0; i < G * G; i++) {
-      const a = Math.max(0, Math.min(1, (grain[i] - thr) / .05 + .5)), k = (r() - .5) * 16;
-      d[i * 4] = col.c[0] + k; d[i * 4 + 1] = col.c[1] + k; d[i * 4 + 2] = col.c[2] + k; d[i * 4 + 3] = a * 242;
-    }
-    x.putImageData(im, 0, 0);
-    return c;
-  }));
-  const pats = new WeakMap();
-  function pat(ctx, c, l) {
-    let m = pats.get(ctx); if (!m) { m = {}; pats.set(ctx, m); }
-    const k = c * 3 + l;
-    return m[k] || (m[k] = ctx.createPattern(tiles[c][l], 'repeat'));
-  }
-  // one piece of line, a to b, bending through ctl if given
-  function wax(ctx, a, ctl, b, c, l, w, ox, oy) {
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = w;
-    ctx.strokeStyle = pat(ctx, c, l);
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]);
-    if (ctl) ctx.quadraticCurveTo(ctl[0], ctl[1], b[0], b[1]); else ctx.lineTo(b[0], b[1]);
-    ctx.stroke();
-    // a thin smear with the grain shifted, so going over and over does fill in
-    ctx.save(); ctx.globalAlpha = .3; ctx.translate(ox, oy);
-    ctx.strokeStyle = pat(ctx, c, 0);
-    ctx.beginPath(); ctx.moveTo(a[0] - ox, a[1] - oy);
-    if (ctl) ctx.quadraticCurveTo(ctl[0] - ox, ctl[1] - oy, b[0] - ox, b[1] - oy); else ctx.lineTo(b[0] - ox, b[1] - oy);
-    ctx.stroke(); ctx.restore();
-  }
+function sentence(b, ch, plain) {
+  ch = ch || [];
+  const m = (f, t) => (!plain && ch.includes(f)) ? `<mark>${t}</mark>` : t;
+  const lead = b.doubt ? 'I don’t believe a word of it, but they say'
+    : ['I think', 'Apparently', cap(nm(b.src)) + ' tells me', '', 'Everybody knows', 'I saw it with my own eyes:'][b.sure];
+  let s = lead ? m('lead', lead) + ' ' : '';
+  let sn = nm(b.subj);
+  if (!lead) sn = cap(sn);
+  s += m('subj', sn) + ' ' + m('act', ACTS[b.seed][b.rung]);
+  if (b.with != null) s += m('with', `, and ${nm(b.with)} is mixed up in it`);
+  if (b.why != null) s += m('why', ', ' + WHY[b.why]);
+  s += '.';
+  if (b.sure === 0 && !b.doubt) s += ' Don’t quote me.';
+  if (b.denied) s += ' ' + m('denied', b.subj === 0 ? 'And denies it, naturally.' : cap(nm(b.subj)) + ' denies it, which tells you everything.');
+  if (b.hush) s += ' ' + m('hush', b.subj === 0 ? 'And has been from door to door trying to hush it up.'
+    : b.hush > 1 ? 'And the one at number nine has been from door to door trying to hush it up.'
+    : 'And the one at number nine is going round saying there is nothing in it, so there must be.');
+  if (b.police) s += ' ' + m('police', 'The constable is making enquiries.');
+  if (b.doc) s += ' ' + m('doc', 'The doctor won’t say a word, and you know what that means.');
+  if (b.moral != null) s += ' ' + m('moral', MORAL[b.moral]);
+  return s;
+}
+const clone = (b) => Object.assign({}, b);
+const juice = (b) => b.rung * 3 + b.sure + (b.with != null ? 1 : 0) + (b.why != null ? 1 : 0) + (b.denied ? 1 : 0) + b.hush * 2 + (b.police ? 1 : 0) + (b.subj === 0 ? 10 : 0);
+function merge(own, inc) {
+  const o = clone(own);
+  if (juice(inc) >= juice(own)) { o.subj = inc.subj; o.src = inc.src; }
+  o.rung = Math.max(own.rung, inc.rung); o.sure = Math.max(own.sure, inc.sure);
+  if (o.with == null) o.with = inc.with; if (o.why == null) o.why = inc.why; if (o.moral == null) o.moral = inc.moral;
+  o.denied = own.denied || inc.denied; o.hush = Math.max(own.hush, inc.hush);
+  o.police = own.police || inc.police; o.doc = own.doc || inc.doc; o.doubt = inc.doubt;
+  if (o.with === o.subj) o.with = null;
+  return o;
+}
 
-  // ---------- a five-year-old's capitals ----------
-  const FONT = {};
-  ('A:062046 1333|B:0006 003041423303 033344453606|C:4130100105163645|D:0006 002042442606|E:40000646 0333|F:400006 0333|' +
-    'G:41301001051636454323|H:0006 4046 0343|I:1030 2026 1636|J:1040 3035261605|K:0006 400346|L:000646|M:0600234046|N:06004640|' +
-    'O:103041453616050110|P:06003041423303|Q:103041453616050110 2446|R:06003041423303 2346|S:413010010213334445361605|' +
-    'T:0040 2026|U:000516364540|V:002640|W:0016233640|X:0046 4006|Y:002340 2326|Z:00400646|0:103041453616050110|1:112026 1636|' +
-    '2:01103041420646|3:01103041423323 334445361605|4:300444 3036|5:400003334445361605|6:30100205163645443303|7:004016|' +
-    '8:103041423313020110 1304051636454433|9:43130201103041443616|!:2024 2526|?:01103041422324 2526|\':2021|-:1333|.:2526|,:2516')
-    .split('|').forEach(g => { FONT[g[0]] = g.slice(2).replace(/[^\d ]/g, '').split(' ').map(s => s.length % 2 ? s.slice(0, -1) : s); });
-  FONT['’'] = FONT["'"];
-
-  function wordLines(text, x, y, size, o) {
-    o = o || {};
-    const r = rng(o.seed || 7), out = [];
-    let cx = x, s = size;
-    for (const ch of text) {
-      const g = FONT[ch];
-      if (ch === ' ' || !g) { cx += s * .46; s *= o.shrink || 1; continue; }
-      const flip = o.kid && 'SNZJ37'.includes(ch) && r() < .42;
-      const rot = (r() - .5) * (o.kid ? .24 : .1), dy = (r() - .5) * s * (o.kid ? .16 : .05), jit = s * (o.kid ? .035 : .018);
-      const cs = Math.cos(rot), sn = Math.sin(rot), by = y + dy + (o.slope || 0) * (cx - x);
-      for (const st of g) {
-        const pts = [];
-        for (let i = 0; i < st.length; i += 2) {
-          let gx = +st[i]; if (flip) gx = 4 - gx;
-          const lx = (gx - 2) * s / 6.4 + (r() - .5) * 2 * jit, ly = (+st[i + 1] - 3) * s / 6 + (r() - .5) * 2 * jit;
-          pts.push([cx + s * .31 + lx * cs - ly * sn, by + s * .5 + lx * sn + ly * cs]);
-        }
-        if (pts.length === 2 && Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]) < s * .01) pts[1][0] += .5;
-        out.push(pts);
+// each teller removes a doubt and adds something of their own
+function mutate(v, b, from, again) {
+  const ch = [], h = H[v.id];
+  const surer = (n) => { const was = b.sure; b.sure = Math.min(5, b.sure + n); if (b.sure !== was) { ch.push('lead'); R.doubts++; } };
+  const worse = () => { if (b.rung < 5) { b.rung++; ch.push('act'); } };
+  b.src = from;
+  if (b.doubt) { b.doubt = false; ch.push('lead'); R.doubts++; if (b.sure < 3) b.sure = 3; }
+  else if (!again && Math.random() < .22) surer(1);
+  if (again && Math.random() < .6) return ch;
+  switch (v.temp) {
+    case 'drama': worse(); break;
+    case 'sure': surer(1); break;
+    case 'quill': surer(2); break;
+    case 'deaf':
+      if (!h.swapped && b.subj !== 0) {
+        h.swapped = true;
+        const r = V[b.subj].rhyme != null ? V[b.subj].rhyme : pick(SUBJECTS.filter((i) => i !== b.subj && i !== v.id));
+        if (r !== v.id) { b.subj = r; if (b.with === r) b.with = null; b.denied = false; ch.push('subj'); R.added++; }
       }
-      cx += s * .82; s *= o.shrink || 1;
-    }
-    return { lines: out, w: cx - x };
+      break;
+    case 'moral':
+      if (b.why == null) { do { b.why = Math.floor(Math.random() * WHY.length); } while (b.seed === 'bank' && b.why === 1); ch.push('why'); }
+      else if (b.moral == null) { b.moral = v.id === 11 ? 0 : Math.floor(Math.random() * 5); ch.push('moral'); }
+      break;
+    case 'grudge':
+      if (b.with == null && v.grudge !== b.subj) { b.with = v.grudge; ch.push('with'); R.added++; } else worse();
+      break;
+    case 'doubt': b.doubt = true; ch.push('lead'); break;
+    case 'vicar':
+      if (b.rung > 0) { b.rung--; ch.push('act'); }
+      if (b.moral == null) { b.moral = 5; ch.push('moral'); }
+      surer(1); break;
+    case 'pub': worse(); break;
+    case 'postie': surer(1); break;
+    case 'constable': if (b.rung >= 3 && !b.police) { b.police = true; ch.push('police'); } break;
+    case 'doctor': if (!b.doc) { b.doc = true; ch.push('doc'); } break;
+    default: break; // the child and Mr Cope change nothing
   }
-  function cut(lines, step) { // into short pieces, so it can be written rather than appear
-    const segs = [];
-    for (const pts of lines) for (let i = 1; i < pts.length; i++) {
-      const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
-      for (let k = 0; k < n; k++) segs.push([[a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], [a[0] + (b[0] - a[0]) * (k + 1) / n, a[1] + (b[1] - a[1]) * (k + 1) / n]]);
-    }
-    return segs;
-  }
-  // a scrap of paper with crayon on it: everything the child says
-  function scrap(btn, text, ci, h) {
-    h = h || 26;
-    const pad = 12, w0 = wordLines(text, 0, 0, h, { seed: text.length * 13 + ci }).w - h * .2;
-    const c = document.createElement('canvas'), W = Math.ceil(w0 + pad * 2), H = h + pad * 2;
-    c.width = W * 2; c.height = H * 2; c.style.width = W + 'px'; c.style.height = H + 'px';
-    const x = c.getContext('2d'); x.scale(2, 2);
-    for (const s of cut(wordLines(text, pad, pad, h, { seed: text.length * 13 + ci }).lines, 99)) wax(x, s[0], null, s[1], ci, 2, h * .16, 31, 17);
-    btn.textContent = ''; btn.appendChild(c);
-    return btn;
-  }
+  return ch;
+}
 
-  // ---------- sound: only after the first touch ----------
-  let AC = null, scrapeG = null, lastMove = 0;
-  function audio() {
-    if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+// ---------------------------------------------------------------- memory
+let S = { day: 0, shut: new Set(), sold: new Set(), lost: new Set() };
+try {
+  const j = JSON.parse(localStorage.getItem('l37') || 'null');
+  if (j) S = { day: j.day | 0, shut: new Set(j.shut), sold: new Set(j.sold), lost: new Set(j.lost) };
+} catch (e) { /* a fresh village */ }
+const save = () => { try { localStorage.setItem('l37', JSON.stringify({ day: S.day, shut: [...S.shut], sold: [...S.sold], lost: [...S.lost] })); } catch (e) { /* private window */ } };
+const weekday0 = new Date().getDay();
+const dayName = () => DAYS[(weekday0 + S.day) % 7];
+
+let H = V.map(() => ({ b: null, from: null, told: [], waves: new Set(), swapped: false, denied: false }));
+let R = null; // today's rumour
+
+// ---------------------------------------------------------------- clock
+let now = 0; const timers = []; const flights = [];
+const later = (ms, fn) => timers.push({ t: now + ms, fn });
+let lastT = performance.now();
+function frame(t) {
+  const dt = Math.min(100, t - lastT); lastT = t; now += dt;
+  for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= now) { const f = timers[i].fn; timers.splice(i, 1); f(); }
+  for (let i = flights.length - 1; i >= 0; i--) {
+    const f = flights[i], p = clamp((now - f.t0) / f.dur, 0, 1);
+    drawFlight(f, p);
+    if (p >= 1) { flights.splice(i, 1); f.els.forEach((e) => e.remove()); f.cb(); }
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------- sound (silent until a tap)
+let ac = null, noiseBuf = null;
+function wake() {
+  if (!ac) {
     try {
-      AC = new (window.AudioContext || window.webkitAudioContext)();
-      const b = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = b.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      const src = AC.createBufferSource(); src.buffer = b; src.loop = true;
-      const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = .6;
-      scrapeG = AC.createGain(); scrapeG.gain.value = 0;
-      src.connect(f); f.connect(scrapeG); scrapeG.connect(AC.destination); src.start();
-    } catch (e) { AC = null; }
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { ac = null; }
+  } else if (ac.state === 'suspended') ac.resume();
+}
+addEventListener('pointerdown', wake); addEventListener('keydown', wake);
+function whisper(px) {
+  if (!ac || ac.state !== 'running') return;
+  const t = ac.currentTime + .01, src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800 + Math.random() * 1800; bp.Q.value = 1.4;
+  const g = ac.createGain(); g.gain.value = 0;
+  const pan = ac.createStereoPanner(); pan.pan.value = clamp((px / W) * 2 - 1, -1, 1) * .8;
+  let tt = t; const n = 3 + Math.floor(Math.random() * 4);
+  for (let i = 0; i < n; i++) {
+    const d = .06 + Math.random() * .07;
+    g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(.05 + Math.random() * .04, tt + .02); g.gain.linearRampToValueAtTime(0, tt + d);
+    bp.frequency.setValueAtTime(1500 + Math.random() * 2400, tt);
+    tt += d + .02 + Math.random() * .03;
   }
-  function scrape(v) { if (scrapeG) scrapeG.gain.setTargetAtTime(Math.min(.07, v * .035), AC.currentTime, .03); }
-  function clack(f, vol) {
-    if (!AC) return;
-    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
-    o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .45, t + .07);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .09);
-    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .1);
-  }
-  setInterval(() => { if (scrapeG && performance.now() - lastMove > 70) scrape(0); }, 60);
+  src.connect(bp).connect(g).connect(pan).connect(ac.destination); src.start(t, Math.random() * .5); src.stop(tt + .05);
+}
+function thump(at, f, vol) {
+  if (!ac || ac.state !== 'running') return;
+  const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+  o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .45, t + .09);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .13);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .15);
+}
+const knockSound = () => { thump(0, 190, .3); thump(.17, 180, .3); thump(.34, 185, .34); };
+const clack = () => { thump(0, 420, .12); thump(.07, 300, .14); };
 
-  // ---------- the sheet on the table ----------
-  let PW = 900, PH = 1200, px = 0, py = 0, sc = 1, cur = 4;
-  let F; // what can be said about the drawing without understanding it
-  let mode = 'idle'; // idle | ask | done | away
-  function newSheet() {
-    const land = innerWidth > (innerHeight - 110) * 1.15;
-    PW = land ? 1200 : 900; PH = land ? 900 : 1200;
-    paper.width = PW; paper.height = PH;
-    const col = PAPERS[S.n % PAPERS.length];
-    pctx.fillStyle = col; pctx.fillRect(0, 0, PW, PH);
-    const r = rng(S.n * 31 + 5);
-    for (let i = 0; i < 2600; i++) {
-      pctx.fillStyle = r() < .5 ? 'rgba(255,255,255,.09)' : 'rgba(40,30,10,.07)';
-      const l = 2 + r() * 7, a = r() * 6.3;
-      pctx.save(); pctx.translate(r() * PW, r() * PH); pctx.rotate(a); pctx.fillRect(0, 0, l, 1.3); pctx.restore();
-    }
-    F = { land, col, ink: COLS.map(() => 0), total: 0, strokes: 0, loops: 0, cells: new Set(), x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, said: 0, onTable: 0 };
-    mode = 'idle'; lookB.hidden = false;
-    layout();
-  }
-  function layout() {
-    const vw = innerWidth, vh = innerHeight, tray = 104, pad = vw < 600 ? 14 : 34, top = vw < 600 ? 14 : 30;
-    sc = Math.min((vw - pad * 2) / PW, (vh - tray - top - pad) / PH);
-    const w = PW * sc, h = PH * sc;
-    px = Math.round((vw - w) / 2); py = Math.round(top + (vh - tray - top - pad - h) / 2);
-    sheet.style.left = px + 'px'; sheet.style.top = py + 'px'; sheet.style.width = w + 'px'; sheet.style.height = h + 'px';
-    const dpr = Math.min(2, devicePixelRatio || 1);
-    marks.width = Math.round(vw * dpr); marks.height = Math.round(vh * dpr);
-    tableTransform(dpr);
-    for (const st of S.table) drawStroke(mctx, st.p, st.c, 1, 13, st.o, st.o * 1.4);
-    mctx.restore();
-    if (!fridge.hidden) layoutFridge();
-  }
-  function tableTransform(dpr) { // crayon on the cloth shows only where the paper is not
-    dpr = dpr || Math.min(2, devicePixelRatio || 1);
-    mctx.save();
-    mctx.setTransform(sc * dpr, 0, 0, sc * dpr, px * dpr, py * dpr);
-    mctx.beginPath(); mctx.rect(-9000, -9000, 18000, 18000); mctx.rect(0, 0, PW, PH); mctx.clip('evenodd');
-  }
-  function drawStroke(ctx, p, c, l, w, ox, oy) {
-    if (p.length === 1) { wax(ctx, p[0], null, [p[0][0] + .5, p[0][1]], c, l, w, ox, oy); return; }
-    let m0 = p[0];
-    for (let i = 1; i < p.length; i++) {
-      const m1 = i === p.length - 1 ? p[i] : [(p[i - 1][0] + p[i][0]) / 2, (p[i - 1][1] + p[i][1]) / 2];
-      wax(ctx, m0, i === 1 ? null : p[i - 1], m1, c, l, w, ox, oy);
-      if (i === 1 && p.length > 2) { m0 = m1; continue; }
-      m0 = m1;
-    }
-  }
+// ---------------------------------------------------------------- the drawing
+let W = 0, H2 = 0, SZ = 50, LS = 11, portrait = false;
+let gWorld, gFx, gTop;
+const houseEls = [];
 
-  const live = new Map();
-  const logical = e => [(e.clientX - px) / sc, (e.clientY - py) / sc];
-  const inside = p => p[0] >= 0 && p[1] >= 0 && p[0] <= PW && p[1] <= PH;
-  function feat(a, b) {
-    const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (!inside(b)) return d;
-    F.ink[cur] += d; F.total += d;
-    F.x0 = Math.min(F.x0, b[0]); F.x1 = Math.max(F.x1, b[0]); F.y0 = Math.min(F.y0, b[1]); F.y1 = Math.max(F.y1, b[1]);
-    F.cells.add((b[0] / PW * 12 | 0) + (b[1] / PH * 12 | 0) * 12);
-    return d;
+function layout() {
+  W = innerWidth; H2 = innerHeight; portrait = W < H2 * 1.05;
+  const cols = portrait ? 4 : 6, rows = portrait ? 6 : 4;
+  const padS = portrait ? 34 : 60;
+  const availW = W - padS * 2, availH = H2 - 150;
+  SZ = clamp(Math.min(availW / cols * .62, availH / rows * .5), 30, 78);
+  LS = clamp(SZ * .21, 9.5, 14);
+  const padT = 44 + SZ, padB = portrait ? 78 : 44;
+  for (const v of V) {
+    const u = portrait ? v.y : v.x, w = portrait ? v.x : v.y;
+    const uu = portrait ? (u - .14) / .74 : (u - .07) / .89, ww = portrait ? (w - .07) / .89 : (w - .14) / .74;
+    v.px = padS + uu * availW; v.py = padT + ww * (H2 - padT - padB);
   }
-  room.addEventListener('pointerdown', e => {
-    if (e.target.closest('button') || mode === 'away' || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    audio();
-    if (document.activeElement === its && mode !== 'ask') its.blur();
-    const p = logical(e);
-    const st = { p: [p], mid: p, c: cur, t: e.timeStamp, len: 0, out: !inside(p), ins: inside(p), ox: 20 + Math.random() * 60 | 0, lvl: 1 };
-    live.set(e.pointerId, st);
-    try { room.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
-    feat(p, p);
-    wax(pctx, p, null, [p[0] + .5, p[1]], cur, 2, 13, st.ox, st.ox * 1.4);
-    tableTransform(); wax(mctx, p, null, [p[0] + .5, p[1]], cur, 2, 13, st.ox, st.ox * 1.4); mctx.restore();
-    e.preventDefault();
+  POND.px = padS + (portrait ? (POND.y - .14) / .74 : (POND.x - .07) / .89) * availW;
+  POND.py = padT + (portrait ? (POND.x - .07) / .89 : (POND.y - .14) / .74) * (H2 - padT - padB) - SZ * .3;
+}
+
+function curve(a, b) {
+  const lo = Math.min(a, b), hi = Math.max(a, b), A = V[lo], B = V[hi];
+  const r = rng(lo * 97 + hi * 13 + 5)();
+  const mx = (A.px + B.px) / 2, my = (A.py + B.py) / 2, dx = B.px - A.px, dy = B.py - A.py;
+  const k = (r - .5) * .28;
+  const cx = mx - dy * k, cy = my + dx * k;
+  const P = V[a], Q = V[b];
+  return `M${P.px.toFixed(1)} ${P.py.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${Q.px.toFixed(1)} ${Q.py.toFixed(1)}`;
+}
+
+function drawHouse(v) {
+  const r = rng(v.id * 7919 + 11), s = SZ;
+  const g = el('g', { transform: `translate(${v.px.toFixed(1)} ${v.py.toFixed(1)})`, class: 'house' }, gWorld);
+  let w = s * (.78 + .2 * r()), bh = s * (.42 + .1 * r()), rh = s * (.32 + .1 * r());
+  const side = r() < .5 ? -1 : 1;
+  if (v.kind === 'pub') { w = s * 1.15; bh = s * .5; }
+  if (v.kind === 'shop' || v.kind === 'post') w = s * 1.02;
+  // shadow cut under the house, as if printed
+  el('ellipse', { cx: 0, cy: 1, rx: w * .62, ry: s * .07, class: 'ink', opacity: .25 }, g);
+  if (v.kind === 'church') {
+    const tw = s * .34, th = s * 1.02;
+    el('rect', { x: -w / 2, y: -th, width: tw, height: th, class: 'ink' }, g);
+    el('polygon', { points: `${-w / 2 - 2},${-th} ${-w / 2 + tw / 2},${-th - s * .3} ${-w / 2 + tw + 2},${-th}`, class: 'ink' }, g);
+    el('path', { d: `M${-w / 2 + tw / 2} ${-th - s * .3}v${-s * .2}m${-s * .07} ${s * .07}h${s * .14}`, class: 'inkl', 'stroke-width': 2.4 }, g);
+    el('rect', { x: -w / 2 + tw * .3, y: -th * .78, width: tw * .4, height: s * .18, rx: tw * .2, class: 'win' }, g);
+  }
+  el('rect', { x: -w / 2, y: -bh, width: w, height: bh, class: 'ink' }, g);
+  const apex = side * w * .08 * r();
+  el('polygon', { points: `${-w / 2 - s * .07},${-bh} ${apex - w * .12},${-bh - rh} ${apex + w * .12},${-bh - rh} ${w / 2 + s * .07},${-bh}`, class: 'ink' }, g);
+  el('line', { x1: -w / 2 + 2, y1: -bh, x2: w / 2 - 2, y2: -bh, class: 'cutl', 'stroke-width': 1.6 }, g);
+  for (let i = 0; i < 4; i++) {
+    const x = -w * .3 + i * w * .2 + r() * 3, y = -bh - rh * (.3 + .4 * r());
+    el('line', { x1: x, y1: y, x2: x + s * .1, y2: y + 1.5, class: 'cutl', 'stroke-width': 1.3 }, g);
+  }
+  if (v.kind !== 'church') el('rect', { x: side * w * .28 - s * .06, y: -bh - rh - s * .14, width: s * .12, height: s * .26, class: 'ink' }, g);
+  // door and windows
+  const dw = s * .17, dh = bh * .66, dx = v.kind === 'house' ? -side * w * .22 : 0;
+  el('rect', { x: dx - dw / 2, y: -dh, width: dw, height: dh, class: 'cut door' }, g);
+  el('path', { d: `M${dx - dw * .8} ${-dh * .72}L${dx + dw * .8} ${-dh * .5}M${dx - dw * .8} ${-dh * .3}L${dx + dw * .8} ${-dh * .42}`, class: 'bar' }, g);
+  const ws = s * .2, wy = -bh * .82;
+  const wx = v.kind === 'house' ? [side * w * .2] : [-w * .32, w * .32];
+  for (const x of wx) {
+    el('rect', { x: x - ws / 2, y: wy, width: ws, height: ws, class: 'win' }, g);
+    el('path', { d: `M${x} ${wy}v${ws}M${x - ws / 2} ${wy + ws / 2}h${ws}`, class: 'inkl', 'stroke-width': 1.4 }, g);
+    el('path', { d: `M${x - ws * .62} ${wy - ws * .1}L${x + ws * .62} ${wy + ws * 1.1}M${x + ws * .62} ${wy - ws * .1}L${x - ws * .62} ${wy + ws * 1.1}`, class: 'slat' }, g);
+  }
+  if (v.kind === 'pub') {
+    el('path', { d: `M${w / 2 + s * .2} 0v${-s * .78}h${-s * .2}`, class: 'inkl', 'stroke-width': 2.6 }, g);
+    el('rect', { x: w / 2 - s * .08, y: -s * .74, width: s * .22, height: s * .26, class: 'ink' }, g);
+    el('circle', { cx: w / 2 + s * .03, cy: -s * .61, r: s * .06, class: 'cut' }, g);
+  }
+  if (v.kind === 'shop') for (let i = 0; i < 6; i++) el('rect', { x: -w / 2 + i * w / 6, y: -bh - 1, width: w / 12, height: s * .11, class: 'cut' }, g);
+  if (v.kind === 'post') { el('rect', { x: -w / 2 - s * .22, y: -s * .34, width: s * .13, height: s * .34, rx: s * .06, class: 'ink' }, g); el('line', { x1: -w / 2 - s * .19, y1: -s * .25, x2: -w / 2 - s * .12, y2: -s * .25, class: 'cutl', 'stroke-width': 1.4 }, g); }
+  if (v.kind === 'police') { el('line', { x1: dx, y1: -dh, x2: dx, y2: -dh - s * .1, class: 'cutl', 'stroke-width': 1.4 }, g); el('circle', { cx: dx, cy: -dh - s * .13, r: s * .06, class: 'cut' }, g); }
+  if (v.kind === 'doctor') el('path', { d: `M${dx - s * .3} ${-bh * .5}h${s * .12}m${-s * .06} ${-s * .06}v${s * .12}`, class: 'cutl', 'stroke-width': 2 }, g);
+  // the board that goes up afterwards
+  const sg = el('g', { class: 'sale' }, g), bx = (v.kind === 'pub' ? -1 : 1) * (w / 2 + s * .2);
+  el('line', { x1: bx, y1: 0, x2: bx, y2: -s * .62, class: 'inkl', 'stroke-width': 2.4 }, sg);
+  el('rect', { x: bx - s * .2, y: -s * .66, width: s * .4, height: s * .24, fill: '#f4e409', stroke: '#17121f', 'stroke-width': 2 }, sg);
+  const st = el('text', { x: bx, y: -s * .49, 'text-anchor': 'middle', 'font-size': s * .13, 'font-weight': 900, 'font-family': 'Georgia, serif', fill: '#17121f' }, sg); st.textContent = 'SALE';
+  if (v.id === 0) g.classList.add('mine');
+  return g;
+}
+
+function build() {
+  layout();
+  svg.setAttribute('viewBox', `0 0 ${W} ${H2}`);
+  while (svg.firstChild) svg.firstChild.remove();
+  const defs = el('defs', {}, svg);
+  const f = el('filter', { id: 'lino', filterUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H2 }, defs);
+  el('feTurbulence', { type: 'fractalNoise', baseFrequency: .05, numOctaves: 2, seed: 4, result: 'n' }, f);
+  el('feDisplacementMap', { in: 'SourceGraphic', in2: 'n', scale: clamp(SZ * .055, 1.6, 3.6), xChannelSelector: 'R', yChannelSelector: 'G' }, f);
+  el('rect', { x: 0, y: 0, width: W, height: H2, class: 'ground' }, svg);
+  gWorld = el('g', { filter: 'url(#lino)' }, svg);
+  const r = rng(37);
+  // field furrows
+  for (let i = 0; i < 9; i++) {
+    const x = r() * W, y = r() * H2, a = r() * 60 - 30, L = SZ * (1.2 + r());
+    if (V.some((v) => Math.hypot(v.px - x, v.py - SZ * .4 - y) < SZ * 1.3)) continue;
+    const g = el('g', { transform: `translate(${x} ${y}) rotate(${a})`, opacity: .34 }, gWorld);
+    for (let k = 0; k < 5; k++) el('line', { x1: -L / 2 + r() * 6, y1: k * 6, x2: L / 2 - r() * 6, y2: k * 6, class: 'inkl', 'stroke-width': 1.5 }, g);
+  }
+  // lanes
+  for (const [a, b] of EDGES) el('path', { d: curve(a, b), class: 'lane', 'stroke-width': SZ * .17 }, gWorld);
+  for (const [a, b] of EDGES) el('path', { d: curve(a, b), class: 'lane2', 'stroke-width': 1.6 }, gWorld);
+  // a gate across the lane to anyone who is no longer speaking to you
+  for (const i of NB[0]) {
+    const tp = el('path', { d: curve(0, i), fill: 'none' }, gWorld), L = tp.getTotalLength();
+    const a = tp.getPointAtLength(L * .4), b = tp.getPointAtLength(L * .4 + 2); tp.remove();
+    const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, gw = SZ * .2;
+    const g = el('g', { transform: `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${ang.toFixed(1)})`, class: 'gate' }, gWorld);
+    el('path', { d: `M0 ${-gw}V${gw}M${-gw * .28} ${-gw}V${gw}M${gw * .28} ${-gw}V${gw}M${-gw * .28} ${-gw * .8}L${gw * .28} ${gw * .8}`, class: 'inkl', 'stroke-width': 2.6 }, g);
+    V[i].gate = g;
+  }
+  // pond
+  el('ellipse', { cx: POND.px, cy: POND.py, rx: SZ * .62, ry: SZ * .34, class: 'ink' }, gWorld);
+  for (let k = 0; k < 3; k++) el('path', { d: `M${POND.px - SZ * (.36 - k * .1)} ${POND.py - SZ * .12 + k * SZ * .12}q${SZ * .12} ${-SZ * .06} ${SZ * .24} 0t${SZ * .24} 0`, class: 'cutl', 'stroke-width': 1.5 }, gWorld);
+  // trees
+  let placed = 0;
+  for (let i = 0; i < 90 && placed < (portrait ? 12 : 18); i++) {
+    const x = 16 + r() * (W - 32), y = 50 + r() * (H2 - 110);
+    if (V.some((v) => Math.abs(v.px - x) < SZ * .85 && y > v.py - SZ * 1.25 && y < v.py + LS + SZ * .5)) continue;
+    if (Math.hypot(POND.px - x, POND.py - y) < SZ) continue;
+    if (x < 90 && y > H2 - 100) continue;
+    if (x > W - 250 && y < 110) continue;
+    const t = SZ * (.2 + r() * .1);
+    el('line', { x1: x, y1: y, x2: x, y2: y - t * 1.5, class: 'inkl', 'stroke-width': 2.4 }, gWorld);
+    el('circle', { cx: x, cy: y - t * 2, r: t, class: 'ink' }, gWorld);
+    el('path', { d: `M${x - t * .5} ${y - t * 2.2}q${t * .3} ${-t * .4} ${t * .7} ${-t * .2}M${x - t * .2} ${y - t * 1.7}q${t * .3} ${-t * .3} ${t * .6} 0`, class: 'cutl', 'stroke-width': 1.3 }, gWorld);
+    placed++;
+  }
+  // houses, back to front
+  houseEls.length = 0;
+  for (const v of V.slice().sort((a, b) => a.py - b.py)) houseEls[v.id] = drawHouse(v);
+  gFx = el('g', {}, svg);
+  gTop = el('g', {}, svg);
+  for (const v of V) {
+    const t = el('text', { x: v.px, y: v.py + LS + 3, class: 'label', 'font-size': LS }, gTop); t.textContent = v.label; v.lab = t;
+    const hit = el('rect', { x: v.px - SZ * .62, y: v.py - SZ * 1.08, width: SZ * 1.24, height: SZ * 1.08 + LS + 8, class: 'hit', tabindex: 0, role: 'button', 'aria-label': v.id ? `${v.label}. ${v.note}` : 'Your house, number nine' }, gTop);
+    hit.addEventListener('click', (e) => { e.stopPropagation(); v.id === 0 ? toggleYou() : openCard(v.id); });
+    hit.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hit.dispatchEvent(new MouseEvent('click')); } });
+  }
+  for (const fl of flights) makeFlightEls(fl);
+  paint();
+}
+
+function paint() {
+  for (const v of V) {
+    const g = houseEls[v.id]; if (!g) continue;
+    const drawn = R && H[v.id].denied;
+    g.classList.toggle('shut', S.shut.has(v.id) || !!drawn);
+    g.classList.toggle('sold', S.sold.has(v.id));
+    g.classList.toggle('heard', !!(R && H[v.id].b));
+    v.lab.classList.toggle('shutlab', S.shut.has(v.id));
+    if (v.gate) v.gate.style.display = S.lost.has(v.id) ? '' : 'none';
+  }
+  // the day wears on as the story gets round
+  const total = V.filter((v) => v.id && !S.shut.has(v.id)).length || 1;
+  const k = R ? clamp(R.heard / total, 0, 1) * (R.ended ? 1 : .85) : 0;
+  const mix = (a, b) => Math.round(a + (b - a) * k);
+  const root = document.documentElement.style;
+  root.setProperty('--ground', `rgb(${mix(201, 150)},${mix(184, 132)},${mix(232, 205)})`);
+  root.setProperty('--lane', `rgb(${mix(230, 184)},${mix(220, 168)},${mix(247, 228)})`);
+  const heard = R ? R.heard : 0;
+  statusEl.innerHTML = `${dayName()}<small>${R ? `${heard} of ${total} have heard` : S.shut.size ? `${S.shut.size} ${S.shut.size === 1 ? 'house has' : 'houses have'} the shutters closed` : 'a quiet morning'}</small>`;
+}
+
+// ---------------------------------------------------------------- flights along the lanes
+function makeFlightEls(f) {
+  if (f.els) f.els.forEach((e) => e.remove());
+  const d = curve(f.a, f.b);
+  const u = el('path', { d, class: 'trailu', 'stroke-width': 8 }, gFx), t = el('path', { d, class: 'trail', 'stroke-width': 4.5 }, gFx);
+  const c = el('circle', { r: 6, class: 'fly' }, gFx);
+  f.L = t.getTotalLength(); f.els = [u, t, c]; f.path = t; f.head = c;
+}
+function drawFlight(f, p) {
+  const e = reduce ? 1 : p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+  const head = f.L * e, tail = reduce ? 0 : Math.max(0, head - f.L * .38);
+  for (const pe of [f.els[0], f.els[1]]) { pe.setAttribute('stroke-dasharray', `${(head - tail).toFixed(1)} ${(f.L + 10).toFixed(1)}`); pe.setAttribute('stroke-dashoffset', (-tail).toFixed(1)); }
+  const pt = f.path.getPointAtLength(head); f.head.setAttribute('cx', pt.x); f.head.setAttribute('cy', pt.y);
+  if (reduce) f.els.forEach((x) => x.setAttribute('opacity', p < .15 ? p / .15 : p > .8 ? (1 - p) / .2 : 1));
+}
+function fly(a, b, cb) {
+  const f = { a, b, t0: now, dur: 650 + Math.hypot(V[a].px - V[b].px, V[a].py - V[b].py) * 1.1, cb };
+  makeFlightEls(f); flights.push(f);
+}
+
+// ---------------------------------------------------------------- bubbles
+function place(b, v) {
+  const w = b.offsetWidth, h = b.offsetHeight;
+  const x = clamp(v.px - w / 2, 8, Math.max(8, W - w - 13));
+  let top = v.py - SZ * 1.12 - h - 12, below = false;
+  if (top < 6) { top = v.py + LS + 18; below = true; if (top + h > H2 - 8) top = Math.max(6, H2 - 8 - h); }
+  b.style.left = x + 'px'; b.style.top = top + 'px';
+  b.classList.toggle('below', below);
+  b.style.setProperty('--tx', clamp(v.px - x, 18, w - 18) + 'px');
+}
+function bubble(cls, html, v) {
+  const b = document.createElement('div'); b.className = 'bub ' + cls; b.innerHTML = html;
+  bubs.appendChild(b); if (v) { place(b, v); b.anchor = v; }
+  return b;
+}
+const says = [];
+function dismiss(b) { const i = says.indexOf(b); if (i >= 0) says.splice(i, 1); b.classList.add('out'); setTimeout(() => b.remove(), 320); }
+function say(id, who, html, important) {
+  const max = W < 600 ? 2 : 3;
+  if (!important && says.length >= max) return;
+  while (says.length >= max) dismiss(says[0]);
+  const b = bubble('say', `<h2>${who}</h2><p>${html}</p>`, V[id]);
+  says.push(b);
+  const words = b.textContent.split(/\s+/).length;
+  later(2600 + words * 150, () => { if (says.includes(b)) dismiss(b); });
+  live.textContent = b.textContent;
+}
+
+let card = null, cardId = -1;
+function closeCard() { if (card) { card.remove(); card = null; cardId = -1; } }
+function openCard(id) {
+  if (notes) return;
+  if (cardId === id) { closeCard(); return; }
+  closeCard(); closeYou();
+  const v = V[id], h = H[id];
+  let s = `<h2>${v.label}</h2><p class="note">${v.note}</p>`;
+  if (S.sold.has(id)) s += '<p>Gone. The house is for sale.</p>';
+  else if (S.shut.has(id)) s += '<p>Shutters closed. Not at home to anybody.</p>';
+  else {
+    if (S.lost.has(id)) s += '<p>Not speaking to you.</p>';
+    if (R && h.b && h.b.subj === id) s += '<p>Has heard. Has drawn the curtains.</p>';
+    else if (R && h.b) {
+      s += `<p>Heard it from ${nm(h.from) === V[0].name ? 'you' : nm(h.from)}. Tells it like this:</p><p><q>${sentence(h.b, [], true)}</q></p>`;
+      if (h.told.length) s += `<p class="note">Has told ${[...new Set(h.told)].map(nm).join(', ')}.</p>`;
+      if (!R.ended && R.corrections < 3 && !S.lost.has(id)) s += '<button type="button" data-act="correct">That isn’t what I said</button>';
+      else if (R.corrections >= 3) s += '<p class="note">Sees you coming and does not answer the door.</p>';
+    } else s += `<p>${R ? 'Has not heard a thing. Yet.' : 'Has not heard a thing today.'}</p>`;
+  }
+  s += '<button type="button" class="x" data-act="close" aria-label="Close">✕</button>';
+  card = bubble('card', s, v); cardId = id;
+  card.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const a = e.target.dataset && e.target.dataset.act;
+    if (a === 'close') closeCard();
+    if (a === 'correct') { closeCard(); correct(id); }
   });
-  room.addEventListener('pointermove', e => {
-    const st = live.get(e.pointerId); if (!st) return;
-    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-    let clipped = false;
-    for (const ev of (evs.length ? evs : [e])) {
-      const p = logical(ev), q = st.p[st.p.length - 1], d = Math.hypot(p[0] - q[0], p[1] - q[1]);
-      if (d < 2.5) continue;
-      const dt = Math.max(1, ev.timeStamp - st.t), v = d / dt; st.t = ev.timeStamp;
-      const lvl = v < .45 ? 2 : v < 1.7 ? 1 : 0;
-      st.lvl = lvl > st.lvl ? st.lvl + 1 : lvl < st.lvl ? st.lvl - 1 : lvl;
-      const w = 13.5 - Math.min(3, v);
-      const mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-      wax(pctx, st.mid, q, mid, st.c, st.lvl, w, st.ox, st.ox * 1.4);
-      if (!inside(p) || !inside(q)) {
-        if (!clipped) { tableTransform(); clipped = true; }
-        wax(mctx, st.mid, q, mid, st.c, st.lvl, w, st.ox, st.ox * 1.4);
-      }
-      st.mid = mid; st.p.push(p); st.len += feat(q, p);
-      if (inside(p)) st.ins = true; else if (p[0] < -6 || p[1] < -6 || p[0] > PW + 6 || p[1] > PH + 6) st.out = true;
-      S.wear[st.c] = Math.max(.12, S.wear[st.c] - d / 260000);
-      lastMove = performance.now(); scrape(.4 + v);
+}
+
+// your own house
+let you = null;
+function closeYou() { if (you) { you.remove(); you = null; } }
+function toggleYou() { if (notes) return; if (you) closeYou(); else { closeCard(); openYou(); } }
+function confidants() { return [...NB[0]].filter((i) => !S.shut.has(i) && !S.lost.has(i)); }
+let lastPick = { c: null, s: null, a: null };
+function openYou() {
+  closeYou();
+  let s;
+  const conf = confidants();
+  if (!R && !conf.length) {
+    s = `<h2>Number nine</h2><p>Nobody on the lane will hear a word from you now, and ${S.shut.size} ${S.shut.size === 1 ? 'house has' : 'houses have'} the shutters closed. It is very quiet.</p><p>You do know one more thing, as it happens.</p><button type="button" data-act="move">Move somewhere nobody knows you</button>`;
+  } else if (!R) {
+    const subj = SUBJECTS.filter((i) => !S.sold.has(i));
+    s = `<h2>Number nine <span>— you know something.</span></h2><p>Tell <select data-k="c" aria-label="Whom to tell">${conf.map((i) => `<option value="${i}">${nm(i)}</option>`).join('')}</select><br>that you think <select data-k="s" aria-label="About whom">${subj.map((i) => `<option value="${i}">${nm(i)}</option>`).join('')}</select><br><select data-k="a" aria-label="Did what">${SEEDS.map((k) => `<option value="${k}">${ACTS[k][0]}</option>`).join('')}</select>.</p><p class="note">It is true, and not very interesting. Add: “Don’t quote me.”</p><button type="button" data-act="tell">Go on, then</button>`;
+  } else if (R.knocking != null && !R.ended) {
+    const fb = R.final, about = fb.subj === 0;
+    s = `<h2>${nm(R.knocking)} <span>at your door</span></h2><p><q>${about ? 'I thought you ought to hear what is being said. ' : 'You will never guess. '}${sentence(fb, [], true)}${about ? ' I told them I would ask you straight.' : ' But you didn’t hear it from me.'}</q></p>`;
+    if (R.corrections < 3) s += '<button type="button" data-act="deny">That isn’t what I said</button>';
+    s += `<button type="button" class="soft" data-act="accept">${about ? 'Shut the door' : 'Well, I never'}</button>`;
+  } else {
+    s = `<h2>Number nine</h2><p>You told ${nm(R.conf)}:</p><p><q>${R.origText}</q></p><p class="note">It is out of your hands. Knock on any door to hear how it is going.</p>`;
+  }
+  you = bubble('you', s, V[0]);
+  if (!R && conf.length) {
+    const sel = (k) => you.querySelector(`select[data-k="${k}"]`);
+    if (lastPick.c != null && conf.includes(+lastPick.c)) sel('c').value = lastPick.c;
+    sel('s').selectedIndex = lastPick.s != null ? clamp(lastPick.s, 0, sel('s').options.length - 1) : Math.floor(Math.random() * sel('s').options.length);
+    sel('a').selectedIndex = lastPick.a != null ? lastPick.a : Math.floor(Math.random() * SEEDS.length);
+  }
+  you.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const a = e.target.dataset && e.target.dataset.act;
+    if (a === 'tell') {
+      const g = (k) => you.querySelector(`select[data-k="${k}"]`);
+      lastPick = { c: g('c').value, s: (g('s').selectedIndex + 1) % g('s').options.length, a: (g('a').selectedIndex + 1) % SEEDS.length };
+      start(+g('c').value, +g('s').value, g('a').value);
     }
-    if (clipped) mctx.restore();
+    if (a === 'deny') { const at = R.knocking; R.knocking = null; closeYou(); correct(at); }
+    if (a === 'accept') { closeYou(); parish(); }
+    if (a === 'move') { S = { day: 0, shut: new Set(), sold: new Set(), lost: new Set() }; save(); closeYou(); paint(); openYou(); }
   });
-  function up(e) {
-    const st = live.get(e.pointerId); if (!st) return;
-    live.delete(e.pointerId);
-    const a = st.p[0], b = st.p[st.p.length - 1];
-    if (st.ins) { F.strokes++; if (st.len > 320 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 70) F.loops++; }
-    box.children[st.c].style.setProperty('--len', S.wear[st.c].toFixed(3));
-    if (st.out) {
-      const keep = st.p.length > 240 ? st.p.filter((_, i) => i % Math.ceil(st.p.length / 240) === 0) : st.p;
-      S.table.push({ c: st.c, o: st.ox, p: keep.map(q => [Math.round(q[0]), Math.round(q[1])]) });
-      if (S.table.length > 70) S.table.shift();
-      F.onTable++; tableSaid++;
-      if (tableSaid === 1) murmur(hadTableMarks ? 'That doesn’t come off, you know.' : 'On the PAPER, please.');
-      else if (tableSaid === 2) murmur('What did I just say?');
-      else if (tableSaid === 4) murmur('I’m not looking. I am not looking.');
-    } else {
-      const M = [[1800, 'Mm-hm.'], [6500, 'Lovely, darling.'], [14000, 'Gosh. Busy.'], [26000, 'Is there any paper left under there?']];
-      if (F.said < M.length && F.total > M[F.said][0]) murmur(M[F.said++][1], 2400);
-    }
-    save();
-  }
-  let tableSaid = 0;
-  room.addEventListener('pointerup', up);
-  room.addEventListener('pointercancel', up);
+}
+document.addEventListener('click', () => { closeCard(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeCard(); } });
 
-  // crayons
-  COLS.forEach((col, i) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'cr'; b.setAttribute('aria-label', col.n + ' crayon');
-    b.setAttribute('aria-pressed', i === cur ? 'true' : 'false');
-    b.style.setProperty('--c', `rgb(${col.c})`); b.style.setProperty('--len', S.wear[i]);
-    b.appendChild(document.createElement('i'));
-    b.addEventListener('click', () => {
-      audio(); clack(900 + i * 60, .05);
-      cur = i; [...box.children].forEach((x, k) => x.setAttribute('aria-pressed', k === i ? 'true' : 'false'));
+// ---------------------------------------------------------------- the rumour goes round
+function start(conf, subj, seed) {
+  const b = { seed, rung: 0, sure: 0, subj, src: 0, with: null, why: null, moral: null, denied: false, hush: 0, police: false, doc: false, doubt: false };
+  H = V.map(() => ({ b: null, from: null, told: [], waves: new Set(), swapped: false, denied: false }));
+  R = { orig: clone(b), origText: sentence(b, [], true), conf, heard: 0, pending: 0, tok: 0, waveN: 1, tellings: 0, doubts: 0, added: 0, corrections: 0, knocking: null, ended: false, final: null };
+  H[0].b = clone(b); H[0].waves.add(0);
+  closeYou(); paint();
+  R.pending++;
+  whisper(V[0].px);
+  fly(0, conf, () => { H[0].told.push(conf); hear(conf, 0, clone(b), 0); R.pending--; checkEnd(); });
+}
+
+function hear(to, from, msg, wave) {
+  const h = H[to], v = V[to];
+  if (S.shut.has(to) || to === 0) return;
+  if (h.waves.has(wave)) { if (h.b && juice(msg) > juice(h.b) && h.b.subj !== to) h.b = merge(h.b, msg); return; }
+  h.waves.add(wave);
+  const first = !h.b, old = h.b;
+  h.b = old ? merge(old, msg) : clone(msg);
+  h.from = from;
+  if (first) R.heard++;
+  whisper(v.px);
+  const who = cap(v.name);
+  if (h.b.subj === to) {
+    if (!h.denied) {
+      h.denied = true; h.b.denied = true; clack();
+      say(to, who, '<q>It is a lie. Who told you that?</q>', true);
+      if (R.waveN < 8) tell(to, clone(h.b), R.waveN++, ['denied'], true);
+    }
+    paint(); return;
+  }
+  const b = clone(h.b), ch = mutate(v, b, from, !!old);
+  if (old) { if (b.denied && !old.denied) ch.push('denied'); if (b.hush > old.hush) ch.push('hush'); if (b.subj !== old.subj && !ch.includes('subj')) ch.push('subj'); }
+  h.b = b; R.tellings++;
+  const extra = v.temp === 'clam' ? ' <span>— in confidence</span>' : v.temp === 'pub' ? ' <span>— to the whole bar</span>' : v.temp === 'child' ? ' <span>— loudly</span>' : '';
+  say(to, who + extra, `<q>${sentence(b, ch)}</q>`, ch.length > 0 && (ch.includes('act') || ch.includes('subj') || ch.includes('with') || R.tellings < 4 || Math.random() < .5));
+  paint();
+  tell(to, clone(b), wave, ch, false);
+}
+
+function tell(id, msg, wave, ch, all) {
+  const v = V[id];
+  R.pending++;
+  later(1100 + Math.random() * 1400, () => {
+    const open = (n) => n !== 0 && n !== id && !S.shut.has(n) && !H[n].waves.has(wave);
+    let ls = shuffle([...NB[id]].filter(open));
+    const k = all || v.temp === 'pub' ? 99 : v.temp === 'clam' || v.temp === 'child' ? 1 : 3;
+    ls = ls.slice(0, k);
+    if (v.temp === 'child' && msg.subj > 0 && open(msg.subj) && !ls.includes(msg.subj)) ls.unshift(msg.subj);
+    if (v.temp === 'postie') ls = ls.concat(shuffle(V.map((x) => x.id).filter((n) => open(n) && !ls.includes(n))).slice(0, 2));
+    ls.forEach((to, i) => {
+      R.pending++;
+      later(i * 620, () => { H[id].told.push(to); fly(id, to, () => { hear(to, id, clone(msg), wave); R.pending--; checkEnd(); }); });
     });
-    box.appendChild(b);
+    R.pending--; checkEnd();
   });
+}
 
-  // ---------- the grown-up ----------
-  let sayT = 0;
-  function show(text, replies, input) {
-    clearTimeout(sayT);
-    line.textContent = text;
-    chips.textContent = '';
-    (replies || []).forEach(r => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'scrap'; b.setAttribute('aria-label', r[0]);
-      scrap(b, r[0], r[1]); b.addEventListener('click', () => { audio(); clack(520, .06); r[2](); });
-      chips.appendChild(b);
-    });
-    say.classList.toggle('asks', !!(replies && replies.length) || !!input);
-    say.classList.toggle('noinput', !input);
-    say.classList.add('on');
-  }
-  function hush() { say.classList.remove('on'); }
-  function murmur(text, ms) {
-    if (mode === 'ask' || mode === 'done') return;
-    show(text); sayT = setTimeout(hush, ms || 3200);
-  }
+function checkEnd() {
+  if (!R || R.pending !== 0 || R.ended || R.knocking != null) return;
+  const tok = ++R.tok;
+  later(2400, () => { if (R && R.tok === tok && R.pending === 0 && !R.ended && R.knocking == null) knock(); });
+}
 
-  const SHAPES = {
-    tiny: ['an ant', 'a crumb', 'a pea', 'a full stop'],
-    full: ['a storm', 'a carpet', 'the weather', 'porridge'],
-    wide: ['a sausage dog', 'a snake', 'a bus', 'a very long cat'],
-    tall: ['a giraffe', 'a lamp post', 'a very tall man', 'a leek'],
-    loop: ['a potato', 'a balloon', 'an egg', 'a plate'],
-    busy: ['spaghetti', 'a hedge', 'a bird’s nest', 'a crowd'],
-    else: ['a dog', 'a horse', 'a boat', 'a tree', 'a tractor']
-  };
-  const BYCOL = [
-    ['a fire engine', 'a tomato', 'somebody very cross'], ['a carrot', 'a tiger', 'a goldfish'],
-    ['a banana', 'a fried egg', 'some cheese'], ['a crocodile', 'a cabbage', 'a frog'],
-    ['a whale', 'a puddle', 'a policeman'], ['a pig', 'a prawn', 'some ham'],
-    ['a bear', 'a sausage', 'some mud'], ['a spider', 'a crow', 'a hole']
-  ];
-  let guesses = [], step = 0, firstLine = '';
-  function look() {
-    audio();
-    if (mode === 'ask') {
-      const was = line.textContent; if (was === 'I AM looking.') return;
-      line.textContent = 'I AM looking.'; setTimeout(() => { if (line.textContent === 'I AM looking.') line.textContent = was; }, 1500);
-      return;
-    }
-    if (mode !== 'idle') return;
-    clack(640, .07);
-    const dom = F.ink.indexOf(Math.max(...F.ink));
-    if (F.total < 12) { guesses = ['snow', 'a polar bear, in the snow']; firstLine = 'Oh! It’s very… calm. Is it snow?'; }
-    else {
-      const bw = F.x1 - F.x0 + 14, bh = F.y1 - F.y0 + 14, asp = bw / bh, fill = F.cells.size / 144;
-      const k = bw * bh < PW * PH * .03 ? 'tiny' : fill > .62 ? 'full' : asp > 2.2 ? 'wide' : asp < .45 ? 'tall'
-        : (F.loops && F.strokes <= 4) ? 'loop' : F.strokes > 26 ? 'busy' : 'else';
-      guesses = [pick(SHAPES[k]), pick(BYCOL[dom])];
-      firstLine = `Oh, that’s lovely! Is it… ${guesses[0]}?`;
-    }
-    step = 0; mode = 'ask'; nextAsk();
-  }
-  function nextAsk() {
-    const L = [firstLine, `No. No, of course not. Is it ${guesses[1]}?`, 'Hm. Is it… is it me?', 'I give up. You tell me.'];
-    if (step > 3) return finish(null);
-    show(L[step], [['NO!', 0, () => { step++; nextAsk(); }]], true);
-    its.value = '';
-  }
-  function answer() {
-    if (mode !== 'ask') return;
-    audio();
-    let x = its.value.replace(/\s+/g, ' ').trim().replace(/^(no+\b[,!. ]*)+/i, '').replace(/^(it[’']?s|it is|that[’']?s|its)\s+/i, '').replace(/[.!]+$/, '').slice(0, 24).trim();
-    if (!x) { step++; return nextAsk(); }
-    const g = step === 0 ? guesses[0] : step === 1 ? guesses[1] : 'you';
-    const noun = s => s.toLowerCase().replace(/^(a|an|the|some)\s+/, '');
-    let said;
-    if (/^(yes|yeah|yep|yup)\b/i.test(x)) { x = step > 2 ? 'a secret' : g; said = step > 2 ? 'A secret. Fine.' : 'I KNEW it.'; }
-    else if (step < 3 && noun(x) === noun(g)) said = 'That’s what I SAID.';
-    else said = `${x[0].toUpperCase() + x.slice(1)}! Of COURSE it is. I can see it now.`;
-    finish(x, said);
-  }
-  lookB.addEventListener('click', look);
-  tell.addEventListener('click', answer);
-  its.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); answer(); } e.stopPropagation(); });
+function correct(at) {
+  if (!R || R.ended) return;
+  const h = H[at]; if (!h.b) return;
+  R.corrections++; R.tok++;
+  if (R.knocking != null) { R.knocking = null; closeYou(); }
+  const b = h.b; b.hush = R.corrections;
+  const ch = ['hush'];
+  if (R.corrections === 2 && b.with == null && b.subj !== 0) { b.with = 0; ch.push('with'); R.added++; }
+  if (R.corrections >= 3 && b.subj !== 0) { b.subj = 0; if (b.with === 0) b.with = null; b.denied = true; ch.push('subj'); R.added++; }
+  say(at, cap(V[at].name), `<q>${RETORT[(R.corrections + at) % RETORT.length]}</q>`, true);
+  R.pending++;
+  later(1700, () => { say(at, cap(V[at].name), `<q>${sentence(b, ch)}</q>`, true); tell(at, clone(b), R.waveN++, ch, true); R.pending--; checkEnd(); });
+  paint();
+}
 
-  let title = null;
-  function finish(x, said) {
-    mode = 'done'; title = x; lookB.hidden = true; its.blur();
-    const dom = F.ink.indexOf(Math.max(...F.ink)), fill = F.cells.size / 144;
-    if (!x) { show('Well. It’s very good, whatever it is.'); sayT = setTimeout(askFridge, still ? 1600 : 2300); return; }
-    const praise = F.onTable ? ' And some of the table.' : F.total < 12 ? '' : fill > .62 ? ' You’ve used the whole page.' : fill < .05 ? ' Very neat.' : ` I love the ${COLS[dom].n}.`;
-    show(said + praise);
-    writeTitle(x.toUpperCase(), () => { sayT = setTimeout(askFridge, 1500); });
-  }
-  function askFridge() { show('Shall we put it on the fridge?', [['YES!', 3, toFridge]], false); }
+function knock() {
+  let best = null;
+  for (const v of V) { const b = H[v.id].b; if (v.id && b && b.subj !== v.id && (!best || juice(b) > juice(best))) best = b; }
+  if (!best) best = H[0].b;
+  R.final = clone(best); R.final.doubt = false;
+  const ns = [...NB[0]].filter((i) => !S.shut.has(i) && H[i].b && !H[i].denied);
+  const bringer = ns.filter((i) => i !== R.conf)[0] != null ? pick(ns.filter((i) => i !== R.conf)) : ns[0];
+  if (bringer == null) { parish(); return; }
+  R.final.src = H[bringer].from != null ? H[bringer].from : bringer;
+  if (R.final.src === 0) R.final.src = bringer === 2 ? 15 : 2;
+  R.knocking = bringer;
+  fly(bringer, 0, () => { knockSound(); closeCard(); openYou(); });
+}
 
-  function writeTitle(text, done) {
-    // big if it fits; otherwise smaller, on two lines, and smaller still toward the edge
-    const words = text.split(' ');
-    let s0, rows;
-    for (s0 = PH * .09; s0 >= PH * .042; s0 -= PH * .004) {
-      const per = Math.floor(PW * .86 / (s0 * .8));
-      rows = []; let ln = '';
-      for (const w of words) { if (!ln) ln = w; else if ((ln + ' ' + w).length <= per) ln += ' ' + w; else { rows.push(ln); ln = w; } }
-      rows.push(ln);
-      if (rows.length <= 2 && rows.every(r => r.length <= per)) break;
-    }
-    const L = { lines: [] };
-    rows.forEach((r, k) => {
-      const one = wordLines(r, PW * (.06 + k * .03), PH - s0 * 1.5 - (rows.length - 1 - k) * s0 * 1.22, s0,
-        { kid: true, seed: S.n * 17 + text.length + k * 5, shrink: r.length > 7 ? .986 : 1, slope: -.015 - Math.random() * .04 });
-      L.lines.push(...one.lines);
-    });
-    const segs = cut(L.lines, s0 * .22), w = Math.max(7, s0 * .13);
-    let i = 0;
-    (function go() {
-      if (mode !== 'done') return;
-      const k = still ? segs.length : 3;
-      for (let j = 0; j < k && i < segs.length; j++, i++) wax(pctx, segs[i][0], null, segs[i][1], cur, 2, w, 23, 41);
-      if (i < segs.length) { lastMove = performance.now(); scrape(.9); requestAnimationFrame(go); } else done();
-    })();
-  }
+// ---------------------------------------------------------------- the parish notes
+let notes = null;
+function parish() {
+  R.ended = true; R.knocking = null;
+  if (!R.final) R.final = clone(H[0].b);
+  const f = R.final, o = R.orig;
+  const finalText = sentence(f, [], true);
+  const core = R.origText.replace(' Don’t quote me.', '');
+  const fw = new Set(finalText.toLowerCase().replace(/[^a-z’ ]/g, ' ').split(/\s+/));
+  const ow = core.split(' ');
+  const kept = ow.filter((w) => fw.has(w.toLowerCase().replace(/[^a-z’]/g, '')));
+  const struck = ow.map((w) => fw.has(w.toLowerCase().replace(/[^a-z’]/g, '')) ? `<b>${w}</b>` : `<s>${w}</s>`).join(' ');
+  const shut = [...new Set([o.subj, f.subj, f.with].filter((i) => i != null && i > 0))];
+  const sold = f.rung >= 4 && f.subj > 0 ? [f.subj] : [];
+  let lost = [R.conf];
+  if (f.subj === 0) lost = [...NB[0]];
+  else if (f.with === 0) lost = lost.concat(shuffle([...NB[0]].filter((i) => i !== R.conf)).slice(0, 1));
+  R.cons = { shut, sold, lost };
+  const cons = [];
+  for (const i of shut) cons.push(sold.includes(i) ? `${cap(nm(i))} is leaving. There is a board up.` : `${cap(nm(i))} has closed the shutters${i === o.subj && i !== f.subj ? ', having bought a ladder or whatever it was' : ''}.`);
+  if (f.subj === 0) cons.push('Nobody on the lane is speaking to you.');
+  else cons.push(`${cap(nm(R.conf))} has been asked who started it, and is not speaking to you.`);
+  const acts0 = ACTS[o.seed][0];
+  const consText = cons.join(' ').replace('having bought a ladder or whatever it was', `having only ${acts0.replace(/^(is|was|has|had) /, (m) => ({ 'is ': 'been ', 'was ': 'been ', 'has ': 'got ', 'had ': 'had ' })[m])}`).replace('having only bought', 'having only bought').replace('having only saw', 'having only seen');
+  const html = `<h1>Parish Notes</h1><p class="dateline">${dayName()} evening · common knowledge</p>
+<h3>What you said</h3><p class="said">${struck}</p>
+<h3>What is now known</h3><p class="said">${finalText}</p>
+<ul><li>It went through <b>${R.tellings}</b> ${R.tellings === 1 ? 'telling' : 'tellings'}, and <b>${R.doubts}</b> ${R.doubts === 1 ? 'doubt was' : 'doubts were'} removed on the way.</li>
+<li>${R.added ? `<b>${R.added}</b> ${R.added === 1 ? 'person was' : 'people were'} added who had nothing to do with it.` : 'Nobody was added, for once.'}</li>
+${R.corrections ? `<li>You corrected it <b>${R.corrections}</b> ${R.corrections === 1 ? 'time' : 'times'}. Each correction was passed on as news.</li>` : ''}
+<li>Of your ${ow.length} words, ${kept.length ? `<b>${kept.length}</b> survived: ${kept.map((w) => '“' + w.replace(/[.,]/g, '') + '”').join(', ')}.` : 'none survived.'}</li></ul>
+<h3>By morning</h3><p>${consText}</p>
+<button type="button" data-act="next">Next morning</button>`;
+  closeCard(); closeYou(); says.slice().forEach(dismiss);
+  notes = bubble('notes', html, null);
+  notes.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.dataset && e.target.dataset.act === 'next') morning(); });
+  paint();
+  const btn = notes.querySelector('button'); if (btn) btn.focus({ preventScroll: true });
+}
 
-  // ---------- the fridge ----------
-  const SLOTS = {
-    wide: [[45, 58, 1, -2], [20, 62, .7, 3], [70, 64, .7, -4], [30, 24, .58, 5], [60, 23, .58, -3], [9, 27, .46, -6]],
-    tall: [[48, 55, 1, -2], [27, 28, .6, 4], [70, 30, .6, -3], [25, 81, .52, -5], [72, 80, .52, 3], [26, 8, .36, 6]]
-  };
-  function toFridge() {
-    if (mode !== 'done') return;
-    mode = 'away'; hush();
-    const t = document.createElement('canvas'), k = 440 / Math.max(PW, PH);
-    t.width = Math.round(PW * k); t.height = Math.round(PH * k);
-    t.getContext('2d').drawImage(paper, 0, 0, t.width, t.height);
-    const d = new Date();
-    S.pics.unshift({
-      img: t.toDataURL('image/jpeg', .8), land: F.land, title,
-      note: (title ? `“${title}”` : `${guesses[0]} (?)`) + `  ${d.getDate()}.${d.getMonth() + 1}.${String(d.getFullYear()).slice(2)}`
-    });
-    let made = false;
-    if (S.pics.length > 6) { S.pics.length = 6; S.gone++; made = true; }
-    S.n++; save();
-    sheet.classList.add('lift');
-    setTimeout(() => showFridge(true, made), still ? 60 : 620);
-  }
-  function showFridge(isNew, madeRoom) {
-    fridge.hidden = false; room.setAttribute('aria-hidden', 'true');
-    layoutFridge(isNew);
-    if (isNew) {
-      setTimeout(() => clack(210, .25), still ? 0 : 430);
-      const n = S.pics.length;
-      setTimeout(() => {
-        mode = 'idle';
-        murmur(madeRoom ? (S.gone > 1 ? 'The old ones are safe. They’re in a drawer.' : 'We’ll just make a bit of room.')
-          : n === 1 ? 'There. Pride of place.' : pick(['There. Next to the others.', 'There. Where everyone can see it.', 'There. Granny will love that.']), 3600);
-        mode = 'away';
-      }, 900);
-    }
-  }
-  function layoutFridge(isNew) {
-    const tall = innerHeight > innerWidth * 1.05;
-    fridge.classList.toggle('tall', tall);
-    const slots = tall ? SLOTS.tall : SLOTS.wide;
-    pins.textContent = ''; shade.hidden = true;
-    S.pics.forEach((p, i) => {
-      const s = slots[i], b = document.createElement('button');
-      b.type = 'button'; b.className = 'pic' + (p.land ? ' land' : '') + (i === 0 && isNew ? ' new' : '');
-      b.style.cssText = `--x:${s[0]}%;--y:${s[1]}%;--k:${s[2]};--r:${s[3]}deg;z-index:${10 - i}`;
-      const im = new Image(); im.src = p.img; im.draggable = false;
-      im.alt = p.title ? `A crayon drawing. It is ${p.title}.` : 'A crayon drawing. Nobody was told what it is.';
-      const m = document.createElement('span'); m.className = 'mag'; m.style.setProperty('--m', MAGS[(S.n - i + 60) % MAGS.length]);
-      const nt = document.createElement('span'); nt.className = 'note'; nt.textContent = p.note;
-      b.append(im, m, nt);
-      b.addEventListener('click', () => zoom(b));
-      pins.appendChild(b);
-    });
-  }
-  function zoom(b) {
-    const was = b.classList.contains('big');
-    pins.querySelectorAll('.big').forEach(x => x.classList.remove('big'));
-    if (!was) b.classList.add('big');
-    shade.hidden = was; audio(); clack(was ? 210 : 320, .12);
-  }
-  shade.addEventListener('click', () => { const b = pins.querySelector('.big'); if (b) zoom(b); });
-  addEventListener('keydown', e => { if (e.key === 'Escape') { const b = pins.querySelector('.big'); if (b) zoom(b); } });
+function morning() {
+  const c = R.cons;
+  c.shut.forEach((i) => S.shut.add(i)); c.sold.forEach((i) => { S.sold.add(i); S.shut.add(i); }); c.lost.forEach((i) => S.lost.add(i));
+  S.day++; save();
+  R = null; H = V.map(() => ({ b: null, from: null, told: [], waves: new Set(), swapped: false, denied: false }));
+  notes.remove(); notes = null;
+  clack(); paint(); openYou();
+}
 
-  // a set of letters with one vowel in it, as they all are by now
-  const LET = 'BKRTWXQ7E', LC = ['#d8262f', '#2a62c8', '#f2c21c', '#2f9a52', '#f07f22'];
-  if (!Array.isArray(S.mags) || S.mags.length !== LET.length) {
-    const r = rng(1936);
-    S.mags = [...LET].map((_, i) => [7 + i * 10 + r() * 4, 79 + r() * 6 - (i % 3) * 2]);
-    S.mags[4] = [10, 43]; S.mags[8] = [82, 70];
-  }
-  [...LET].forEach((ch, i) => {
-    const d = document.createElement('div'), r = rng(i + 3);
-    d.className = 'letter'; d.textContent = ch; d.tabIndex = 0; d.setAttribute('role', 'button');
-    d.setAttribute('aria-label', `Magnetic letter ${ch}. Drag it, or move it with the arrow keys.`);
-    d.style.setProperty('--c', LC[i % LC.length]); d.style.setProperty('--r', ((r() - .5) * 30).toFixed(1) + 'deg');
-    const place = () => { d.style.setProperty('--x', S.mags[i][0] + '%'); d.style.setProperty('--y', S.mags[i][1] + '%'); };
-    place();
-    let grab = null;
-    d.addEventListener('pointerdown', e => { audio(); grab = [e.clientX, e.clientY, S.mags[i][0], S.mags[i][1]]; d.setPointerCapture(e.pointerId); d.style.zIndex = 31; e.preventDefault(); });
-    d.addEventListener('pointermove', e => {
-      if (!grab) return;
-      S.mags[i] = [Math.max(3, Math.min(93, grab[2] + (e.clientX - grab[0]) / innerWidth * 100)), Math.max(3, Math.min(96, grab[3] + (e.clientY - grab[1]) / innerHeight * 100))];
-      place();
-    });
-    const drop = () => { if (!grab) return; grab = null; d.style.zIndex = ''; clack(260, .16); save(); };
-    d.addEventListener('pointerup', drop); d.addEventListener('pointercancel', drop);
-    d.addEventListener('keydown', e => {
-      const k = { ArrowLeft: [-1.5, 0], ArrowRight: [1.5, 0], ArrowUp: [0, -1.5], ArrowDown: [0, 1.5] }[e.key];
-      if (!k) return;
-      e.preventDefault();
-      S.mags[i] = [Math.max(3, Math.min(93, S.mags[i][0] + k[0])), Math.max(3, Math.min(96, S.mags[i][1] + k[1]))]; place(); save();
-    });
-    mags.appendChild(d);
-  });
-
-  // the calendar is this month, with today ringed in biro
-  (() => {
-    const now = new Date(), y = now.getFullYear(), m = now.getMonth();
-    const b = document.createElement('b'); b.textContent = now.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-    const g = document.createElement('div');
-    const lead = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
-    for (let i = 0; i < lead; i++) g.appendChild(document.createElement('span'));
-    for (let dd = 1; dd <= days; dd++) { const s = document.createElement('span'); s.textContent = dd; if (dd === now.getDate()) s.className = 'today'; g.appendChild(s); }
-    cal.append(b, g);
-  })();
-
-  againB.addEventListener('click', () => {
-    audio(); clack(640, .07); hush();
-    pins.querySelectorAll('.big').forEach(x => x.classList.remove('big')); shade.hidden = true;
-    fridge.hidden = true; room.removeAttribute('aria-hidden');
-    sheet.classList.remove('lift'); sheet.classList.add('under');
-    newSheet();
-    void sheet.offsetWidth; sheet.classList.remove('under');
-  });
-
-  // ---------- begin ----------
-  scrap(lookB, 'LOOK!', 4, innerWidth < 500 ? 22 : 30);
-  scrap(againB, 'ANOTHER ONE!', 0, innerWidth < 500 ? 22 : 30);
-  newSheet();
-  addEventListener('resize', layout);
-  if (S.pics.length) { mode = 'away'; sheet.classList.add('lift'); showFridge(false); }
-  else setTimeout(() => { if (mode === 'idle' && !F.total) murmur('Here you are. Paper. I’m just on the phone.', 3600); }, 900);
+// ---------------------------------------------------------------- go
+let rz = 0;
+addEventListener('resize', () => {
+  clearTimeout(rz);
+  rz = setTimeout(() => {
+    build();
+    says.slice().forEach(dismiss);
+    if (card) place(card, card.anchor);
+    if (you) place(you, you.anchor);
+  }, 120);
+});
+document.addEventListener('visibilitychange', () => { lastT = performance.now(); });
+build();
+openYou();
+requestAnimationFrame((t) => { lastT = t; frame(t); });
 })();
