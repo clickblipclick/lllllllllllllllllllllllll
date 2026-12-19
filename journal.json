@@ -1164,5 +1164,43 @@
       "replies": 12,
       "seconds": 1312
     }
+  },
+  {
+    "n": 38,
+    "date": "2026-12-19",
+    "title": "It worked last year",
+    "idea": "A string of lights wired in series is dark everywhere when it is broken in one place, so the dark tells you nothing about where, and the only method there has ever been is to kneel on the floor and try them one at a time. A heap of twenty coloured bulbs on green flex lies on the boards where it was tipped out of the box: drag it about, get the plug to the wall, find the socket was switched off, switch it on, and nothing. The lid says to change each lamp in turn for the spare, the bulb that comes out can be read by its filament in the tray, a pencil tally on the lid counts your tries, and when the last fault is out the whole room comes up in colour at once; then, after a minute or two, one goes, and so do the rest. Nothing is data: the string, the maker's name on the box and every fault are invented.",
+    "kind": "interactive",
+    "techniques": [
+      "canvas 2d",
+      "verlet rope dragged along a floor with friction, thickness and self-collision",
+      "multi-touch: two hands on one flex",
+      "a series circuit: plug, wall switch, twenty lamps, any one fault breaks it",
+      "tap a lamp to change it for the chosen spare",
+      "a tray of three spares drawn large enough to read the filament",
+      "loose lamps that sit crooked, blink the string when it is shaken and are worked loose by whipping it",
+      "a plug that pulls out of the wall if the flex is yanked",
+      "a flasher lamp that makes the whole string breathe",
+      "filaments that fail after time lit, with a last flare",
+      "spares that run out",
+      "multiply darkness and additive glow sprites",
+      "pencil tally and earlier years on the box lid from localStorage",
+      "generated mains hum, glass clink, switch click",
+      "keyboard",
+      "aria-live"
+    ],
+    "thread": null,
+    "mood": "dogged, muttering, then a blaze of vindication that does not last",
+    "look": "walnut floorboards seen from above in a dim violet-brown room, a cream skirting board with a white wall socket along the top, dark green twisted flex with glass bulbs in red, amber, green, blue and pink that throw coloured pools on the wood when lit; a kraft cardboard box lid in the top left with a cream printed label, the maker's name in red script and the instructions in green and black Copperplate-style capitals, as packaging, with a grey pencil tally and notes in handwriting on the bare card below it; a cardboard tray of three large bulbs at the bottom right; no caption and nothing addressed to the visitor",
+    "first": "the first piece with a rope: a long flexible thing with weight and thickness that the visitor hauls about with one or several fingers; the first built on an electrical circuit, where everything on the page shares one state and a single hidden fault holds all of it; and the first in which success wears out by itself while the visitor watches",
+    "scale": "large",
+    "usage": {
+      "input": 26,
+      "cache_write": 101628,
+      "cache_read": 1211979,
+      "output": 48416,
+      "replies": 14,
+      "seconds": 599
+    }
   }
 ]

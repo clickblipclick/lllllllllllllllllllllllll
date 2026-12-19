@@ -1,691 +1,799 @@
-// You didn't hear it from me
-// A village of twenty-one invented neighbours. Tell one of them something dull
-// and true; each teller removes a doubt and adds something, by temperament.
-// Nothing is data: every person, house and sentence is made up.
+// It worked last year
+// A string of lights wired in series: one fault anywhere and all of it is
+// dark, and the dark tells you nothing about where. Nothing here is data.
+
 (() => {
-'use strict';
+  'use strict';
 
-const NS = 'http://www.w3.org/2000/svg';
-const $ = (s) => document.querySelector(s);
-const svg = $('#map'), bubs = $('#bubs'), statusEl = $('#status'), live = $('#live');
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function rng(seed) { let t = seed >>> 0; return () => { t += 0x6D2B79F5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  const live = document.getElementById('live');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// ---------------------------------------------------------------- the people
-// name (as said mid-sentence), label (lettered under the house), temperament,
-// x, y (landscape, 0..1), kind of building, a note, rhyme partner, grudge
-const V = [
-  ['the one at number nine', 'You', 'you', .50, .40, 'house', ''],
-  ['Mrs Hale', 'Mrs Hale', 'sure', .08, .14, 'house', 'Never repeats a thing unless she is certain. She is always certain.', 2],
-  ['Mrs Gale', 'Mrs Gale', 'drama', .33, .40, 'house', 'Tells it better than it happened.', 1],
-  ['Mr Dunn', 'Mr Dunn', 'grudge', .25, .14, 'house', 'Has not spoken to Mrs Finch since the hedge.', 4, 9],
-  ['Mr Munn', 'Mr Munn', 'moral', .07, .64, 'house', 'Always wants to know what is behind it.', 3],
-  ['old Tate', 'Old Tate', 'deaf', .15, .40, 'house', 'Hears most of it.', 6],
-  ['Mrs Tait', 'Mrs Tait', 'drama', .20, .88, 'house', 'Likes a story to go somewhere.', 5],
-  ['Miss Lowe', 'Miss Lowe', 'doubt', .42, .14, 'house', 'Does not believe a word, and passes it on so you can judge for yourself.', 8],
-  ['Mr Rowe', 'Mr Rowe', 'sure', .53, .88, 'house', 'Was practically there.', 7],
-  ['Mrs Finch', 'Mrs Finch', 'drama', .77, .14, 'house', 'Can always go one better.', 10],
-  ['Mr Lynch', 'Mr Lynch', 'grudge', .85, .40, 'house', 'Blames Mr Rowe, as a rule.', 9, 8],
-  ['Miss Marsh', 'Miss Marsh', 'moral', .76, .64, 'house', 'Feels sorry for the children.', 12],
-  ['Mr March', 'Mr March', 'deaf', .93, .14, 'house', 'Gets the names nearly right.', 11],
-  ['the vicar', 'St Jude’s', 'vicar', .60, .14, 'church', 'The vicar. Thinks the best of everyone, aloud, to everyone.'],
-  ['Mrs Bolt', 'The Plough', 'pub', .58, .64, 'pub', 'Mrs Bolt, landlady. Tells the whole bar.'],
-  ['Miss Quill', 'Quill’s', 'quill', .67, .40, 'shop', 'Miss Quill, the shop. Has it from three customers by noon.'],
-  ['Mr Ives', 'Post Office', 'postie', .24, .64, 'post', 'Mr Ives. Goes to every door in the parish.'],
-  ['the constable', 'Police house', 'constable', .69, .88, 'police', 'The constable. Takes an interest once it is serious.'],
-  ['the doctor', 'Surgery', 'doctor', .93, .64, 'doctor', 'The doctor. Says nothing, loudly.'],
-  ['young Abel', 'Abel’s', 'child', .37, .88, 'house', 'Aged seven. Repeats it word for word, to the person it is about.'],
-  ['Mrs Pope', 'Mrs Pope', 'doubt', .84, .88, 'house', 'Not one to gossip, but.', 21],
-  ['Mr Cope', 'Mr Cope', 'clam', .96, .88, 'house', 'Tells one person only, in the strictest confidence.', 20],
-].map((a, id) => ({ id, name: a[0], label: a[1], temp: a[2], x: a[3], y: a[4], kind: a[5], note: a[6], rhyme: a[7], grudge: a[8] }));
-const N = V.length;
-const SUBJECTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 20, 21];
-const nm = (id) => V[id].name;
+  const NB = 20;            // bulbs
+  const LEAD = 14;          // segments of plain flex before the first bulb
+  const GAP = 4;            // segments between bulbs
+  const NN = LEAD + NB * GAP + 1;
+  const bulbNode = (k) => LEAD + k * GAP + 2;
 
-// the pond sits where a house would be
-const POND = { x: .41, y: .64 };
+  const COLS = [
+    { n: 'red',   g: [216, 52, 40],  l: [255, 150, 120] },
+    { n: 'amber', g: [240, 160, 24], l: [255, 226, 140] },
+    { n: 'green', g: [38, 150, 84],  l: [150, 255, 180] },
+    { n: 'blue',  g: [40, 96, 206],  l: [150, 190, 255] },
+    { n: 'pink',  g: [226, 84, 150], l: [255, 170, 210] },
+    { n: 'clear', g: [226, 222, 204], l: [255, 246, 214] },
+  ];
 
-// neighbours: whoever is close enough to talk to over a fence
-const NB = V.map(() => new Set());
-(() => {
-  const d = (a, b) => Math.hypot((a.x - b.x) * 1.6, a.y - b.y);
-  for (const a of V) for (const b of V) if (a.id < b.id && d(a, b) < .31) { NB[a.id].add(b.id); NB[b.id].add(a.id); }
-  for (const a of V) {
-    if (NB[a.id].size >= 2) continue;
-    V.filter((b) => b !== a).sort((p, q) => d(a, p) - d(a, q)).slice(0, 2).forEach((b) => { NB[a.id].add(b.id); NB[b.id].add(a.id); });
+  // ---- memory -------------------------------------------------------------
+  const KEY = 'l25-38-lights';
+  let notes = [];
+  try { notes = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { notes = []; }
+  if (!Array.isArray(notes)) notes = [];
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(notes.slice(-4))); } catch (e) {} };
+  const year = new Date().getFullYear();
+
+  // ---- state --------------------------------------------------------------
+  let W = 0, H = 0, D = 1, s = 12, floorTop = 60;
+  const px = new Float32Array(NN), py = new Float32Array(NN);
+  const ox = new Float32Array(NN), oy = new Float32Array(NN);
+  const ang = new Float32Array(NB);
+  const pop = new Float32Array(NB);
+  const str = [];           // bulbs in the string
+  const loose = new Array(NB).fill(false);
+  const tray = [];
+  const trayPop = [0, 0, 0];
+  let sel = 0;
+  let plugged = false, switchOn = false;
+  let tries = 0, won = false, wonAt = 0;
+  let B = 0, blip = 0, blipCool = 0, looseCool = 4;
+  let grace = 0, flashT = 0, gapT = 0, litFor = 0, nextFail = 1e9, spent = false;
+  const flare = new Float32Array(NB);
+  let kf = -1;
+  let t = 0;
+  let sock = { x: 0, y: 0 }, lid = {}, trayBox = {};
+  let floorImg = null;
+  const drags = new Map();
+
+  function setup() {
+    for (let k = 0; k < NB; k++) str.push({ c: k % 5, dead: false, fl: false });
+    const nDead = notes.length ? 2 : 1;
+    const a = Math.floor(Math.random() * NB);
+    str[a].dead = true;
+    if (nDead > 1) {
+      let b = a;
+      while (b === a) b = Math.floor(Math.random() * NB);
+      str[b].dead = true;
+    }
+    if (notes.length) {
+      let l = Math.floor(Math.random() * NB);
+      loose[l] = true;
+    }
+    tray.push({ c: 1 + Math.floor(Math.random() * 4), dead: false, fl: false });
+    tray.push({ c: 5, dead: false, fl: true });
+    tray.push({ c: 0, dead: false, fl: false });
   }
-  for (const r of [8, 11, 16, 19]) { NB[14].add(r); NB[r].add(14); } // regulars at the Plough
-})();
-const EDGES = [];
-for (let a = 0; a < N; a++) for (const b of NB[a]) if (a < b) EDGES.push([a, b]);
 
-// ---------------------------------------------------------------- the story
-// eight dull true things, and what each becomes, rung by rung
-const ACTS = {
-  ladder: ['bought a ladder', 'has been buying ladders', 'has been seen up a ladder after dark',
-    'has been up a ladder looking in at bedroom windows', 'was caught on the Post Office roof at midnight',
-    'is wanted for every burglary since the war'],
-  bank: ['was in the bank on Tuesday', 'was in the bank a long while and came out pale', 'has been refused by the bank',
-    'owes money all over the parish', 'has lost the house at cards', 'has been living on other people’s money for years'],
-  doctor: ['saw the doctor about a knee', 'has been seeing a good deal of the doctor', 'has been given some news by the doctor',
-    'has months, if that', 'is not expected to see the spring', 'has already died, quietly, and they are keeping it from us'],
-  parcel: ['had a parcel come', 'has been getting parcels, plain ones', 'has parcels from abroad and signs for them in another name',
-    'is receiving something by post that cannot be discussed', 'is running a business out of that shed which the magistrate knows all about',
-    'is the reason the last constable was transferred'],
-  light: ['had a light on late last night', 'has lights on at all hours', 'has somebody there at night who is gone by morning',
-    'is carrying on with somebody from this very lane', 'is leaving, with somebody, and not with who you would think',
-    'has a second family in the next parish'],
-  vicar: ['was talking to the vicar by the gate', 'was a long while with the vicar, and one of them was upset', 'has had words with the vicar',
-    'has been asked not to come back to church', 'struck the vicar, in the vestry', 'has been at the collection plate for years'],
-  gate: ['is painting the front gate green', 'is painting everything, in a hurry', 'is doing the place up to sell',
-    'has sold up, secretly, to a man from the city', 'has sold the whole lane out from under us for a road',
-    'is the reason they are knocking the village down'],
-  dog: ['has a new dog', 'has a dog that is not right', 'has a dog that went for a child', 'keeps a dog that has killed sheep',
-    'keeps something in that yard that is not a dog', 'let it out on purpose'],
-};
-const SEEDS = Object.keys(ACTS);
-const WHY = ['for the insurance', 'on account of the money', 'because of what happened with the sister', 'to spite the parish council',
-  'since the drink took hold', 'which is what comes of marrying in from outside'];
-const MORAL = ['It’s the children I feel sorry for.', 'I always said so.', 'You could tell by the curtains.', 'And the family so respectable.',
-  'Not that it’s any business of mine.', 'Poor soul. We must all be very kind.'];
-const RETORT = ['Well, you would say that, wouldn’t you.', 'Nobody had mentioned you, dear. Until now.', 'I am only saying what I was told.',
-  'If there were nothing in it you would not be on my doorstep.', 'Then why have you gone red?'];
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-function sentence(b, ch, plain) {
-  ch = ch || [];
-  const m = (f, t) => (!plain && ch.includes(f)) ? `<mark>${t}</mark>` : t;
-  const lead = b.doubt ? 'I don’t believe a word of it, but they say'
-    : ['I think', 'Apparently', cap(nm(b.src)) + ' tells me', '', 'Everybody knows', 'I saw it with my own eyes:'][b.sure];
-  let s = lead ? m('lead', lead) + ' ' : '';
-  let sn = nm(b.subj);
-  if (!lead) sn = cap(sn);
-  s += m('subj', sn) + ' ' + m('act', ACTS[b.seed][b.rung]);
-  if (b.with != null) s += m('with', `, and ${nm(b.with)} is mixed up in it`);
-  if (b.why != null) s += m('why', ', ' + WHY[b.why]);
-  s += '.';
-  if (b.sure === 0 && !b.doubt) s += ' Don’t quote me.';
-  if (b.denied) s += ' ' + m('denied', b.subj === 0 ? 'And denies it, naturally.' : cap(nm(b.subj)) + ' denies it, which tells you everything.');
-  if (b.hush) s += ' ' + m('hush', b.subj === 0 ? 'And has been from door to door trying to hush it up.'
-    : b.hush > 1 ? 'And the one at number nine has been from door to door trying to hush it up.'
-    : 'And the one at number nine is going round saying there is nothing in it, so there must be.');
-  if (b.police) s += ' ' + m('police', 'The constable is making enquiries.');
-  if (b.doc) s += ' ' + m('doc', 'The doctor won’t say a word, and you know what that means.');
-  if (b.moral != null) s += ' ' + m('moral', MORAL[b.moral]);
-  return s;
-}
-const clone = (b) => Object.assign({}, b);
-const juice = (b) => b.rung * 3 + b.sure + (b.with != null ? 1 : 0) + (b.why != null ? 1 : 0) + (b.denied ? 1 : 0) + b.hush * 2 + (b.police ? 1 : 0) + (b.subj === 0 ? 10 : 0);
-function merge(own, inc) {
-  const o = clone(own);
-  if (juice(inc) >= juice(own)) { o.subj = inc.subj; o.src = inc.src; }
-  o.rung = Math.max(own.rung, inc.rung); o.sure = Math.max(own.sure, inc.sure);
-  if (o.with == null) o.with = inc.with; if (o.why == null) o.why = inc.why; if (o.moral == null) o.moral = inc.moral;
-  o.denied = own.denied || inc.denied; o.hush = Math.max(own.hush, inc.hush);
-  o.police = own.police || inc.police; o.doc = own.doc || inc.doc; o.doubt = inc.doubt;
-  if (o.with === o.subj) o.with = null;
-  return o;
-}
-
-// each teller removes a doubt and adds something of their own
-function mutate(v, b, from, again) {
-  const ch = [], h = H[v.id];
-  const surer = (n) => { const was = b.sure; b.sure = Math.min(5, b.sure + n); if (b.sure !== was) { ch.push('lead'); R.doubts++; } };
-  const worse = () => { if (b.rung < 5) { b.rung++; ch.push('act'); } };
-  b.src = from;
-  if (b.doubt) { b.doubt = false; ch.push('lead'); R.doubts++; if (b.sure < 3) b.sure = 3; }
-  else if (!again && Math.random() < .22) surer(1);
-  if (again && Math.random() < .6) return ch;
-  switch (v.temp) {
-    case 'drama': worse(); break;
-    case 'sure': surer(1); break;
-    case 'quill': surer(2); break;
-    case 'deaf':
-      if (!h.swapped && b.subj !== 0) {
-        h.swapped = true;
-        const r = V[b.subj].rhyme != null ? V[b.subj].rhyme : pick(SUBJECTS.filter((i) => i !== b.subj && i !== v.id));
-        if (r !== v.id) { b.subj = r; if (b.with === r) b.with = null; b.denied = false; ch.push('subj'); R.added++; }
+  // ---- layout -------------------------------------------------------------
+  function layout(first) {
+    const w0 = W, h0 = H;
+    W = innerWidth; H = innerHeight;
+    D = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.round(W * D); cv.height = Math.round(H * D);
+    const m = Math.min(W, H);
+    s = Math.max(7.5, Math.min(15, Math.sqrt(W * H) * 0.0155));
+    floorTop = Math.max(52, Math.round(H * 0.085));
+    sock = { x: Math.round(W * (W < 600 ? 0.72 : 0.66)), y: Math.round(floorTop * 0.5) };
+    const lw = Math.min(280, W * 0.6, m * 0.62);
+    lid = { x: 14 + lw / 2, y: floorTop + 20 + lw * 0.4, w: lw, h: lw * 0.8, r: -0.05 };
+    const tu = Math.max(15, Math.min(21, m * 0.045));
+    trayBox = { u: tu, w: tu * 9.6, h: tu * 5.4 };
+    trayBox.x = W - trayBox.w - 12; trayBox.y = H - trayBox.h - 12;
+    paintFloor();
+    if (first) heap();
+    else {
+      for (let i = 0; i < NN; i++) {
+        px[i] *= W / w0; py[i] *= H / h0; ox[i] = px[i]; oy[i] = py[i];
       }
-      break;
-    case 'moral':
-      if (b.why == null) { do { b.why = Math.floor(Math.random() * WHY.length); } while (b.seed === 'bank' && b.why === 1); ch.push('why'); }
-      else if (b.moral == null) { b.moral = v.id === 11 ? 0 : Math.floor(Math.random() * 5); ch.push('moral'); }
-      break;
-    case 'grudge':
-      if (b.with == null && v.grudge !== b.subj) { b.with = v.grudge; ch.push('with'); R.added++; } else worse();
-      break;
-    case 'doubt': b.doubt = true; ch.push('lead'); break;
-    case 'vicar':
-      if (b.rung > 0) { b.rung--; ch.push('act'); }
-      if (b.moral == null) { b.moral = 5; ch.push('moral'); }
-      surer(1); break;
-    case 'pub': worse(); break;
-    case 'postie': surer(1); break;
-    case 'constable': if (b.rung >= 3 && !b.police) { b.police = true; ch.push('police'); } break;
-    case 'doctor': if (!b.doc) { b.doc = true; ch.push('doc'); } break;
-    default: break; // the child and Mr Cope change nothing
+    }
   }
-  return ch;
-}
 
-// ---------------------------------------------------------------- memory
-let S = { day: 0, shut: new Set(), sold: new Set(), lost: new Set() };
-try {
-  const j = JSON.parse(localStorage.getItem('l37') || 'null');
-  if (j) S = { day: j.day | 0, shut: new Set(j.shut), sold: new Set(j.sold), lost: new Set(j.lost) };
-} catch (e) { /* a fresh village */ }
-const save = () => { try { localStorage.setItem('l37', JSON.stringify({ day: S.day, shut: [...S.shut], sold: [...S.sold], lost: [...S.lost] })); } catch (e) { /* private window */ } };
-const weekday0 = new Date().getDay();
-const dayName = () => DAYS[(weekday0 + S.day) % 7];
-
-let H = V.map(() => ({ b: null, from: null, told: [], waves: new Set(), swapped: false, denied: false }));
-let R = null; // today's rumour
-
-// ---------------------------------------------------------------- clock
-let now = 0; const timers = []; const flights = [];
-const later = (ms, fn) => timers.push({ t: now + ms, fn });
-let lastT = performance.now();
-function frame(t) {
-  const dt = Math.min(100, t - lastT); lastT = t; now += dt;
-  for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= now) { const f = timers[i].fn; timers.splice(i, 1); f(); }
-  for (let i = flights.length - 1; i >= 0; i--) {
-    const f = flights[i], p = clamp((now - f.t0) / f.dur, 0, 1);
-    drawFlight(f, p);
-    if (p >= 1) { flights.splice(i, 1); f.els.forEach((e) => e.remove()); f.cb(); }
+  function heap() {
+    const cx = W * 0.5, cy = floorTop + (H - floorTop) * (W < 600 ? 0.5 : 0.55);
+    const R = Math.min(W * 0.36, (H - floorTop) * 0.2, 240);
+    let x = cx - R * 0.5, y = cy - R * 1.25, th = 1.2, cur = 0;
+    for (let i = 0; i < NN; i++) {
+      px[i] = x; py[i] = y;
+      cur += (Math.random() - 0.5) * 0.5; cur *= 0.9;
+      th += cur + (Math.random() - 0.5) * 0.5;
+      const dx = cx - x, dy = cy - y, d = Math.hypot(dx, dy);
+      if (i > 6 && d > R) {
+        const want = Math.atan2(dy, dx);
+        let df = want - th;
+        while (df > Math.PI) df -= 2 * Math.PI;
+        while (df < -Math.PI) df += 2 * Math.PI;
+        th += df * 0.55;
+      }
+      x += Math.cos(th) * s * 0.95; y += Math.sin(th) * s * 0.95;
+    }
+    for (let i = 0; i < NN; i++) { ox[i] = px[i]; oy[i] = py[i]; }
+    for (let i = 0; i < 90; i++) step();
+    for (let i = 0; i < NN; i++) { ox[i] = px[i]; oy[i] = py[i]; }
+    for (let k = 0; k < NB; k++) ang[k] = bulbAngle(k);
   }
+
+  function rnd(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let q = Math.imul(a ^ (a >>> 15), 1 | a); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; }
+
+  function paintFloor() {
+    floorImg = document.createElement('canvas');
+    floorImg.width = cv.width; floorImg.height = cv.height;
+    const g = floorImg.getContext('2d');
+    g.scale(D, D);
+    const r = rnd(38);
+    const pw = Math.max(46, Math.min(78, W / 9));
+    g.fillStyle = '#6b4526'; g.fillRect(0, 0, W, H);
+    for (let x = -pw * r(); x < W; x += pw) {
+      let y = floorTop - r() * 300;
+      while (y < H) {
+        const len = 220 + r() * 420;
+        const v = r();
+        g.fillStyle = `rgb(${118 + v * 34 | 0},${74 + v * 24 | 0},${40 + v * 14 | 0})`;
+        g.fillRect(x, y, pw, len);
+        g.globalAlpha = 0.16;
+        for (let q = 0; q < 7; q++) {
+          const gx = x + 3 + r() * (pw - 6);
+          g.strokeStyle = r() < 0.5 ? '#3d2412' : '#c89562';
+          g.lineWidth = 0.6 + r();
+          g.beginPath(); g.moveTo(gx, y + r() * len * 0.3);
+          g.bezierCurveTo(gx + (r() - 0.5) * 7, y + len * 0.4, gx + (r() - 0.5) * 7, y + len * 0.7, gx + (r() - 0.5) * 4, y + len * (0.7 + r() * 0.3));
+          g.stroke();
+        }
+        g.globalAlpha = 1;
+        if (r() < 0.25) {
+          const kx = x + pw * (0.3 + r() * 0.4), ky = y + len * (0.2 + r() * 0.6);
+          g.fillStyle = 'rgba(52,28,12,.55)';
+          g.beginPath(); g.ellipse(kx, ky, 3 + r() * 3, 5 + r() * 5, 0, 0, 7); g.fill();
+        }
+        g.fillStyle = 'rgba(30,16,8,.75)'; g.fillRect(x, y + len - 1.2, pw, 1.6);
+        y += len;
+      }
+      g.fillStyle = 'rgba(30,16,8,.8)'; g.fillRect(x - 0.8, floorTop, 1.6, H);
+      g.fillStyle = 'rgba(255,220,170,.10)'; g.fillRect(x + 1, floorTop, 1, H);
+    }
+    // skirting board
+    const sg = g.createLinearGradient(0, 0, 0, floorTop);
+    sg.addColorStop(0, '#cfc6ad'); sg.addColorStop(0.18, '#efe7d2'); sg.addColorStop(0.24, '#d9d0b8');
+    sg.addColorStop(0.3, '#ece4ce'); sg.addColorStop(0.93, '#e6ddc6'); sg.addColorStop(1, '#b9af96');
+    g.fillStyle = sg; g.fillRect(0, 0, W, floorTop);
+    const sh = g.createLinearGradient(0, floorTop, 0, floorTop + 26);
+    sh.addColorStop(0, 'rgba(20,10,4,.6)'); sh.addColorStop(1, 'rgba(20,10,4,0)');
+    g.fillStyle = sh; g.fillRect(0, floorTop, W, 26);
+    // vignette of an unlit room
+    const vg = g.createRadialGradient(W / 2, H * 0.52, Math.min(W, H) * 0.25, W / 2, H * 0.52, Math.hypot(W, H) * 0.62);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(8,4,14,.5)');
+    g.fillStyle = vg; g.fillRect(0, floorTop, W, H - floorTop);
+  }
+
+  // ---- physics ------------------------------------------------------------
+  const pinned = new Uint8Array(NN);
+  function plugPos() { return { x: sock.x - floorTop * 0.16, y: sock.y + floorTop * 0.08 }; }
+
+  function step() {
+    pinned.fill(0);
+    if (plugged) { const p = plugPos(); px[0] = p.x; py[0] = p.y; pinned[0] = 1; }
+    for (const d of drags.values()) if (d.node >= 0) { px[d.node] = d.x; py[d.node] = d.y; pinned[d.node] = 1; }
+    for (let i = 0; i < NN; i++) {
+      if (pinned[i]) { ox[i] = px[i]; oy[i] = py[i]; continue; }
+      const vx = (px[i] - ox[i]) * 0.8, vy = (py[i] - oy[i]) * 0.8;
+      ox[i] = px[i]; oy[i] = py[i];
+      px[i] += vx; py[i] += vy;
+    }
+    const rr = s * 0.95, rr2 = rr * rr;
+    for (let it = 0; it < 10; it++) {
+      for (let i = 0; i < NN - 1; i++) {
+        const j = i + 1;
+        let dx = px[j] - px[i], dy = py[j] - py[i];
+        const d = Math.hypot(dx, dy) || 0.001;
+        const f = (d - s) / d;
+        const a = pinned[i], b = pinned[j];
+        if (a && b) continue;
+        const wa = a ? 0 : b ? 1 : 0.5, wb = b ? 0 : a ? 1 : 0.5;
+        px[i] += dx * f * wa; py[i] += dy * f * wa;
+        px[j] -= dx * f * wb; py[j] -= dy * f * wb;
+      }
+      if (it % 3 === 0) {
+        // the flex does not like sharp kinks
+        for (let i = 0; i < NN - 2; i++) {
+          const j = i + 2;
+          let dx = px[j] - px[i], dy = py[j] - py[i];
+          const d = Math.hypot(dx, dy) || 0.001;
+          if (d < s * 1.55) {
+            const f = (d - s * 1.55) / d * 0.25;
+            if (!pinned[i]) { px[i] += dx * f; py[i] += dy * f; }
+            if (!pinned[j]) { px[j] -= dx * f; py[j] -= dy * f; }
+          }
+        }
+        // and it has thickness: it shoves the rest of itself about
+        for (let i = 0; i < NN; i++) {
+          for (let j = i + 4; j < NN; j++) {
+            const dx = px[j] - px[i];
+            if (dx > rr || dx < -rr) continue;
+            const dy = py[j] - py[i];
+            const d2 = dx * dx + dy * dy;
+            if (d2 < rr2 && d2 > 0.0001) {
+              const d = Math.sqrt(d2), f = (d - rr) / d * 0.22;
+              if (!pinned[i]) { px[i] += dx * f; py[i] += dy * f; }
+              if (!pinned[j]) { px[j] -= dx * f; py[j] -= dy * f; }
+            }
+          }
+        }
+      }
+      const m = s * 0.8;
+      for (let i = 0; i < NN; i++) {
+        if (pinned[i]) continue;
+        if (px[i] < m) px[i] = m; else if (px[i] > W - m) px[i] = W - m;
+        const top = (i < 5) ? floorTop * 0.6 : floorTop + m;
+        if (py[i] < top) py[i] = top; else if (py[i] > H - m) py[i] = H - m;
+      }
+    }
+    // pull hard enough and the plug comes out of the wall
+    grace -= 1 / 60;
+    if (plugged && grace <= 0) {
+      let L = 0;
+      for (let i = 0; i < 6; i++) L += Math.hypot(px[i + 1] - px[i], py[i + 1] - py[i]);
+      if (L > 6 * s * 1.45) unplug(true);
+    }
+  }
+
+  function bulbAngle(k) {
+    const i = bulbNode(k);
+    const tx = px[i + 1] - px[i - 1], ty = py[i + 1] - py[i - 1];
+    return Math.atan2(ty, tx) + (k % 2 ? 1 : -1) * Math.PI / 2;
+  }
+
+  // ---- circuit ------------------------------------------------------------
+  const powered = () => plugged && switchOn;
+  function faults() {
+    let dead = 0, lo = 0;
+    for (let k = 0; k < NB; k++) { if (str[k].dead) dead++; if (loose[k]) lo++; }
+    return { dead, lo };
+  }
+  const complete = () => { const f = faults(); return powered() && !f.dead && !f.lo && gapT <= 0; };
+  const hasFlasher = () => str.some((b) => b.fl);
+
+  function say(m) { live.textContent = ''; setTimeout(() => { live.textContent = m; }, 30); }
+
+  function unplug(yanked) {
+    if (!plugged) return;
+    plugged = false; snd('pop');
+    const p = plugPos();
+    px[0] = p.x; py[0] = p.y + s; ox[0] = px[0]; oy[0] = py[0] - (yanked ? s * 0.8 : 0);
+    say(yanked ? 'You pulled the plug out of the wall.' : 'Unplugged.');
+  }
+  function plugIn() {
+    plugged = true; grace = 1.5; snd('thunk');
+    after('Plugged in.');
+  }
+  function after(lead) {
+    setTimeout(() => {
+      if (complete()) say(lead + ' All twenty are lit.');
+      else if (!plugged) say(lead + ' It is not plugged in.');
+      else if (!switchOn) say(lead + ' Nothing. The socket is switched off.');
+      else say(lead + ' Nothing.');
+    }, 60);
+  }
+  function tapSwitch() { switchOn = !switchOn; snd('click'); after(switchOn ? 'Switched on.' : 'Switched off.'); }
+
+  function tapBulb(k) {
+    if (loose[k]) {
+      loose[k] = false; pop[k] = 1; snd('seat');
+      after('That one was loose. Pushed home.');
+      return;
+    }
+    const out = str[k];
+    str[k] = tray[sel]; tray[sel] = out;
+    pop[k] = 1; trayPop[sel] = 1; tries++;
+    if (powered()) gapT = 0.38;
+    snd('clink');
+    setTimeout(() => after(`Bulb ${k + 1} changed. The one that came out is ${COLS[out.c].n} and its filament is ${out.dead ? 'broken' : 'whole'}.`), 420);
+  }
+
+  // ---- input --------------------------------------------------------------
+  function hit(x, y) {
+    const sw = switchRect();
+    if (x > sw.x - 8 && x < sw.x + sw.w + 8 && y > sw.y - 10 && y < sw.y + sw.h + 12) return { what: 'switch' };
+    for (let i = 0; i < 3; i++) {
+      const c = traySlot(i);
+      if (Math.abs(x - c.x) < trayBox.u * 1.5 && y > trayBox.y && y < trayBox.y + trayBox.h) return { what: 'tray', i };
+    }
+    const pd = Math.hypot(x - px[0], y - py[0]);
+    if (pd < Math.max(26, s * 2.4)) return { what: 'rope', node: 0 };
+    let best = -1, bd = Math.max(20, s * 1.9);
+    for (let k = 0; k < NB; k++) {
+      const c = bulbCentre(k);
+      const d = Math.hypot(x - c.x, y - c.y);
+      if (d < bd) { bd = d; best = k; }
+    }
+    if (best >= 0) return { what: 'bulb', k: best, node: bulbNode(best) };
+    let bn = -1; bd = Math.max(24, s * 2);
+    for (let i = 0; i < NN; i++) {
+      const d = Math.hypot(x - px[i], y - py[i]);
+      if (d < bd) { bd = d; bn = i; }
+    }
+    if (bn >= 0) return { what: 'rope', node: bn };
+    return null;
+  }
+
+  cv.addEventListener('pointerdown', (e) => {
+    audio();
+    const h = hit(e.clientX, e.clientY);
+    kf = -1;
+    if (!h) return;
+    e.preventDefault();
+    try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+    const d = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), h, node: -1, moved: false };
+    if (h.what === 'rope') {
+      if (h.node === 0 && plugged) d.node = -1; else d.node = h.node;
+      d.offx = 0; d.offy = 0;
+    } else if (h.what === 'bulb') {
+      d.node = h.node;
+    }
+    if (d.node >= 0) { d.x = px[d.node]; d.y = py[d.node]; d.offx = d.x - e.clientX; d.offy = d.y - e.clientY; }
+    drags.set(e.pointerId, d);
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const d = drags.get(e.pointerId);
+    if (!d) {
+      if (e.pointerType === 'mouse') {
+        const h = hit(e.clientX, e.clientY);
+        cv.style.cursor = !h ? 'default' : (h.what === 'rope' ? 'grab' : 'pointer');
+      }
+      return;
+    }
+    const mx = e.clientX - d.x0, my = e.clientY - d.y0;
+    if (!d.moved && Math.hypot(mx, my) > 7) { d.moved = true; cv.style.cursor = 'grabbing'; }
+    if (d.h.what === 'rope' && d.h.node === 0 && plugged && d.moved && Math.hypot(mx, my) > 22) {
+      unplug(false); d.node = 0; d.offx = 0; d.offy = 0;
+    }
+    if (d.node >= 0 && d.moved) { d.x = e.clientX + d.offx; d.y = e.clientY + d.offy; d.offx *= 0.8; d.offy *= 0.8; }
+  });
+  const up = (e) => {
+    const d = drags.get(e.pointerId);
+    if (!d) return;
+    drags.delete(e.pointerId);
+    cv.style.cursor = 'default';
+    const quick = !d.moved;
+    if (d.h.what === 'switch' && quick) tapSwitch();
+    else if (d.h.what === 'tray' && quick) { sel = d.h.i; trayPop[sel] = 0.6; snd('seat'); }
+    else if (d.h.what === 'bulb' && quick) tapBulb(d.h.k);
+    else if (d.h.what === 'rope' && d.h.node === 0) {
+      if (quick && plugged) { /* leave it */ }
+      else if (!plugged) {
+        const p = plugPos();
+        if (Math.hypot(px[0] - p.x, py[0] - p.y) < Math.max(40, s * 3.4)) plugIn();
+      }
+    }
+  };
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+
+  cv.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (k === 'ArrowRight' || k === 'ArrowDown') { kf = (kf + 1) % NB; e.preventDefault(); say(`Bulb ${kf + 1}, ${COLS[str[kf].c].n}${loose[kf] ? ', sitting crooked' : ''}.`); }
+    else if (k === 'ArrowLeft' || k === 'ArrowUp') { kf = (kf + NB - 1 + (kf < 0 ? 1 : 0)) % NB; e.preventDefault(); say(`Bulb ${kf + 1}, ${COLS[str[kf].c].n}${loose[kf] ? ', sitting crooked' : ''}.`); }
+    else if ((k === 'Enter' || k === ' ') && kf >= 0) { audio(); tapBulb(kf); e.preventDefault(); }
+    else if (k === 'p' || k === 'P') { audio(); if (plugged) unplug(false); else plugIn(); }
+    else if (k === 's' || k === 'S') { audio(); tapSwitch(); }
+    else if (k === '1' || k === '2' || k === '3') { sel = +k - 1; trayPop[sel] = 0.6; const b = tray[sel]; say(`Spare ${k}: ${b.fl ? 'the flasher' : COLS[b.c].n}, filament ${b.dead ? 'broken' : 'whole'}.`); }
+  });
+
+  // ---- sound --------------------------------------------------------------
+  let ac = null, humG = null, noiseBuf = null;
+  function audio() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ac = new AC();
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.4, ac.sampleRate);
+    const ch = noiseBuf.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    humG = ac.createGain(); humG.gain.value = 0;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+    for (const [f, g, ty] of [[50, 0.5, 'sine'], [100, 0.9, 'triangle'], [150, 0.25, 'sine'], [200, 0.12, 'sawtooth']]) {
+      const o = ac.createOscillator(); o.type = ty; o.frequency.value = f;
+      const og = ac.createGain(); og.gain.value = g;
+      o.connect(og); og.connect(lp); o.start();
+    }
+    lp.connect(humG); humG.connect(ac.destination);
+  }
+  function noise(dur, type, freq, q, gain, when = 0) {
+    const src = ac.createBufferSource(); src.buffer = noiseBuf;
+    const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ac.createGain(); const t0 = ac.currentTime + when;
+    g.gain.setValueAtTime(gain, t0); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t0, Math.random() * 0.2, dur + 0.02);
+  }
+  function ping(freq, dur, gain, when = 0) {
+    const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = freq;
+    const g = ac.createGain(); const t0 = ac.currentTime + when;
+    g.gain.setValueAtTime(gain, t0); g.gain.exponentialRampToValueAtTime(0.0006, t0 + dur);
+    o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function snd(w) {
+    if (!ac) return;
+    if (w === 'click') { noise(0.03, 'highpass', 2400, 0.7, 0.3); noise(0.05, 'bandpass', 700, 2, 0.25, 0.012); }
+    else if (w === 'clink') { const f = 2300 + Math.random() * 900; ping(f, 0.22, 0.06); ping(f * 1.52, 0.14, 0.035, 0.004); ping(f * 0.71, 0.1, 0.03, 0.09); noise(0.03, 'highpass', 4000, 0.7, 0.07, 0.09); }
+    else if (w === 'seat') { noise(0.035, 'bandpass', 1800, 3, 0.22); }
+    else if (w === 'thunk') { noise(0.09, 'lowpass', 300, 1, 0.6); noise(0.02, 'highpass', 2500, 1, 0.12); }
+    else if (w === 'pop') { noise(0.06, 'bandpass', 500, 2, 0.5); }
+    else if (w === 'tink') { ping(3100 + Math.random() * 500, 0.07, 0.018); }
+  }
+
+  // ---- drawing ------------------------------------------------------------
+  const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+  const mix = (a, b, q) => [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, a[2] + (b[2] - a[2]) * q];
+
+  const glows = COLS.map((c) => {
+    const g = document.createElement('canvas'); g.width = g.height = 128;
+    const x = g.getContext('2d');
+    const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, rgb(mix(c.g, c.l, 0.3), 0.5)); gr.addColorStop(0.16, rgb(mix(c.g, c.l, 0.1), 0.3));
+    gr.addColorStop(0.5, rgb(c.g, 0.1)); gr.addColorStop(1, rgb(c.g, 0));
+    x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+    return g;
+  });
+
+  function bulbCentre(k) {
+    const i = bulbNode(k), a = ang[k], r = s * (loose[k] ? 2.3 : 1.95);
+    return { x: px[i] + Math.cos(a) * r, y: py[i] + Math.sin(a) * r };
+  }
+
+  // a bulb in its own coordinates: base at 0, tip along +x; u is the unit
+  function glassPath(g, u) {
+    g.beginPath();
+    g.moveTo(u * 0.75, -u * 0.36);
+    g.bezierCurveTo(u * 1.5, -u * 1.0, u * 2.55, -u * 0.62, u * 3.05, 0);
+    g.bezierCurveTo(u * 2.55, u * 0.62, u * 1.5, u * 1.0, u * 0.75, u * 0.36);
+    g.closePath();
+  }
+  function drawBulb(g, b, u, lit, detail, holder) {
+    if (holder) {
+      g.fillStyle = '#143d22'; g.fillRect(-u * 0.1, -u * 0.5, u * 1.0, u * 1.0);
+      g.fillStyle = '#2b6b3f'; g.fillRect(-u * 0.1, -u * 0.5, u * 1.0, u * 0.3);
+      g.fillStyle = '#0b2413'; g.fillRect(u * 0.72, -u * 0.5, u * 0.18, u * 1.0);
+    } else {
+      // brass cap, as seen out of the holder
+      g.fillStyle = '#a8842f'; g.fillRect(0, -u * 0.34, u * 0.85, u * 0.68);
+      g.strokeStyle = '#6d5216'; g.lineWidth = Math.max(0.6, u * 0.06);
+      for (let q = 1; q < 4; q++) { g.beginPath(); g.moveTo(u * 0.2 * q, -u * 0.34); g.lineTo(u * 0.2 * q + u * 0.08, u * 0.34); g.stroke(); }
+      g.fillStyle = '#e2c66a'; g.fillRect(0, -u * 0.34, u * 0.85, u * 0.14);
+    }
+    const c = COLS[b.c];
+    glassPath(g, u);
+    const body = lit > 0.02 ? mix(c.g, c.l, lit) : c.g;
+    g.fillStyle = rgb(body, detail ? 0.62 : 0.92); g.fill();
+    g.lineWidth = Math.max(0.8, u * 0.09);
+    g.strokeStyle = rgb(mix(c.g, [20, 10, 10], 0.55), 0.9); g.stroke();
+    if (b.dead) {
+      // smoked from the inside
+      g.save(); glassPath(g, u); g.clip();
+      g.fillStyle = detail ? 'rgba(40,34,30,.55)' : 'rgba(40,34,30,.26)';
+      g.beginPath(); g.ellipse(u * 1.55, u * 0.1, u * 0.75, u * 0.6, 0.3, 0, 7); g.fill();
+      g.restore();
+    }
+    if (detail) {
+      g.strokeStyle = 'rgba(40,30,20,.85)'; g.lineWidth = Math.max(0.8, u * 0.045); g.lineCap = 'round';
+      g.beginPath(); g.moveTo(u * 0.85, -u * 0.16); g.lineTo(u * 1.75, -u * 0.3);
+      g.moveTo(u * 0.85, u * 0.16); g.lineTo(u * 1.75, u * 0.3); g.stroke();
+      g.strokeStyle = b.dead ? 'rgba(30,24,20,.9)' : 'rgba(255,236,190,.95)';
+      g.lineWidth = Math.max(0.7, u * 0.04);
+      g.beginPath();
+      if (b.dead) {
+        g.moveTo(u * 1.75, -u * 0.3); g.quadraticCurveTo(u * 2.1, -u * 0.34, u * 2.05, -u * 0.02);
+        g.moveTo(u * 1.75, u * 0.3); g.lineTo(u * 1.86, u * 0.2);
+      } else {
+        const n = 7;
+        g.moveTo(u * 1.75, -u * 0.3);
+        for (let q = 1; q <= n; q++) g.lineTo(u * (1.9 + (q % 2) * 0.16), -u * 0.3 + u * 0.6 * q / n);
+        g.lineTo(u * 1.75, u * 0.3);
+      }
+      g.stroke();
+    }
+    if (b.fl) {
+      g.save(); glassPath(g, u); g.clip();
+      g.fillStyle = '#c8281e'; g.fillRect(u * 2.5, -u, u, u * 2);
+      g.restore();
+    }
+    g.strokeStyle = `rgba(255,255,255,${detail ? 0.6 : 0.45})`; g.lineWidth = Math.max(0.7, u * 0.11); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(u * 1.35, -u * 0.48); g.quadraticCurveTo(u * 1.9, -u * 0.62, u * 2.45, -u * 0.36); g.stroke();
+  }
+
+  function switchRect() {
+    const ph = floorTop * 0.74, pw = ph * 1.55;
+    return { px: sock.x - pw / 2, py: sock.y - ph / 2, pw, ph, x: sock.x + pw * 0.16, y: sock.y - ph * 0.3, w: pw * 0.2, h: ph * 0.6 };
+  }
+  function drawSocket() {
+    const r = switchRect();
+    ctx.fillStyle = 'rgba(60,50,30,.35)'; rr(r.px + 1, r.py + 2, r.pw, r.ph, 4); ctx.fill();
+    ctx.fillStyle = '#fbf8ef'; rr(r.px, r.py, r.pw, r.ph, 4); ctx.fill();
+    ctx.strokeStyle = '#bdb6a2'; ctx.lineWidth = 1; ctx.stroke();
+    const p = plugPos();
+    if (!plugged) {
+      ctx.fillStyle = '#2a2622';
+      const q = r.ph * 0.09;
+      ctx.fillRect(p.x - q * 0.6, p.y - r.ph * 0.36, q * 1.2, q * 2.2);
+      ctx.fillRect(p.x - r.ph * 0.26, p.y - q * 0.2, q * 2, q * 1.2);
+      ctx.fillRect(p.x + r.ph * 0.26 - q * 2, p.y - q * 0.2, q * 2, q * 1.2);
+    }
+    // rocker
+    ctx.fillStyle = '#d9d4c4'; rr(r.x - 1.5, r.y - 1.5, r.w + 3, r.h + 3, 2.5); ctx.fill();
+    const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+    if (switchOn) { g.addColorStop(0, '#d0cab8'); g.addColorStop(0.5, '#f4f0e4'); g.addColorStop(1, '#ffffff'); }
+    else { g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#f4f0e4'); g.addColorStop(1, '#cfc9b7'); }
+    ctx.fillStyle = g; rr(r.x, r.y, r.w, r.h, 2); ctx.fill();
+    if (switchOn) { ctx.fillStyle = '#d6281c'; ctx.fillRect(r.x + 1, r.y + 1, r.w - 2, Math.max(2.5, r.h * 0.16)); }
+  }
+  function rr(x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  const SCRIPT = '"Snell Roundhand","Brush Script MT","Lucida Handwriting","Apple Chancery",cursive';
+  const CAPS = 'Copperplate,"Copperplate Gothic Bold","Copperplate Gothic Light","Engravers MT","Bookman Old Style",Georgia,serif';
+  const HAND = '"Bradley Hand","Segoe Print","Ink Free","Comic Sans MS",cursive';
+
+  function fitText(txt, font, size, maxW) {
+    ctx.font = `${size}px ${font}`;
+    const w = ctx.measureText(txt).width;
+    if (w > maxW) ctx.font = `${size * maxW / w}px ${font}`;
+  }
+
+  function drawLid() {
+    const L = lid, w = L.w, h = L.h;
+    ctx.save(); ctx.translate(L.x, L.y); ctx.rotate(L.r);
+    ctx.fillStyle = 'rgba(15,8,4,.45)'; ctx.fillRect(-w / 2 + 4, -h / 2 + 6, w, h);
+    ctx.fillStyle = '#c9a26a'; ctx.fillRect(-w / 2, -h / 2, w, h);
+    ctx.fillStyle = 'rgba(120,84,40,.25)';
+    for (let i = 0; i < 26; i++) ctx.fillRect(-w / 2, -h / 2 + (i * 37 % 97) / 97 * h, w, 0.7);
+    // printed label
+    const lx = -w / 2 + w * 0.05, ly = -h / 2 + h * 0.06, lw = w * 0.9, lh = h * 0.62;
+    ctx.fillStyle = '#f1e6c4'; ctx.fillRect(lx, ly, lw, lh);
+    ctx.strokeStyle = '#1f6b4a'; ctx.lineWidth = Math.max(1.5, w * 0.012); ctx.strokeRect(lx + 4, ly + 4, lw - 8, lh - 8);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#c2281c';
+    fitText('Merrylite', SCRIPT, h * 0.17, lw * 0.6); ctx.fillText('Merrylite', 0, ly + lh * 0.3);
+    for (const sx of [-1, 1]) star(sx * lw * 0.38, ly + lh * 0.2, h * 0.04);
+    const line = (txt, size, yy, col) => { ctx.fillStyle = col; fitText(txt, CAPS, h * size, lw * 0.84); ctx.fillText(txt, 0, ly + lh * yy); };
+    line('20 FAIRY LIGHTS · WIRED IN SERIES', 0.052, 0.45, '#1f6b4a');
+    line('IF ONE GOES OUT, THEY ALL GO OUT.', 0.056, 0.6, '#2a2018');
+    line('TO FIND IT, CHANGE EACH LAMP', 0.046, 0.75, '#2a2018');
+    line('IN TURN FOR THE SPARE.', 0.046, 0.87, '#2a2018');
+    // pencil, on the bare card underneath
+    ctx.textAlign = 'left';
+    const pxl = h * 0.07;
+    ctx.font = `${pxl}px ${HAND}`;
+    ctx.fillStyle = 'rgba(52,44,40,.82)'; ctx.strokeStyle = 'rgba(52,44,40,.82)';
+    let y = ly + lh + h * 0.1;
+    const x0 = lx + 2;
+    const old = notes.filter((n) => !(won && n === notes[notes.length - 1])).slice(-2);
+    let x = x0;
+    for (const n of old) {
+      const tx = `’${String(n.y).slice(-2)} worked (${n.n})   `;
+      ctx.fillText(tx, x, y); x += ctx.measureText(tx).width;
+    }
+    if (old.length) y += h * 0.095;
+    ctx.fillText(`’${String(year).slice(-2)}`, x0, y);
+    let tx2 = x0 + ctx.measureText(`’${String(year).slice(-2)}  `).width;
+    ctx.lineWidth = Math.max(1, h * 0.011); ctx.lineCap = 'round';
+    const th = pxl * 0.8, gap = pxl * 0.26;
+    const shown = Math.min(tries, 45);
+    for (let i = 0; i < shown; i++) {
+      const j = i % 5, wob = ((i * 7919) % 13 - 6) / 6;
+      if (j < 4) {
+        ctx.beginPath(); ctx.moveTo(tx2 + wob * 0.8, y - th + wob); ctx.lineTo(tx2 + wob * 0.3 + 1, y + wob * 0.6); ctx.stroke();
+        tx2 += gap;
+      } else {
+        ctx.beginPath(); ctx.moveTo(tx2 - gap * 4.6, y - th * 0.2 + wob); ctx.lineTo(tx2 - gap * 0.4, y - th * 0.85 - wob); ctx.stroke();
+        tx2 += gap * 1.1;
+      }
+    }
+    if (won) {
+      const a = Math.min(1, (t - wonAt - 1.2) / 1.2);
+      if (a > 0) { ctx.globalAlpha = a; ctx.fillText(tries ? ' worked!' : 'worked. (?)', tx2 + gap, y); ctx.globalAlpha = 1; }
+    }
+    if (spent) { ctx.fillText('BUY BULBS !!', x0, y + h * 0.095); ctx.beginPath(); ctx.moveTo(x0, y + h * 0.11); ctx.lineTo(x0 + ctx.measureText('BUY BULBS !!').width, y + h * 0.118); ctx.stroke(); }
+    ctx.restore();
+  }
+  function star(x, y, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.42 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+    ctx.closePath(); ctx.fill();
+  }
+
+  function traySlot(i) { return { x: trayBox.x + trayBox.w * (0.19 + i * 0.31), y: trayBox.y + trayBox.h * 0.5 }; }
+  function drawTray() {
+    const T = trayBox, u = T.u;
+    ctx.fillStyle = 'rgba(15,8,4,.45)'; rr(T.x + 3, T.y + 5, T.w, T.h, 5); ctx.fill();
+    ctx.fillStyle = '#b89460'; rr(T.x, T.y, T.w, T.h, 5); ctx.fill();
+    for (let i = 0; i < 3; i++) {
+      const c = traySlot(i);
+      ctx.fillStyle = i === sel ? '#efe4c6' : '#93744a';
+      rr(c.x - u * 1.25, T.y + u * 0.45, u * 2.5, T.h - u * 0.9, u * 0.9); ctx.fill();
+      ctx.strokeStyle = 'rgba(60,40,18,.5)'; ctx.lineWidth = 1; ctx.stroke();
+      if (i === sel) {
+        ctx.strokeStyle = '#c2281c'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+        rr(c.x - u * 1.25 + 3, T.y + u * 0.45 + 3, u * 2.5 - 6, T.h - u * 0.9 - 6, u * 0.75); ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.save();
+      const k = 1 + trayPop[i] * 0.18;
+      ctx.translate(c.x, c.y + u * 1.75 * k); ctx.rotate(-Math.PI / 2 + (i === sel ? Math.sin(t * 2.2) * 0.03 : 0)); ctx.scale(k, k);
+      drawBulb(ctx, tray[i], u * 1.15, 0, true, false);
+      ctx.restore();
+    }
+  }
+
+  function ropePath() {
+    ctx.beginPath(); ctx.moveTo(px[0], py[0]);
+    for (let i = 1; i < NN - 1; i++) {
+      const mx = (px[i] + px[i + 1]) / 2, my = (py[i] + py[i + 1]) / 2;
+      ctx.quadraticCurveTo(px[i], py[i], mx, my);
+    }
+    ctx.lineTo(px[NN - 1], py[NN - 1]);
+  }
+
+  function drawPlug() {
+    const a = plugged ? Math.PI / 2 : Math.atan2(py[1] - py[0], px[1] - px[0]);
+    const u = Math.max(s, 11);
+    ctx.save(); ctx.translate(px[0], py[0]); ctx.rotate(a);
+    if (!plugged) {
+      ctx.fillStyle = '#b8962e';
+      ctx.fillRect(-u * 2.3, -u * 0.75, u * 0.9, u * 0.26); ctx.fillRect(-u * 2.3, u * 0.49, u * 0.9, u * 0.26);
+      ctx.fillRect(-u * 2.5, -u * 0.13, u * 1.1, u * 0.26);
+    }
+    ctx.fillStyle = 'rgba(15,8,4,.35)'; rr(-u * 1.5 + 2, -u * 1.15 + 3, u * 2.4, u * 2.3, u * 0.45); ctx.fill();
+    ctx.fillStyle = '#ece6d4'; rr(-u * 1.5, -u * 1.15, u * 2.4, u * 2.3, u * 0.45); ctx.fill();
+    ctx.strokeStyle = '#8f8872'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#cfc8b2'; rr(-u * 1.1, -u * 0.75, u * 1.3, u * 1.5, u * 0.3); ctx.fill();
+    ctx.fillStyle = '#8f8872'; ctx.beginPath(); ctx.arc(-u * 0.45, 0, u * 0.2, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+    step(); if (dt > 0.025) step();
+
+    // who is being shaken
+    let fastest = 0;
+    for (let k = 0; k < NB; k++) {
+      const i = bulbNode(k);
+      const v = Math.hypot(px[i] - ox[i], py[i] - oy[i]);
+      if (v > fastest) fastest = v;
+      // settle the bulb's angle
+      let target = bulbAngle(k) + (loose[k] ? 0.42 : 0);
+      let df = target - ang[k];
+      while (df > Math.PI) df -= 2 * Math.PI;
+      while (df < -Math.PI) df += 2 * Math.PI;
+      ang[k] += df * 0.3;
+      if (pop[k] > 0) pop[k] = Math.max(0, pop[k] - dt * 4);
+      // a hard enough whip works one loose
+      if (v > s * 3.6 && looseCool <= 0 && !loose.includes(true) && Math.random() < 0.03) {
+        loose[k] = true; looseCool = 9; snd('seat');
+        say('Something shifted in the flex.');
+      }
+    }
+    for (let i = 0; i < 3; i++) if (trayPop[i] > 0) trayPop[i] = Math.max(0, trayPop[i] - dt * 4);
+    looseCool -= dt; blipCool -= dt; blip -= dt;
+    const f = faults();
+    if (powered() && !f.dead && f.lo && fastest > s * 0.5 && blipCool <= 0) { blip = calm ? 0.5 : 0.3; blipCool = 1.6; }
+
+    const on = complete() || blip > 0;
+    const target = on ? 1 : 0;
+    B += (target - B) * Math.min(1, dt * (on ? 9 : 6));
+    if (B < 0.003) B = 0;
+    if (complete() && !won && B > 0.8) {
+      won = true; wonAt = t;
+      notes.push({ y: year, n: tries }); save();
+      for (let i = 0; i < 6; i++) setTimeout(() => snd('tink'), 80 + i * 90);
+      nextFail = 55 + Math.random() * 50;
+    }
+    // and a filament only has so many hours in it
+    gapT -= dt;
+    if (complete() && won) {
+      litFor += dt;
+      if (litFor > nextFail) {
+        let k = Math.floor(Math.random() * NB);
+        str[k].dead = true; flare[k] = 1; snd('pop'); snd('tink');
+        nextFail = litFor + 80 + Math.random() * 110;
+        say('One of them has gone, and so have the rest.');
+        if (tray.every((b) => b.dead)) spent = true;
+      }
+    }
+    for (let k = 0; k < NB; k++) if (flare[k] > 0) flare[k] = Math.max(0, flare[k] - dt * (calm ? 1.2 : 2.2));
+    // the flasher: a warm strip that breaks the circuit, cools, and makes it again
+    let F = 1;
+    if (hasFlasher() && complete()) {
+      flashT += dt;
+      const P = 4.2, q = (flashT % P) / P;
+      const lo = calm ? 0.55 : 0.04;
+      if (q < 0.55) F = 1; else if (q < 0.68) F = 1 - (1 - lo) * (q - 0.55) / 0.13; else if (q < 0.87) F = lo; else F = lo + (1 - lo) * (q - 0.87) / 0.13;
+    } else flashT = 0;
+    const Lg = B * F;
+    if (humG) humG.gain.setTargetAtTime(powered() ? 0.006 + Lg * 0.03 : 0, ac.currentTime, 0.05);
+
+    // ---- paint
+    ctx.setTransform(D, 0, 0, D, 0, 0);
+    ctx.drawImage(floorImg, 0, 0, W, H);
+    drawSocket();
+    drawLid();
+    drawTray();
+
+    // flex: shadow, then a twisted pair
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.save(); ctx.translate(2, 3.5); ropePath(); ctx.strokeStyle = 'rgba(12,6,2,.42)'; ctx.lineWidth = s * 0.5; ctx.stroke(); ctx.restore();
+    ropePath(); ctx.strokeStyle = '#0f3a22'; ctx.lineWidth = s * 0.44; ctx.stroke();
+    ctx.strokeStyle = '#3f8d58'; ctx.lineWidth = s * 0.2; ctx.setLineDash([s * 0.42, s * 0.5]); ctx.stroke(); ctx.setLineDash([]);
+
+    for (let k = 0; k < NB; k++) {
+      const i = bulbNode(k);
+      const out = loose[k] ? s * 0.38 : 0;
+      ctx.save();
+      ctx.translate(px[i] + 2, py[i] + 3.5); ctx.rotate(ang[k]);
+      ctx.fillStyle = 'rgba(12,6,2,.32)'; glassPath(ctx, s); ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(px[i], py[i]); ctx.rotate(ang[k]);
+      const sc = 1 + pop[k] * 0.3; ctx.scale(sc, sc);
+      ctx.translate(out, 0);
+      if (out) { ctx.fillStyle = '#a8842f'; ctx.fillRect(s * 0.3 - out, -s * 0.3, out + s * 0.4, s * 0.6); }
+      drawBulb(ctx, str[k], s, 0, false, true);
+      ctx.restore();
+    }
+    drawPlug();
+
+    // the room
+    ctx.globalCompositeOperation = 'multiply';
+    const amb = mix([108, 98, 128], [168, 146, 138], Lg);
+    ctx.fillStyle = rgb(amb); ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    {
+      const R = Math.max(70, s * 9.5);
+      for (let k = 0; k < NB; k++) {
+        const here = Math.max(Lg, flare[k]);
+        if (here < 0.01) continue;
+        const c = bulbCentre(k);
+        const fl = 0.94 + 0.06 * Math.sin(t * 7 + k * 2.1);
+        ctx.globalAlpha = Math.min(1, here * fl * 0.95);
+        ctx.drawImage(glows[str[k].c], c.x - R, c.y - R, R * 2, R * 2);
+      }
+      ctx.globalAlpha = 1;
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    {
+      for (let k = 0; k < NB; k++) {
+        const Lk = Math.max(Lg, flare[k]);
+        if (Lk < 0.01) continue;
+        const i = bulbNode(k);
+        ctx.save(); ctx.translate(px[i], py[i]); ctx.rotate(ang[k]);
+        const col = COLS[str[k].c];
+        glassPath(ctx, s);
+        ctx.fillStyle = rgb(mix(col.g, col.l, 0.75), Lk * 0.9); ctx.fill();
+        ctx.fillStyle = `rgba(255,250,230,${Lk * 0.85})`;
+        ctx.beginPath(); ctx.ellipse(s * 1.75, 0, s * 0.55, s * 0.3, 0, 0, 7); ctx.fill();
+        ctx.restore();
+      }
+    }
+    if (kf >= 0) {
+      const c = bulbCentre(kf);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.arc(c.x, c.y, s * 2.2, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  setup();
+  layout(true);
+  addEventListener('resize', () => layout(false));
+  let last = performance.now();
   requestAnimationFrame(frame);
-}
 
-// ---------------------------------------------------------------- sound (silent until a tap)
-let ac = null, noiseBuf = null;
-function wake() {
-  if (!ac) {
-    try {
-      ac = new (window.AudioContext || window.webkitAudioContext)();
-      noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
-      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    } catch (e) { ac = null; }
-  } else if (ac.state === 'suspended') ac.resume();
-}
-addEventListener('pointerdown', wake); addEventListener('keydown', wake);
-function whisper(px) {
-  if (!ac || ac.state !== 'running') return;
-  const t = ac.currentTime + .01, src = ac.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
-  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800 + Math.random() * 1800; bp.Q.value = 1.4;
-  const g = ac.createGain(); g.gain.value = 0;
-  const pan = ac.createStereoPanner(); pan.pan.value = clamp((px / W) * 2 - 1, -1, 1) * .8;
-  let tt = t; const n = 3 + Math.floor(Math.random() * 4);
-  for (let i = 0; i < n; i++) {
-    const d = .06 + Math.random() * .07;
-    g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(.05 + Math.random() * .04, tt + .02); g.gain.linearRampToValueAtTime(0, tt + d);
-    bp.frequency.setValueAtTime(1500 + Math.random() * 2400, tt);
-    tt += d + .02 + Math.random() * .03;
-  }
-  src.connect(bp).connect(g).connect(pan).connect(ac.destination); src.start(t, Math.random() * .5); src.stop(tt + .05);
-}
-function thump(at, f, vol) {
-  if (!ac || ac.state !== 'running') return;
-  const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
-  o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .45, t + .09);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .13);
-  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .15);
-}
-const knockSound = () => { thump(0, 190, .3); thump(.17, 180, .3); thump(.34, 185, .34); };
-const clack = () => { thump(0, 420, .12); thump(.07, 300, .14); };
-
-// ---------------------------------------------------------------- the drawing
-let W = 0, H2 = 0, SZ = 50, LS = 11, portrait = false;
-let gWorld, gFx, gTop;
-const houseEls = [];
-
-function layout() {
-  W = innerWidth; H2 = innerHeight; portrait = W < H2 * 1.05;
-  const cols = portrait ? 4 : 6, rows = portrait ? 6 : 4;
-  const padS = portrait ? 34 : 60;
-  const availW = W - padS * 2, availH = H2 - 150;
-  SZ = clamp(Math.min(availW / cols * .62, availH / rows * .5), 30, 78);
-  LS = clamp(SZ * .21, 9.5, 14);
-  const padT = 44 + SZ, padB = portrait ? 78 : 44;
-  for (const v of V) {
-    const u = portrait ? v.y : v.x, w = portrait ? v.x : v.y;
-    const uu = portrait ? (u - .14) / .74 : (u - .07) / .89, ww = portrait ? (w - .07) / .89 : (w - .14) / .74;
-    v.px = padS + uu * availW; v.py = padT + ww * (H2 - padT - padB);
-  }
-  POND.px = padS + (portrait ? (POND.y - .14) / .74 : (POND.x - .07) / .89) * availW;
-  POND.py = padT + (portrait ? (POND.x - .07) / .89 : (POND.y - .14) / .74) * (H2 - padT - padB) - SZ * .3;
-}
-
-function curve(a, b) {
-  const lo = Math.min(a, b), hi = Math.max(a, b), A = V[lo], B = V[hi];
-  const r = rng(lo * 97 + hi * 13 + 5)();
-  const mx = (A.px + B.px) / 2, my = (A.py + B.py) / 2, dx = B.px - A.px, dy = B.py - A.py;
-  const k = (r - .5) * .28;
-  const cx = mx - dy * k, cy = my + dx * k;
-  const P = V[a], Q = V[b];
-  return `M${P.px.toFixed(1)} ${P.py.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${Q.px.toFixed(1)} ${Q.py.toFixed(1)}`;
-}
-
-function drawHouse(v) {
-  const r = rng(v.id * 7919 + 11), s = SZ;
-  const g = el('g', { transform: `translate(${v.px.toFixed(1)} ${v.py.toFixed(1)})`, class: 'house' }, gWorld);
-  let w = s * (.78 + .2 * r()), bh = s * (.42 + .1 * r()), rh = s * (.32 + .1 * r());
-  const side = r() < .5 ? -1 : 1;
-  if (v.kind === 'pub') { w = s * 1.15; bh = s * .5; }
-  if (v.kind === 'shop' || v.kind === 'post') w = s * 1.02;
-  // shadow cut under the house, as if printed
-  el('ellipse', { cx: 0, cy: 1, rx: w * .62, ry: s * .07, class: 'ink', opacity: .25 }, g);
-  if (v.kind === 'church') {
-    const tw = s * .34, th = s * 1.02;
-    el('rect', { x: -w / 2, y: -th, width: tw, height: th, class: 'ink' }, g);
-    el('polygon', { points: `${-w / 2 - 2},${-th} ${-w / 2 + tw / 2},${-th - s * .3} ${-w / 2 + tw + 2},${-th}`, class: 'ink' }, g);
-    el('path', { d: `M${-w / 2 + tw / 2} ${-th - s * .3}v${-s * .2}m${-s * .07} ${s * .07}h${s * .14}`, class: 'inkl', 'stroke-width': 2.4 }, g);
-    el('rect', { x: -w / 2 + tw * .3, y: -th * .78, width: tw * .4, height: s * .18, rx: tw * .2, class: 'win' }, g);
-  }
-  el('rect', { x: -w / 2, y: -bh, width: w, height: bh, class: 'ink' }, g);
-  const apex = side * w * .08 * r();
-  el('polygon', { points: `${-w / 2 - s * .07},${-bh} ${apex - w * .12},${-bh - rh} ${apex + w * .12},${-bh - rh} ${w / 2 + s * .07},${-bh}`, class: 'ink' }, g);
-  el('line', { x1: -w / 2 + 2, y1: -bh, x2: w / 2 - 2, y2: -bh, class: 'cutl', 'stroke-width': 1.6 }, g);
-  for (let i = 0; i < 4; i++) {
-    const x = -w * .3 + i * w * .2 + r() * 3, y = -bh - rh * (.3 + .4 * r());
-    el('line', { x1: x, y1: y, x2: x + s * .1, y2: y + 1.5, class: 'cutl', 'stroke-width': 1.3 }, g);
-  }
-  if (v.kind !== 'church') el('rect', { x: side * w * .28 - s * .06, y: -bh - rh - s * .14, width: s * .12, height: s * .26, class: 'ink' }, g);
-  // door and windows
-  const dw = s * .17, dh = bh * .66, dx = v.kind === 'house' ? -side * w * .22 : 0;
-  el('rect', { x: dx - dw / 2, y: -dh, width: dw, height: dh, class: 'cut door' }, g);
-  el('path', { d: `M${dx - dw * .8} ${-dh * .72}L${dx + dw * .8} ${-dh * .5}M${dx - dw * .8} ${-dh * .3}L${dx + dw * .8} ${-dh * .42}`, class: 'bar' }, g);
-  const ws = s * .2, wy = -bh * .82;
-  const wx = v.kind === 'house' ? [side * w * .2] : [-w * .32, w * .32];
-  for (const x of wx) {
-    el('rect', { x: x - ws / 2, y: wy, width: ws, height: ws, class: 'win' }, g);
-    el('path', { d: `M${x} ${wy}v${ws}M${x - ws / 2} ${wy + ws / 2}h${ws}`, class: 'inkl', 'stroke-width': 1.4 }, g);
-    el('path', { d: `M${x - ws * .62} ${wy - ws * .1}L${x + ws * .62} ${wy + ws * 1.1}M${x + ws * .62} ${wy - ws * .1}L${x - ws * .62} ${wy + ws * 1.1}`, class: 'slat' }, g);
-  }
-  if (v.kind === 'pub') {
-    el('path', { d: `M${w / 2 + s * .2} 0v${-s * .78}h${-s * .2}`, class: 'inkl', 'stroke-width': 2.6 }, g);
-    el('rect', { x: w / 2 - s * .08, y: -s * .74, width: s * .22, height: s * .26, class: 'ink' }, g);
-    el('circle', { cx: w / 2 + s * .03, cy: -s * .61, r: s * .06, class: 'cut' }, g);
-  }
-  if (v.kind === 'shop') for (let i = 0; i < 6; i++) el('rect', { x: -w / 2 + i * w / 6, y: -bh - 1, width: w / 12, height: s * .11, class: 'cut' }, g);
-  if (v.kind === 'post') { el('rect', { x: -w / 2 - s * .22, y: -s * .34, width: s * .13, height: s * .34, rx: s * .06, class: 'ink' }, g); el('line', { x1: -w / 2 - s * .19, y1: -s * .25, x2: -w / 2 - s * .12, y2: -s * .25, class: 'cutl', 'stroke-width': 1.4 }, g); }
-  if (v.kind === 'police') { el('line', { x1: dx, y1: -dh, x2: dx, y2: -dh - s * .1, class: 'cutl', 'stroke-width': 1.4 }, g); el('circle', { cx: dx, cy: -dh - s * .13, r: s * .06, class: 'cut' }, g); }
-  if (v.kind === 'doctor') el('path', { d: `M${dx - s * .3} ${-bh * .5}h${s * .12}m${-s * .06} ${-s * .06}v${s * .12}`, class: 'cutl', 'stroke-width': 2 }, g);
-  // the board that goes up afterwards
-  const sg = el('g', { class: 'sale' }, g), bx = (v.kind === 'pub' ? -1 : 1) * (w / 2 + s * .2);
-  el('line', { x1: bx, y1: 0, x2: bx, y2: -s * .62, class: 'inkl', 'stroke-width': 2.4 }, sg);
-  el('rect', { x: bx - s * .2, y: -s * .66, width: s * .4, height: s * .24, fill: '#f4e409', stroke: '#17121f', 'stroke-width': 2 }, sg);
-  const st = el('text', { x: bx, y: -s * .49, 'text-anchor': 'middle', 'font-size': s * .13, 'font-weight': 900, 'font-family': 'Georgia, serif', fill: '#17121f' }, sg); st.textContent = 'SALE';
-  if (v.id === 0) g.classList.add('mine');
-  return g;
-}
-
-function build() {
-  layout();
-  svg.setAttribute('viewBox', `0 0 ${W} ${H2}`);
-  while (svg.firstChild) svg.firstChild.remove();
-  const defs = el('defs', {}, svg);
-  const f = el('filter', { id: 'lino', filterUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H2 }, defs);
-  el('feTurbulence', { type: 'fractalNoise', baseFrequency: .05, numOctaves: 2, seed: 4, result: 'n' }, f);
-  el('feDisplacementMap', { in: 'SourceGraphic', in2: 'n', scale: clamp(SZ * .055, 1.6, 3.6), xChannelSelector: 'R', yChannelSelector: 'G' }, f);
-  el('rect', { x: 0, y: 0, width: W, height: H2, class: 'ground' }, svg);
-  gWorld = el('g', { filter: 'url(#lino)' }, svg);
-  const r = rng(37);
-  // field furrows
-  for (let i = 0; i < 9; i++) {
-    const x = r() * W, y = r() * H2, a = r() * 60 - 30, L = SZ * (1.2 + r());
-    if (V.some((v) => Math.hypot(v.px - x, v.py - SZ * .4 - y) < SZ * 1.3)) continue;
-    const g = el('g', { transform: `translate(${x} ${y}) rotate(${a})`, opacity: .34 }, gWorld);
-    for (let k = 0; k < 5; k++) el('line', { x1: -L / 2 + r() * 6, y1: k * 6, x2: L / 2 - r() * 6, y2: k * 6, class: 'inkl', 'stroke-width': 1.5 }, g);
-  }
-  // lanes
-  for (const [a, b] of EDGES) el('path', { d: curve(a, b), class: 'lane', 'stroke-width': SZ * .17 }, gWorld);
-  for (const [a, b] of EDGES) el('path', { d: curve(a, b), class: 'lane2', 'stroke-width': 1.6 }, gWorld);
-  // a gate across the lane to anyone who is no longer speaking to you
-  for (const i of NB[0]) {
-    const tp = el('path', { d: curve(0, i), fill: 'none' }, gWorld), L = tp.getTotalLength();
-    const a = tp.getPointAtLength(L * .4), b = tp.getPointAtLength(L * .4 + 2); tp.remove();
-    const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, gw = SZ * .2;
-    const g = el('g', { transform: `translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${ang.toFixed(1)})`, class: 'gate' }, gWorld);
-    el('path', { d: `M0 ${-gw}V${gw}M${-gw * .28} ${-gw}V${gw}M${gw * .28} ${-gw}V${gw}M${-gw * .28} ${-gw * .8}L${gw * .28} ${gw * .8}`, class: 'inkl', 'stroke-width': 2.6 }, g);
-    V[i].gate = g;
-  }
-  // pond
-  el('ellipse', { cx: POND.px, cy: POND.py, rx: SZ * .62, ry: SZ * .34, class: 'ink' }, gWorld);
-  for (let k = 0; k < 3; k++) el('path', { d: `M${POND.px - SZ * (.36 - k * .1)} ${POND.py - SZ * .12 + k * SZ * .12}q${SZ * .12} ${-SZ * .06} ${SZ * .24} 0t${SZ * .24} 0`, class: 'cutl', 'stroke-width': 1.5 }, gWorld);
-  // trees
-  let placed = 0;
-  for (let i = 0; i < 90 && placed < (portrait ? 12 : 18); i++) {
-    const x = 16 + r() * (W - 32), y = 50 + r() * (H2 - 110);
-    if (V.some((v) => Math.abs(v.px - x) < SZ * .85 && y > v.py - SZ * 1.25 && y < v.py + LS + SZ * .5)) continue;
-    if (Math.hypot(POND.px - x, POND.py - y) < SZ) continue;
-    if (x < 90 && y > H2 - 100) continue;
-    if (x > W - 250 && y < 110) continue;
-    const t = SZ * (.2 + r() * .1);
-    el('line', { x1: x, y1: y, x2: x, y2: y - t * 1.5, class: 'inkl', 'stroke-width': 2.4 }, gWorld);
-    el('circle', { cx: x, cy: y - t * 2, r: t, class: 'ink' }, gWorld);
-    el('path', { d: `M${x - t * .5} ${y - t * 2.2}q${t * .3} ${-t * .4} ${t * .7} ${-t * .2}M${x - t * .2} ${y - t * 1.7}q${t * .3} ${-t * .3} ${t * .6} 0`, class: 'cutl', 'stroke-width': 1.3 }, gWorld);
-    placed++;
-  }
-  // houses, back to front
-  houseEls.length = 0;
-  for (const v of V.slice().sort((a, b) => a.py - b.py)) houseEls[v.id] = drawHouse(v);
-  gFx = el('g', {}, svg);
-  gTop = el('g', {}, svg);
-  for (const v of V) {
-    const t = el('text', { x: v.px, y: v.py + LS + 3, class: 'label', 'font-size': LS }, gTop); t.textContent = v.label; v.lab = t;
-    const hit = el('rect', { x: v.px - SZ * .62, y: v.py - SZ * 1.08, width: SZ * 1.24, height: SZ * 1.08 + LS + 8, class: 'hit', tabindex: 0, role: 'button', 'aria-label': v.id ? `${v.label}. ${v.note}` : 'Your house, number nine' }, gTop);
-    hit.addEventListener('click', (e) => { e.stopPropagation(); v.id === 0 ? toggleYou() : openCard(v.id); });
-    hit.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hit.dispatchEvent(new MouseEvent('click')); } });
-  }
-  for (const fl of flights) makeFlightEls(fl);
-  paint();
-}
-
-function paint() {
-  for (const v of V) {
-    const g = houseEls[v.id]; if (!g) continue;
-    const drawn = R && H[v.id].denied;
-    g.classList.toggle('shut', S.shut.has(v.id) || !!drawn);
-    g.classList.toggle('sold', S.sold.has(v.id));
-    g.classList.toggle('heard', !!(R && H[v.id].b));
-    v.lab.classList.toggle('shutlab', S.shut.has(v.id));
-    if (v.gate) v.gate.style.display = S.lost.has(v.id) ? '' : 'none';
-  }
-  // the day wears on as the story gets round
-  const total = V.filter((v) => v.id && !S.shut.has(v.id)).length || 1;
-  const k = R ? clamp(R.heard / total, 0, 1) * (R.ended ? 1 : .85) : 0;
-  const mix = (a, b) => Math.round(a + (b - a) * k);
-  const root = document.documentElement.style;
-  root.setProperty('--ground', `rgb(${mix(201, 150)},${mix(184, 132)},${mix(232, 205)})`);
-  root.setProperty('--lane', `rgb(${mix(230, 184)},${mix(220, 168)},${mix(247, 228)})`);
-  const heard = R ? R.heard : 0;
-  statusEl.innerHTML = `${dayName()}<small>${R ? `${heard} of ${total} have heard` : S.shut.size ? `${S.shut.size} ${S.shut.size === 1 ? 'house has' : 'houses have'} the shutters closed` : 'a quiet morning'}</small>`;
-}
-
-// ---------------------------------------------------------------- flights along the lanes
-function makeFlightEls(f) {
-  if (f.els) f.els.forEach((e) => e.remove());
-  const d = curve(f.a, f.b);
-  const u = el('path', { d, class: 'trailu', 'stroke-width': 8 }, gFx), t = el('path', { d, class: 'trail', 'stroke-width': 4.5 }, gFx);
-  const c = el('circle', { r: 6, class: 'fly' }, gFx);
-  f.L = t.getTotalLength(); f.els = [u, t, c]; f.path = t; f.head = c;
-}
-function drawFlight(f, p) {
-  const e = reduce ? 1 : p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-  const head = f.L * e, tail = reduce ? 0 : Math.max(0, head - f.L * .38);
-  for (const pe of [f.els[0], f.els[1]]) { pe.setAttribute('stroke-dasharray', `${(head - tail).toFixed(1)} ${(f.L + 10).toFixed(1)}`); pe.setAttribute('stroke-dashoffset', (-tail).toFixed(1)); }
-  const pt = f.path.getPointAtLength(head); f.head.setAttribute('cx', pt.x); f.head.setAttribute('cy', pt.y);
-  if (reduce) f.els.forEach((x) => x.setAttribute('opacity', p < .15 ? p / .15 : p > .8 ? (1 - p) / .2 : 1));
-}
-function fly(a, b, cb) {
-  const f = { a, b, t0: now, dur: 650 + Math.hypot(V[a].px - V[b].px, V[a].py - V[b].py) * 1.1, cb };
-  makeFlightEls(f); flights.push(f);
-}
-
-// ---------------------------------------------------------------- bubbles
-function place(b, v) {
-  const w = b.offsetWidth, h = b.offsetHeight;
-  const x = clamp(v.px - w / 2, 8, Math.max(8, W - w - 13));
-  let top = v.py - SZ * 1.12 - h - 12, below = false;
-  if (top < 6) { top = v.py + LS + 18; below = true; if (top + h > H2 - 8) top = Math.max(6, H2 - 8 - h); }
-  b.style.left = x + 'px'; b.style.top = top + 'px';
-  b.classList.toggle('below', below);
-  b.style.setProperty('--tx', clamp(v.px - x, 18, w - 18) + 'px');
-}
-function bubble(cls, html, v) {
-  const b = document.createElement('div'); b.className = 'bub ' + cls; b.innerHTML = html;
-  bubs.appendChild(b); if (v) { place(b, v); b.anchor = v; }
-  return b;
-}
-const says = [];
-function dismiss(b) { const i = says.indexOf(b); if (i >= 0) says.splice(i, 1); b.classList.add('out'); setTimeout(() => b.remove(), 320); }
-function say(id, who, html, important) {
-  const max = W < 600 ? 2 : 3;
-  if (!important && says.length >= max) return;
-  while (says.length >= max) dismiss(says[0]);
-  const b = bubble('say', `<h2>${who}</h2><p>${html}</p>`, V[id]);
-  says.push(b);
-  const words = b.textContent.split(/\s+/).length;
-  later(2600 + words * 150, () => { if (says.includes(b)) dismiss(b); });
-  live.textContent = b.textContent;
-}
-
-let card = null, cardId = -1;
-function closeCard() { if (card) { card.remove(); card = null; cardId = -1; } }
-function openCard(id) {
-  if (notes) return;
-  if (cardId === id) { closeCard(); return; }
-  closeCard(); closeYou();
-  const v = V[id], h = H[id];
-  let s = `<h2>${v.label}</h2><p class="note">${v.note}</p>`;
-  if (S.sold.has(id)) s += '<p>Gone. The house is for sale.</p>';
-  else if (S.shut.has(id)) s += '<p>Shutters closed. Not at home to anybody.</p>';
-  else {
-    if (S.lost.has(id)) s += '<p>Not speaking to you.</p>';
-    if (R && h.b && h.b.subj === id) s += '<p>Has heard. Has drawn the curtains.</p>';
-    else if (R && h.b) {
-      s += `<p>Heard it from ${nm(h.from) === V[0].name ? 'you' : nm(h.from)}. Tells it like this:</p><p><q>${sentence(h.b, [], true)}</q></p>`;
-      if (h.told.length) s += `<p class="note">Has told ${[...new Set(h.told)].map(nm).join(', ')}.</p>`;
-      if (!R.ended && R.corrections < 3 && !S.lost.has(id)) s += '<button type="button" data-act="correct">That isn’t what I said</button>';
-      else if (R.corrections >= 3) s += '<p class="note">Sees you coming and does not answer the door.</p>';
-    } else s += `<p>${R ? 'Has not heard a thing. Yet.' : 'Has not heard a thing today.'}</p>`;
-  }
-  s += '<button type="button" class="x" data-act="close" aria-label="Close">✕</button>';
-  card = bubble('card', s, v); cardId = id;
-  card.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const a = e.target.dataset && e.target.dataset.act;
-    if (a === 'close') closeCard();
-    if (a === 'correct') { closeCard(); correct(id); }
-  });
-}
-
-// your own house
-let you = null;
-function closeYou() { if (you) { you.remove(); you = null; } }
-function toggleYou() { if (notes) return; if (you) closeYou(); else { closeCard(); openYou(); } }
-function confidants() { return [...NB[0]].filter((i) => !S.shut.has(i) && !S.lost.has(i)); }
-let lastPick = { c: null, s: null, a: null };
-function openYou() {
-  closeYou();
-  let s;
-  const conf = confidants();
-  if (!R && !conf.length) {
-    s = `<h2>Number nine</h2><p>Nobody on the lane will hear a word from you now, and ${S.shut.size} ${S.shut.size === 1 ? 'house has' : 'houses have'} the shutters closed. It is very quiet.</p><p>You do know one more thing, as it happens.</p><button type="button" data-act="move">Move somewhere nobody knows you</button>`;
-  } else if (!R) {
-    const subj = SUBJECTS.filter((i) => !S.sold.has(i));
-    s = `<h2>Number nine <span>— you know something.</span></h2><p>Tell <select data-k="c" aria-label="Whom to tell">${conf.map((i) => `<option value="${i}">${nm(i)}</option>`).join('')}</select><br>that you think <select data-k="s" aria-label="About whom">${subj.map((i) => `<option value="${i}">${nm(i)}</option>`).join('')}</select><br><select data-k="a" aria-label="Did what">${SEEDS.map((k) => `<option value="${k}">${ACTS[k][0]}</option>`).join('')}</select>.</p><p class="note">It is true, and not very interesting. Add: “Don’t quote me.”</p><button type="button" data-act="tell">Go on, then</button>`;
-  } else if (R.knocking != null && !R.ended) {
-    const fb = R.final, about = fb.subj === 0;
-    s = `<h2>${nm(R.knocking)} <span>at your door</span></h2><p><q>${about ? 'I thought you ought to hear what is being said. ' : 'You will never guess. '}${sentence(fb, [], true)}${about ? ' I told them I would ask you straight.' : ' But you didn’t hear it from me.'}</q></p>`;
-    if (R.corrections < 3) s += '<button type="button" data-act="deny">That isn’t what I said</button>';
-    s += `<button type="button" class="soft" data-act="accept">${about ? 'Shut the door' : 'Well, I never'}</button>`;
-  } else {
-    s = `<h2>Number nine</h2><p>You told ${nm(R.conf)}:</p><p><q>${R.origText}</q></p><p class="note">It is out of your hands. Knock on any door to hear how it is going.</p>`;
-  }
-  you = bubble('you', s, V[0]);
-  if (!R && conf.length) {
-    const sel = (k) => you.querySelector(`select[data-k="${k}"]`);
-    if (lastPick.c != null && conf.includes(+lastPick.c)) sel('c').value = lastPick.c;
-    sel('s').selectedIndex = lastPick.s != null ? clamp(lastPick.s, 0, sel('s').options.length - 1) : Math.floor(Math.random() * sel('s').options.length);
-    sel('a').selectedIndex = lastPick.a != null ? lastPick.a : Math.floor(Math.random() * SEEDS.length);
-  }
-  you.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const a = e.target.dataset && e.target.dataset.act;
-    if (a === 'tell') {
-      const g = (k) => you.querySelector(`select[data-k="${k}"]`);
-      lastPick = { c: g('c').value, s: (g('s').selectedIndex + 1) % g('s').options.length, a: (g('a').selectedIndex + 1) % SEEDS.length };
-      start(+g('c').value, +g('s').value, g('a').value);
-    }
-    if (a === 'deny') { const at = R.knocking; R.knocking = null; closeYou(); correct(at); }
-    if (a === 'accept') { closeYou(); parish(); }
-    if (a === 'move') { S = { day: 0, shut: new Set(), sold: new Set(), lost: new Set() }; save(); closeYou(); paint(); openYou(); }
-  });
-}
-document.addEventListener('click', () => { closeCard(); });
-addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeCard(); } });
-
-// ---------------------------------------------------------------- the rumour goes round
-function start(conf, subj, seed) {
-  const b = { seed, rung: 0, sure: 0, subj, src: 0, with: null, why: null, moral: null, denied: false, hush: 0, police: false, doc: false, doubt: false };
-  H = V.map(() => ({ b: null, from: null, told: [], waves: new Set(), swapped: false, denied: false }));
-  R = { orig: clone(b), origText: sentence(b, [], true), conf, heard: 0, pending: 0, tok: 0, waveN: 1, tellings: 0, doubts: 0, added: 0, corrections: 0, knocking: null, ended: false, final: null };
-  H[0].b = clone(b); H[0].waves.add(0);
-  closeYou(); paint();
-  R.pending++;
-  whisper(V[0].px);
-  fly(0, conf, () => { H[0].told.push(conf); hear(conf, 0, clone(b), 0); R.pending--; checkEnd(); });
-}
-
-function hear(to, from, msg, wave) {
-  const h = H[to], v = V[to];
-  if (S.shut.has(to) || to === 0) return;
-  if (h.waves.has(wave)) { if (h.b && juice(msg) > juice(h.b) && h.b.subj !== to) h.b = merge(h.b, msg); return; }
-  h.waves.add(wave);
-  const first = !h.b, old = h.b;
-  h.b = old ? merge(old, msg) : clone(msg);
-  h.from = from;
-  if (first) R.heard++;
-  whisper(v.px);
-  const who = cap(v.name);
-  if (h.b.subj === to) {
-    if (!h.denied) {
-      h.denied = true; h.b.denied = true; clack();
-      say(to, who, '<q>It is a lie. Who told you that?</q>', true);
-      if (R.waveN < 8) tell(to, clone(h.b), R.waveN++, ['denied'], true);
-    }
-    paint(); return;
-  }
-  const b = clone(h.b), ch = mutate(v, b, from, !!old);
-  if (old) { if (b.denied && !old.denied) ch.push('denied'); if (b.hush > old.hush) ch.push('hush'); if (b.subj !== old.subj && !ch.includes('subj')) ch.push('subj'); }
-  h.b = b; R.tellings++;
-  const extra = v.temp === 'clam' ? ' <span>— in confidence</span>' : v.temp === 'pub' ? ' <span>— to the whole bar</span>' : v.temp === 'child' ? ' <span>— loudly</span>' : '';
-  say(to, who + extra, `<q>${sentence(b, ch)}</q>`, ch.length > 0 && (ch.includes('act') || ch.includes('subj') || ch.includes('with') || R.tellings < 4 || Math.random() < .5));
-  paint();
-  tell(to, clone(b), wave, ch, false);
-}
-
-function tell(id, msg, wave, ch, all) {
-  const v = V[id];
-  R.pending++;
-  later(1100 + Math.random() * 1400, () => {
-    const open = (n) => n !== 0 && n !== id && !S.shut.has(n) && !H[n].waves.has(wave);
-    let ls = shuffle([...NB[id]].filter(open));
-    const k = all || v.temp === 'pub' ? 99 : v.temp === 'clam' || v.temp === 'child' ? 1 : 3;
-    ls = ls.slice(0, k);
-    if (v.temp === 'child' && msg.subj > 0 && open(msg.subj) && !ls.includes(msg.subj)) ls.unshift(msg.subj);
-    if (v.temp === 'postie') ls = ls.concat(shuffle(V.map((x) => x.id).filter((n) => open(n) && !ls.includes(n))).slice(0, 2));
-    ls.forEach((to, i) => {
-      R.pending++;
-      later(i * 620, () => { H[id].told.push(to); fly(id, to, () => { hear(to, id, clone(msg), wave); R.pending--; checkEnd(); }); });
-    });
-    R.pending--; checkEnd();
-  });
-}
-
-function checkEnd() {
-  if (!R || R.pending !== 0 || R.ended || R.knocking != null) return;
-  const tok = ++R.tok;
-  later(2400, () => { if (R && R.tok === tok && R.pending === 0 && !R.ended && R.knocking == null) knock(); });
-}
-
-function correct(at) {
-  if (!R || R.ended) return;
-  const h = H[at]; if (!h.b) return;
-  R.corrections++; R.tok++;
-  if (R.knocking != null) { R.knocking = null; closeYou(); }
-  const b = h.b; b.hush = R.corrections;
-  const ch = ['hush'];
-  if (R.corrections === 2 && b.with == null && b.subj !== 0) { b.with = 0; ch.push('with'); R.added++; }
-  if (R.corrections >= 3 && b.subj !== 0) { b.subj = 0; if (b.with === 0) b.with = null; b.denied = true; ch.push('subj'); R.added++; }
-  say(at, cap(V[at].name), `<q>${RETORT[(R.corrections + at) % RETORT.length]}</q>`, true);
-  R.pending++;
-  later(1700, () => { say(at, cap(V[at].name), `<q>${sentence(b, ch)}</q>`, true); tell(at, clone(b), R.waveN++, ch, true); R.pending--; checkEnd(); });
-  paint();
-}
-
-function knock() {
-  let best = null;
-  for (const v of V) { const b = H[v.id].b; if (v.id && b && b.subj !== v.id && (!best || juice(b) > juice(best))) best = b; }
-  if (!best) best = H[0].b;
-  R.final = clone(best); R.final.doubt = false;
-  const ns = [...NB[0]].filter((i) => !S.shut.has(i) && H[i].b && !H[i].denied);
-  const bringer = ns.filter((i) => i !== R.conf)[0] != null ? pick(ns.filter((i) => i !== R.conf)) : ns[0];
-  if (bringer == null) { parish(); return; }
-  R.final.src = H[bringer].from != null ? H[bringer].from : bringer;
-  if (R.final.src === 0) R.final.src = bringer === 2 ? 15 : 2;
-  R.knocking = bringer;
-  fly(bringer, 0, () => { knockSound(); closeCard(); openYou(); });
-}
-
-// ---------------------------------------------------------------- the parish notes
-let notes = null;
-function parish() {
-  R.ended = true; R.knocking = null;
-  if (!R.final) R.final = clone(H[0].b);
-  const f = R.final, o = R.orig;
-  const finalText = sentence(f, [], true);
-  const core = R.origText.replace(' Don’t quote me.', '');
-  const fw = new Set(finalText.toLowerCase().replace(/[^a-z’ ]/g, ' ').split(/\s+/));
-  const ow = core.split(' ');
-  const kept = ow.filter((w) => fw.has(w.toLowerCase().replace(/[^a-z’]/g, '')));
-  const struck = ow.map((w) => fw.has(w.toLowerCase().replace(/[^a-z’]/g, '')) ? `<b>${w}</b>` : `<s>${w}</s>`).join(' ');
-  const shut = [...new Set([o.subj, f.subj, f.with].filter((i) => i != null && i > 0))];
-  const sold = f.rung >= 4 && f.subj > 0 ? [f.subj] : [];
-  let lost = [R.conf];
-  if (f.subj === 0) lost = [...NB[0]];
-  else if (f.with === 0) lost = lost.concat(shuffle([...NB[0]].filter((i) => i !== R.conf)).slice(0, 1));
-  R.cons = { shut, sold, lost };
-  const cons = [];
-  for (const i of shut) cons.push(sold.includes(i) ? `${cap(nm(i))} is leaving. There is a board up.` : `${cap(nm(i))} has closed the shutters${i === o.subj && i !== f.subj ? ', having bought a ladder or whatever it was' : ''}.`);
-  if (f.subj === 0) cons.push('Nobody on the lane is speaking to you.');
-  else cons.push(`${cap(nm(R.conf))} has been asked who started it, and is not speaking to you.`);
-  const acts0 = ACTS[o.seed][0];
-  const consText = cons.join(' ').replace('having bought a ladder or whatever it was', `having only ${acts0.replace(/^(is|was|has|had) /, (m) => ({ 'is ': 'been ', 'was ': 'been ', 'has ': 'got ', 'had ': 'had ' })[m])}`).replace('having only bought', 'having only bought').replace('having only saw', 'having only seen');
-  const html = `<h1>Parish Notes</h1><p class="dateline">${dayName()} evening · common knowledge</p>
-<h3>What you said</h3><p class="said">${struck}</p>
-<h3>What is now known</h3><p class="said">${finalText}</p>
-<ul><li>It went through <b>${R.tellings}</b> ${R.tellings === 1 ? 'telling' : 'tellings'}, and <b>${R.doubts}</b> ${R.doubts === 1 ? 'doubt was' : 'doubts were'} removed on the way.</li>
-<li>${R.added ? `<b>${R.added}</b> ${R.added === 1 ? 'person was' : 'people were'} added who had nothing to do with it.` : 'Nobody was added, for once.'}</li>
-${R.corrections ? `<li>You corrected it <b>${R.corrections}</b> ${R.corrections === 1 ? 'time' : 'times'}. Each correction was passed on as news.</li>` : ''}
-<li>Of your ${ow.length} words, ${kept.length ? `<b>${kept.length}</b> survived: ${kept.map((w) => '“' + w.replace(/[.,]/g, '') + '”').join(', ')}.` : 'none survived.'}</li></ul>
-<h3>By morning</h3><p>${consText}</p>
-<button type="button" data-act="next">Next morning</button>`;
-  closeCard(); closeYou(); says.slice().forEach(dismiss);
-  notes = bubble('notes', html, null);
-  notes.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.dataset && e.target.dataset.act === 'next') morning(); });
-  paint();
-  const btn = notes.querySelector('button'); if (btn) btn.focus({ preventScroll: true });
-}
-
-function morning() {
-  const c = R.cons;
-  c.shut.forEach((i) => S.shut.add(i)); c.sold.forEach((i) => { S.sold.add(i); S.shut.add(i); }); c.lost.forEach((i) => S.lost.add(i));
-  S.day++; save();
-  R = null; H = V.map(() => ({ b: null, from: null, told: [], waves: new Set(), swapped: false, denied: false }));
-  notes.remove(); notes = null;
-  clack(); paint(); openYou();
-}
-
-// ---------------------------------------------------------------- go
-let rz = 0;
-addEventListener('resize', () => {
-  clearTimeout(rz);
-  rz = setTimeout(() => {
-    build();
-    says.slice().forEach(dismiss);
-    if (card) place(card, card.anchor);
-    if (you) place(you, you.anchor);
-  }, 120);
-});
-document.addEventListener('visibilitychange', () => { lastT = performance.now(); });
-build();
-openYou();
-requestAnimationFrame((t) => { lastT = t; frame(t); });
 })();
