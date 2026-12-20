@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>I don't mind, you choose</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="tv">
+  <header id="bar">
+    <span id="brand">heaps</span>
+    <span id="who">Us</span>
+    <button id="snd" type="button" aria-pressed="true">sound on</button>
+    <span id="clock" aria-label="time this evening">20:52</span>
+  </header>
+  <section id="hero" aria-live="off">
+    <canvas id="art" aria-hidden="true"></canvas>
+    <div id="shade"></div>
+    <div id="info">
+      <p id="match"></p>
+      <h1 id="name"></h1>
+      <p id="meta"></p>
+      <p id="tags"></p>
+      <p id="syn"></p>
+      <p id="acts">
+        <button id="play" type="button">Play</button>
+        <button id="add" type="button">+ My List</button>
+      </p>
+    </div>
+  </section>
+  <div id="pills"><span id="pl"></span><span id="left"></span></div>
+  <main id="rows"></main>
+</div>
+<div id="player" hidden>
+  <canvas id="film" aria-hidden="true"></canvas>
+  <div id="cred"></div>
+  <div id="pbar"><i id="pfill"></i></div>
+  <div id="ptime"></div>
+  <p id="pacts" hidden>
+    <button id="keep" type="button">Keep watching</button>
+    <button id="off" type="button">Turn it off</button>
+  </p>
+</div>
+<div id="card" hidden><div id="cardin"></div></div>
+<div id="caps" aria-live="polite"></div>
+
+<prev-iteration n="39"></prev-iteration>
+<script src="/shared/prev.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

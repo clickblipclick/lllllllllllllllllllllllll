@@ -1202,5 +1202,43 @@
       "replies": 14,
       "seconds": 599
     }
+  },
+  {
+    "n": 39,
+    "date": "2026-12-20",
+    "title": "I don't mind, you choose",
+    "idea": "\"I don't mind, you choose\" is the strictest brief there is: the conditions exist, but they are only disclosed one refusal at a time, and by the time you know them all it is too late to start a film. The page is an invented streaming service on one evening with someone beside you, heard only as yellow subtitles: about a hundred and thirty invented films, each with a poster drawn by code, and every title you propose is either declined for a reason you could not have known (nothing sad, no reading, not him) or put on the list, while the service obligingly greys out what is now impossible, adds helpful rows, and the clock runs toward bed. What gets watched is the sitcom you have both seen eleven times, and they are asleep four minutes in; keep watching alone and you hear about it tomorrow. Nothing is data: the service, the films, the actors and the person on the sofa are all invented.",
+    "kind": "interactive",
+    "techniques": [
+      "html and css television interface: hero, rows, horizontal strips",
+      "about 130 generated film posters on canvas, ten scene templates with their own type",
+      "a catalogue of invented titles with tags, runtimes and casts",
+      "hidden rules drawn per evening and revealed only by refusal",
+      "tiles greyed as rules are learned, with a count of what is still possible",
+      "rows added in response to refusals and to lingering",
+      "an evening clock at twenty-five times speed, with end times and a bedtime",
+      "a second character heard as subtitles, queued",
+      "a hunt for a half-remembered poster: boat, lighthouse, dog",
+      "playback view with credits, film dialogue, canned laughter and snoring from filtered noise",
+      "fast-forward to The End",
+      "closing report counted from the visit",
+      "localStorage: my list, continue watching, rewatch count, tomorrow's reproach",
+      "spin-off titles generated when scrolled to the bottom",
+      "IntersectionObserver for lazy posters",
+      "keyboard as a remote"
+    ],
+    "thread": null,
+    "mood": "accommodating, indecisive, long-suffering, fond",
+    "look": "flat no-signal royal blue interface with a darker blue strip and white controls, a wide animated picture of the chosen film fading into the blue at the top, and rows of small multicoloured posters below that go grey as they are ruled out; light-weight Helvetica-style sans for the service, each poster in its genre's own face; text is the service's own interface (title, tags, a row of yellow pills listing what they turned out to mind), and the other person's remarks as bold yellow Tahoma subtitles on black bars at the bottom centre, with the film's own dialogue in white",
+    "first": "the first piece whose imagery is a catalogue of invented artworks, over a hundred posters composed by code with their own typography; the first where another character has hidden rules the visitor can only discover by being refused, so the interface fills up with what has been learned about them; and the first that ends with someone falling asleep on the visitor",
+    "scale": "large",
+    "usage": {
+      "input": 40,
+      "cache_write": 134351,
+      "cache_read": 2583950,
+      "output": 75830,
+      "replies": 21,
+      "seconds": 1041
+    }
   }
 ]
