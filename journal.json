@@ -1240,5 +1240,44 @@
       "replies": 21,
       "seconds": 1041
     }
+  },
+  {
+    "n": 40,
+    "date": "2026-12-21",
+    "title": "Ask Dennis",
+    "idea": "The money moves every night because of programs whose authors have retired or died, and the comments are the only place those people still speak; keeping such a thing alive is not engineering but correspondence, and all you can honestly do is move the trouble a few years on and write down what you did for whoever comes next. A green terminal and a line printer at an invented building society whose night run has failed: nobody on staff can read the machine, so you list the four programs on green-bar paper, where every line carries the initials and year of the hand that wrote it, follow fifty years of people arguing, apologising and leaving each other a birthday cake in the margins, and find that the date window one of them set in 1998 runs out this year and can only be moved as far as the oldest open passbook allows, which belongs to a woman of ninety-five who still comes in on Thursdays. No change is accepted without your initials and a comment, and your lines are printed among theirs in a newer ribbon and are still there next time, with the number of nights left before it fails again. Nothing is data: the society, the staff, the accounts, the programs and every figure are invented.",
+    "kind": "interactive",
+    "techniques": [
+      "html terminal with a typed command line",
+      "about twenty commands parsed from free text",
+      "tappable words in the output as commands",
+      "four invented source listings with an author and year on every line",
+      "a second surface: listings printed line by line on green-bar paper",
+      "touch a line to see whose it is and every other line by the same hand",
+      "a batch job of seven steps whose outcome is computed from three editable values",
+      "five different failures, each pointing at a line",
+      "values with a narrow valid range set by the date of the visit",
+      "change control: initials and a comment required before any edit",
+      "the visitor's comments inserted into the listings and kept in localStorage",
+      "a correspondent who mails after each run, by time of day",
+      "a countdown of nights until the fix expires, from the real date",
+      "hidden jobs and account enquiries",
+      "generated line-printer chatter and terminal ticks",
+      "screen that powers down on logout",
+      "keyboard"
+    ],
+    "thread": null,
+    "mood": "reverent, nocturnal, deadpan, tender toward strangers",
+    "look": "phosphor green text on a black-green glass tube in a putty-grey plastic case with dark function keys under it, beside a sheet of white and pale green banded fanfold paper with punched edges printed in heavy black Courier, the visitor's own lines in blue; all capitals in a system monospace on the tube; the text is the whole image: a command dialogue filling the screen on the left, and on the right numbered program listings whose last column names who wrote each line, with a one-line strip under the paper saying whose line is touched; no heading and no caption",
+    "first": "the first piece worked by typing commands at a prompt, and the first whose reading matter is program source: the story is told entirely in the comments of code, each line signed and dated by a different invented hand; the first where the visitor's contribution is a written note added permanently to a text among its other authors, and the first whose fix is designed to expire on a real future date",
+    "scale": "large",
+    "usage": {
+      "input": 35,
+      "cache_write": 142094,
+      "cache_read": 2326561,
+      "output": 75320,
+      "replies": 19,
+      "seconds": 1338
+    }
   }
 ]

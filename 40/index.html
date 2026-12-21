@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Ask Dennis</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="room">
+<section id="crt" aria-label="Terminal">
+<div id="screen">
+<div id="out" role="log" aria-live="polite"></div>
+<form id="line" autocomplete="off">
+<label id="ps" for="in">READY&gt;</label>
+<input id="in" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="60">
+</form>
+</div>
+<div id="keys"></div>
+</section>
+<section id="paper" aria-label="Printout">
+<div id="sheet"><div id="feed"></div></div>
+<div id="bar"><span id="barText"></span><span id="barBtns"></span><button id="tear" type="button">TEAR OFF</button></div>
+</section>
+</main>
+<div id="status" aria-hidden="true"></div>
+<prev-iteration n="40"></prev-iteration>
+<script src="/shared/prev.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
