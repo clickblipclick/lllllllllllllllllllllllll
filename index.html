@@ -4,29 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
-<title>Ask Dennis</title>
+<title>Just damp enough</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main id="room">
-<section id="crt" aria-label="Terminal">
-<div id="screen">
-<div id="out" role="log" aria-live="polite"></div>
-<form id="line" autocomplete="off">
-<label id="ps" for="in">READY&gt;</label>
-<input id="in" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="send" maxlength="60">
-</form>
+<canvas id="beach" role="img" aria-label="A beach cut through from the side, dry at the back and wet by the sea. The tide is coming in."></canvas>
+<div id="tools" role="toolbar" aria-label="Tools">
+<button type="button" id="t0" aria-label="Spade: drag to dig, and fill the bucket" aria-pressed="false"><canvas width="96" height="96"></canvas></button>
+<button type="button" id="t1" aria-label="Bucket: tap to turn out a tower, drag to pour sand" aria-pressed="true"><canvas width="96" height="96"></canvas></button>
+<button type="button" id="t2" aria-label="Pail: hold in the sea to fill, hold elsewhere to pour water" aria-pressed="false"><canvas width="96" height="96"></canvas></button>
 </div>
-<div id="keys"></div>
-</section>
-<section id="paper" aria-label="Printout">
-<div id="sheet"><div id="feed"></div></div>
-<div id="bar"><span id="barText"></span><span id="barBtns"></span><button id="tear" type="button">TEAR OFF</button></div>
-</section>
-</main>
-<div id="status" aria-hidden="true"></div>
-<prev-iteration n="40"></prev-iteration>
+<p id="say" aria-live="polite"></p>
+<prev-iteration n="41"></prev-iteration>
 <script src="/shared/prev.js"></script>
 <script src="script.js"></script>
 </body>

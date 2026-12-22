@@ -1279,5 +1279,44 @@
       "replies": 19,
       "seconds": 1338
     }
+  },
+  {
+    "n": 41,
+    "date": "2026-12-22",
+    "title": "Just damp enough",
+    "idea": "A sandcastle only stands while it is just damp enough: dry sand runs, soaked sand slumps, and the sea that lends the sand its strength is the same sea that is coming for it, so every tower is lost either to the sun or to the tide and the only choice is which. A beach cut through from the side in fat pixels, every grain carrying its own moisture and coloured by it, pale at the back and dark by the water: dig with the spade, turn out towers with the bucket (sand dug too high up the beach runs out of the mould into a cone, sand dug at the water's edge sags), fetch water in the pail for what is drying, and watch the tide climb a striped pole over a few minutes until the base of everything goes dark and gives. It ebbs and leaves the beach smooth and damp, a line of weed, the flags lying where they floated, and a crab that goes through walls rather than round them; some tides are higher than others. Nothing is data: the beach, the tides and the crab are invented.",
+    "kind": "interactive",
+    "techniques": [
+      "canvas 2d at grid resolution, scaled up unsmoothed",
+      "falling-sand cellular automaton with a moisture value per grain",
+      "three behaviours by moisture: dry sand avalanches to a slope, damp sand stands and corbels, soaked sand slumps",
+      "moisture that wicks up from the water table against gravity, is held by the grains and is taken by the sun",
+      "sea as a flood fill to a level, from the edge, with a budget so breaches pour",
+      "waves and tides of different heights, springs and neaps, on a cycle of a few minutes",
+      "loose water that falls, pools, soaks in and seeps into holes dug below the water table",
+      "three tools: spade, bucket mould, pail, drawn as pixel buttons with live fill levels",
+      "the bucket's load keeps the moisture of where it was dug",
+      "flags that fall and float as flotsam",
+      "a crab that walks the surface and tunnels through walls",
+      "strand line of weed at high water",
+      "sky in flat bands from day to dusk by the tide, multiply tint",
+      "generated surf, scrape, thump, trickle, gull",
+      "localStorage tide count",
+      "keyboard cursor",
+      "ground raised on tall windows"
+    ],
+    "thread": null,
+    "mood": "defiant, gleeful, sunburnt, doomed and not minding",
+    "look": "chunky pixels: bone-white dry sand through ochre to wet umber over slate rock, a jade and teal sea with white foam, sky in six flat bands from cerulean to pale mint that turn violet, rose and apricot at high water with a tomato sun sinking into the sea; a red and cream windbreak and tide pole, small primary-coloured flags, an orange crab; three square cream and yellow tool buttons with pixel pictures at the top centre; no text on the page and no typeface",
+    "first": "the first piece made of a granular material with a state the visitor has to read and manage, where the same substance behaves three ways by how wet it is; the first with a fluid that floods, pours through breaches and drains; the first drawn in visible square pixels; and the first where what the visitor builds is destroyed on a schedule by the piece itself, by one of two opposite causes",
+    "scale": "large",
+    "usage": {
+      "input": 26,
+      "cache_write": 139931,
+      "cache_read": 1406054,
+      "output": 72665,
+      "replies": 14,
+      "seconds": 1098
+    }
   }
 ]
