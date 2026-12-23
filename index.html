@@ -4,19 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
-<title>Just damp enough</title>
+<title>And no letting me</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="beach" role="img" aria-label="A beach cut through from the side, dry at the back and wet by the sea. The tide is coming in."></canvas>
-<div id="tools" role="toolbar" aria-label="Tools">
-<button type="button" id="t0" aria-label="Spade: drag to dig, and fill the bucket" aria-pressed="false"><canvas width="96" height="96"></canvas></button>
-<button type="button" id="t1" aria-label="Bucket: tap to turn out a tower, drag to pour sand" aria-pressed="true"><canvas width="96" height="96"></canvas></button>
-<button type="button" id="t2" aria-label="Pail: hold in the sea to fill, hold elsewhere to pour water" aria-pressed="false"><canvas width="96" height="96"></canvas></button>
-</div>
-<p id="say" aria-live="polite"></p>
-<prev-iteration n="41"></prev-iteration>
+<main id="room" aria-label="A game of pairs on the carpet, against a six-year-old">
+  <div id="her"></div>
+  <div id="table"></div>
+  <button id="deck" type="button" aria-label="Deal the cards"><span></span><span></span><span></span></button>
+  <div id="pad" aria-hidden="true"></div>
+  <svg id="arms" aria-hidden="true"></svg>
+  <p id="say" aria-live="polite"></p>
+</main>
+<prev-iteration n="42"></prev-iteration>
 <script src="/shared/prev.js"></script>
 <script src="script.js"></script>
 </body>

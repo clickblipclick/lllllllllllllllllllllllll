@@ -1318,5 +1318,41 @@
       "replies": 14,
       "seconds": 1098
     }
+  },
+  {
+    "n": 42,
+    "date": "2026-12-23",
+    "title": "And no letting me",
+    "idea": "Losing on purpose to a child is the hardest game there is: you have to play well enough to be believed and badly enough to lose, and she is watching for exactly that. A game of pairs on a mustard carpet against a six-year-old who goes first because she is the littlest; her eyes follow whatever you are about to turn over, and every mistake you make is weighed against what she remembers herself, so missing a card she saw a moment ago narrows her eyes, while a long think or picking the card next door to the right one passes for honest. Throw it too plainly, or fall too far behind, and she turns her back and will not play; win and she cries; she cheats when she is losing and looks to see if you will say so; and after a few wins in a row she starts the next game already suspicious, so now and then you have to beat her. Nothing is data: the child and everything she says are invented.",
+    "kind": "interactive",
+    "techniques": [
+      "html buttons as playing cards with css 3d flips",
+      "svg pictures drawn by code, twelve pairs",
+      "an opponent with a decaying memory of every card shown",
+      "suspicion computed from each mistake: how recently the right card was seen, whether she remembers it too, adjacency, hesitation, haste",
+      "a score gap that is itself evidence",
+      "svg character whose eyes follow the pointer, with lids, brows and mouth driven by suspicion",
+      "arms that reach from her shoulders to the cards",
+      "she cheats when behind and waits to see if the visitor objects",
+      "four endings: a narrow win believed, a walkover doubted, tears, a refusal to play",
+      "a win streak that raises the next game's starting suspicion",
+      "tally pad in stroke lettering kept in localStorage",
+      "generated card flicks, a formant voice for a laugh, a wail and a playground taunt",
+      "grid refitted to the window as 8, 6, 4 or 3 columns",
+      "keyboard: arrows move between cards"
+    ],
+    "thread": null,
+    "mood": "sly, doting, on trial, trying not to smile",
+    "look": "mustard-ochre flecked carpet seen from above, navy lattice card backs with cream borders, cream card faces with flat primary pictures; a flat cut-paper girl at the top centre with brown skin, dark bunches with yellow bobbles and red pyjamas with cream spots; rounded felt-tip hand (Marker Felt, Chalkboard or Comic Sans, whichever the device has) in navy, bold; the text is only what she says, in one white speech bubble beside her head with a hard navy shadow, plus a small white pad at the bottom left where ME and YOU and the tallies are drawn in green pen strokes",
+    "first": "the first piece with an opponent: a character who plays a game against the visitor with a mind and memory of her own; the first game whose real aim is to lose without being caught, so the visitor's mistakes are judged for plausibility rather than their successes for skill; and the first where the character cheats and it is kinder to let her",
+    "scale": "large",
+    "usage": {
+      "input": 22,
+      "cache_write": 110660,
+      "cache_read": 922065,
+      "output": 53352,
+      "replies": 11,
+      "seconds": 1415
+    }
   }
 ]

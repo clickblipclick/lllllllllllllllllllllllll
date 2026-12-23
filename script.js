@@ -1,895 +1,783 @@
-// Just damp enough
-// A beach in section. Sand is a grid of grains, each with its own moisture:
-// dry sand runs, damp sand stands, soaked sand slumps. The sea is a level that
-// floods whatever it can reach; water wicks up from it and the sun takes it
-// back. Nothing is data: the beach, the tides and the crab are invented.
-(() => {
+// 42. And no letting me
+// A game of pairs against a six-year-old. The aim is to lose, and she is
+// watching for exactly that. Nothing is data: the child and all she says
+// are invented.
+
+const L42 = {
+  cards: [], phase: 'idle', turnNo: 0, her: 0, you: 0, S: 0,
+  first: null, t1: 0, gifts: [], gen: 0, cheats: 0, nextBase: 0
+};
+
+(function () {
   'use strict';
+  const G = L42;
+  const $ = id => document.getElementById(id);
+  const room = $('room'), herEl = $('her'), table = $('table'), deck = $('deck');
+  const pad = $('pad'), arms = $('arms'), sayEl = $('say');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const STOP = {};
 
-  const cv = document.getElementById('beach');
-  const ctx = cv.getContext('2d');
-  const say = document.getElementById('say');
-  const btns = [0, 1, 2].map((i) => document.getElementById('t' + i));
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // ---------- the record, in her handwriting ----------
+  let rec = { her: 0, you: 0, off: 0, streak: 0 };
+  try {
+    const r = JSON.parse(localStorage.getItem('l42') || 'null');
+    if (r && typeof r.her === 'number') rec = Object.assign(rec, r);
+  } catch (e) { /* no storage, no record */ }
+  const save = () => { try { localStorage.setItem('l42', JSON.stringify(rec)); } catch (e) { /* fine */ } };
 
-  const AIR = 0, SAND = 1, WATER = 2, ROCK = 3;
-  const DRY = 0.2, SOAK = 0.86, HOLD = 0.52;
-  const RISE = 150, FALL = 85, CYC = RISE + FALL;
-  const TIDES = [0.74, 0.88, 1.09, 0.8, 0.96, 1.14, 0.68, 0.9, 1.05];
-
-  let W = 0, H = 0, cell = 6, oy = 0, VW = 0, VH = 0, dpr = 1;
-  let type, m, tint, seaA, seaB, queue;
-  let hb = 0, lowL = 0, grav = 0.04, base = 0, hbRel = 0;
-  let level = 0, tideS = 0, tideT = 0, tideIdx = 0, steps = 0, frame = 0;
-  let flood = true, wrackDone = false, saidHigh = false;
-  let mouldW = 11, mouldH = 13, digR = 3;
-  let tool = 1;
-  let sandN = 0, sandM = 0, sandCap = 0, pailN = 0, pailCap = 0;
-  let flags = [];
-  let crab = null, crabWait = 20;
-  let clouds = [];
-  let hover = null;
-  const ptrs = new Map();
-  const key = { x: 0, y: 0, on: false, shown: false };
-
-  const gcv = document.createElement('canvas');
-  const gctx = gcv.getContext('2d');
-  const ocv = document.createElement('canvas');
-  const octx = ocv.getContext('2d');
-  let img, px;
-
-  try { tideIdx = (parseInt(localStorage.getItem('l41.tide'), 10) || 0) % 900; } catch (e) { tideIdx = 0; }
-
-  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-  const rnd = Math.random;
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-  const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-  const css = (c, a) => 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + (a === undefined ? 1 : a) + ')';
-
-  // ---------------------------------------------------------------- palette
-  const SANDRAMP = [
-    [0.0, hex('#f6ead0')], [0.14, hex('#f1e0b9')], [0.24, hex('#e2bf7c')],
-    [0.5, hex('#d0a05a')], [0.8, hex('#b98546')], [0.95, hex('#96683a')], [1.3, hex('#74502f')],
-  ];
-  const LUTN = 66;
-  const sandLUT = new Uint8Array(LUTN * 4 * 3);
-  for (let k = 0; k < LUTN; k++) {
-    const v = (k / (LUTN - 1)) * 1.3;
-    let c = SANDRAMP[SANDRAMP.length - 1][1];
-    for (let j = 1; j < SANDRAMP.length; j++) {
-      if (v <= SANDRAMP[j][0]) {
-        c = mix(SANDRAMP[j - 1][1], SANDRAMP[j][1], (v - SANDRAMP[j - 1][0]) / (SANDRAMP[j][0] - SANDRAMP[j - 1][0]));
-        break;
+  // ---------- pictures ----------
+  const C = { r: '#e2412d', b: '#2f6fd0', g: '#2f9e5b', y: '#f2b824', o: '#f08a24', p: '#ef7fa6', n: '#8a5a33', k: '#1f2a5c', v: '#7a4fc0', w: '#ffffff' };
+  const PICS = {
+    sun: () => {
+      let s = '';
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4;
+        s += `<line x1="${50 + Math.cos(a) * 29}" y1="${50 + Math.sin(a) * 29}" x2="${50 + Math.cos(a) * 42}" y2="${50 + Math.sin(a) * 42}" stroke="${C.o}" stroke-width="7" stroke-linecap="round"/>`;
       }
-    }
-    for (let t = 0; t < 4; t++) {
-      const f = 0.94 + t * 0.035;
-      const o = (k * 4 + t) * 3;
-      sandLUT[o] = clamp(c[0] * f, 0, 255); sandLUT[o + 1] = clamp(c[1] * f, 0, 255); sandLUT[o + 2] = clamp(c[2] * f, 0, 255);
-    }
-  }
-  const SEA_TOP = hex('#5fd0b6'), SEA_DEEP = hex('#0f6f72'), LOOSE = hex('#8fe0d2');
-  const DAY = ['#41b4dc', '#5fc3e2', '#84d3e6', '#aee2e8', '#d2f0e8', '#ecf8e6'].map(hex);
-  const DUSK = ['#5a5c9e', '#8e6aa6', '#cf7590', '#f08a6b', '#fbb26a', '#ffdc8e'].map(hex);
-
-  // ------------------------------------------------------------------ world
-  function profile(x) {
-    const xb = 0.22 * W;
-    if (x < xb) return Math.round(hb + 1.2 + 1.2 * Math.sin(x * 0.31) + 0.8 * Math.sin(x * 0.13 + 2));
-    const u = (x - xb) / (W - xb);
-    return Math.round(base + 4 + (hbRel - 4) * Math.pow(1 - u, 1.1));
-  }
-
-  function build() {
-    VW = window.innerWidth; VH = window.innerHeight;
-    cell = clamp(Math.round(VW / 200), 5, 10);
-    W = Math.ceil(VW / cell);
-    H = Math.min(260, Math.ceil(Math.max(VH, Math.min(screen.height || 0, VH * 1.4)) / cell));
-    const tall = VH > VW;
-    hbRel = Math.round((tall ? 0.22 : 0.15) * W) + 6;
-    const rowsSeen = Math.floor(VH / cell);
-    if (hbRel > rowsSeen * 0.45) hbRel = Math.floor(rowsSeen * 0.45);
-    base = Math.max(2, Math.round(rowsSeen * (tall ? 0.34 : 0.3)) - hbRel);
-    hb = base + hbRel;
-    lowL = base + 4 + 0.2 * (hbRel - 4);
-    grav = 0.8 / (0.85 * (hb - lowL));
-    mouldW = Math.max(7, Math.round(W / 19) | 1);
-    mouldH = Math.max(7, Math.round(W / 17));
-    digR = W < 130 ? 2.5 : 3.2;
-    const n = W * H;
-    type = new Uint8Array(n); m = new Float32Array(n); tint = new Uint8Array(n);
-    seaA = new Uint8Array(n); seaB = new Uint8Array(n); queue = new Int32Array(n);
-    for (let x = 0; x < W; x++) {
-      const h = profile(x);
-      type[(H - 1) * W + x] = ROCK;
-      const rock = base * 0.5 + 1.5 * Math.sin(x * 0.21) + 1.2 * Math.sin(x * 0.057 + 1);
-      for (let k = 1; k <= h; k++) {
-        const i = (H - 1 - k) * W + x;
-        if (k < rock) { type[i] = ROCK; tint[i] = (rnd() * 4) | 0; continue; }
-        type[i] = SAND;
-        m[i] = clamp(1 - grav * (k - lowL), k > h - 2 ? 0.03 : 0.05, 1.4);
-        tint[i] = rnd() < 0.003 ? 5 : (rnd() * 4) | 0;
+      return s + `<circle cx="50" cy="50" r="21" fill="${C.y}"/>`;
+    },
+    moon: () => `<path d="M64 14 A37 37 0 1 0 64 86 A29 29 0 1 1 64 14Z" fill="${C.b}"/>`,
+    star: () => {
+      let p = '';
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 17 : 40;
+        p += `${50 + Math.cos(a) * r},${52 + Math.sin(a) * r} `;
       }
-    }
-    gcv.width = ocv.width = W; gcv.height = ocv.height = H;
-    img = gctx.createImageData(W, H); px = img.data;
-    let mc = 0;
-    for (let r = 0; r < mouldH; r++) mc += mouldRow(r).length;
-    sandCap = mc * 5; pailCap = Math.round(mc * 1.1);
-    sandN = mc * 2; sandM = sandN * 0.55; pailN = pailCap >> 1;
-    flags = []; crab = null; crabWait = 25; flood = true;
-    clouds = [];
-    for (let k = 0; k < 4; k++) clouds.push({ x: rnd() * W, y: 6 + rnd() * Math.max(6, (H - hb) * 0.35), w: 12 + rnd() * 14, v: 0.25 + rnd() * 0.3 });
-    tideT = 0; tideLevel(); seaStep();
-    // one tower already standing, to show what the bucket makes
-    let ex = Math.round(W * 0.5);
-    for (let x = Math.round(0.25 * W); x < W; x++) if (profile(x) <= lowL + 0.42 * (hb - lowL)) { ex = x; break; }
-    const keepN = sandN, keepM = sandM;
-    mould(ex, true);
-    sandN = keepN; sandM = keepM;
-    key.x = Math.round(W * 0.42); key.y = H - 1 - hb - mouldH;
-    size(); icons();
-  }
-
-  function size() {
-    VW = window.innerWidth; VH = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr);
-    oy = VH - H * cell;
-  }
-
-  // ------------------------------------------------------------------- tide
-  function tideLevel() {
-    const F = TIDES[tideIdx % TIDES.length];
-    tideS = tideT < RISE ? 0.5 - 0.5 * Math.cos(Math.PI * tideT / RISE) : 0.5 + 0.5 * Math.cos(Math.PI * (tideT - RISE) / FALL);
-    const t = steps / 60;
-    const A = Math.max(1.1, W / 120) * (calm ? 0.4 : 1) * (1 + 0.55 * Math.sin(t * 2 * Math.PI / 37));
-    const wave = A * (0.6 * Math.sin(t * 2 * Math.PI / 5.3) + 0.4 * Math.sin(t * 2 * Math.PI / 8.9 + 1));
-    level = lowL + tideS * F * (hb - lowL) + wave;
-  }
-
-  function seaStep() {
-    const yl = clamp(H - 1 - Math.floor(level), 1, H - 2);
-    seaB.fill(0);
-    let qh = 0, qt = 0, budget = 2 + ((W / 30) | 0);
-    for (let y = yl; y < H - 1; y++) {
-      const i = y * W + W - 1, t = type[i];
-      if (t !== SAND && t !== ROCK) { seaB[i] = 1; type[i] = WATER; queue[qt++] = i; }
-    }
-    while (qh < qt) {
-      const i = queue[qh++], x = i % W, y = (i / W) | 0;
-      for (let k = 0; k < 4; k++) {
-        let j;
-        if (k === 0) { if (x === 0) continue; j = i - 1; }
-        else if (k === 1) { if (x === W - 1) continue; j = i + 1; }
-        else if (k === 2) { if (y >= H - 2) continue; j = i + W; }
-        else { if (y <= yl) continue; j = i - W; }
-        if (seaB[j]) continue;
-        const t = type[j];
-        if (t === WATER) { seaB[j] = 1; queue[qt++] = j; }
-        else if (t === AIR) {
-          if (flood || seaA[j + W]) { type[j] = WATER; seaB[j] = 1; queue[qt++] = j; }
-          else if (budget > 0) { budget--; type[j] = WATER; }
-        }
+      return `<polygon points="${p}" fill="${C.p}" stroke="${C.p}" stroke-width="5" stroke-linejoin="round"/>`;
+    },
+    fish: () => `<polygon points="64,50 90,30 90,70" fill="${C.o}"/><ellipse cx="44" cy="50" rx="30" ry="19" fill="${C.o}"/><circle cx="30" cy="45" r="4.5" fill="${C.k}"/><path d="M48 38 Q56 50 48 62" fill="none" stroke="${C.w}" stroke-width="4" stroke-linecap="round"/>`,
+    apple: () => `<circle cx="40" cy="58" r="23" fill="${C.r}"/><circle cx="60" cy="58" r="23" fill="${C.r}"/><path d="M50 38 Q50 26 56 20" fill="none" stroke="${C.n}" stroke-width="5" stroke-linecap="round"/><ellipse cx="66" cy="26" rx="11" ry="6" fill="${C.g}" transform="rotate(-25 66 26)"/>`,
+    boat: () => `<polygon points="12,62 88,62 72,82 28,82" fill="${C.b}"/><line x1="48" y1="62" x2="48" y2="14" stroke="${C.n}" stroke-width="5" stroke-linecap="round"/><polygon points="54,18 54,54 84,54" fill="${C.o}"/><polygon points="42,26 42,54 22,54" fill="${C.r}"/>`,
+    house: () => `<rect x="26" y="46" width="48" height="38" fill="${C.p}"/><polygon points="16,50 50,18 84,50" fill="${C.k}"/><rect x="43" y="60" width="14" height="24" fill="${C.n}"/><rect x="62" y="24" width="9" height="16" fill="${C.k}"/>`,
+    tree: () => `<rect x="43" y="56" width="14" height="32" rx="2" fill="${C.n}"/><circle cx="50" cy="40" r="28" fill="${C.g}"/><circle cx="40" cy="34" r="4" fill="${C.r}"/><circle cx="60" cy="44" r="4" fill="${C.r}"/><circle cx="52" cy="24" r="4" fill="${C.r}"/>`,
+    cat: () => `<polygon points="26,44 28,14 48,34" fill="${C.k}"/><polygon points="74,44 72,14 52,34" fill="${C.k}"/><circle cx="50" cy="54" r="27" fill="${C.k}"/><ellipse cx="40" cy="50" rx="5" ry="7" fill="${C.y}"/><ellipse cx="60" cy="50" rx="5" ry="7" fill="${C.y}"/><polygon points="46,61 54,61 50,66" fill="${C.p}"/><path d="M30 62 L14 58 M30 66 L14 70 M70 62 L86 58 M70 66 L86 70" stroke="${C.k}" stroke-width="2.5" stroke-linecap="round"/>`,
+    duck: () => `<ellipse cx="44" cy="64" rx="30" ry="19" fill="${C.y}"/><circle cx="68" cy="38" r="15" fill="${C.y}"/><polygon points="80,34 96,40 80,45" fill="${C.o}"/><circle cx="71" cy="34" r="3.2" fill="${C.k}"/><path d="M30 62 Q44 74 56 62" fill="none" stroke="${C.o}" stroke-width="4" stroke-linecap="round"/>`,
+    flower: () => {
+      let s = `<path d="M50 50 Q46 72 50 92" fill="none" stroke="${C.g}" stroke-width="6" stroke-linecap="round"/><ellipse cx="62" cy="78" rx="11" ry="5" fill="${C.g}" transform="rotate(-30 62 78)"/>`;
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3;
+        s += `<circle cx="${50 + Math.cos(a) * 17}" cy="${38 + Math.sin(a) * 17}" r="12" fill="${C.v}"/>`;
       }
+      return s + `<circle cx="50" cy="38" r="10" fill="${C.y}"/>`;
+    },
+    car: () => `<path d="M26 50 L34 30 H64 L74 50Z" fill="${C.g}"/><rect x="10" y="48" width="80" height="22" rx="8" fill="${C.g}"/><polygon points="38,35 48,35 48,48 33,48" fill="${C.w}"/><polygon points="52,35 62,35 68,48 52,48" fill="${C.w}"/><circle cx="30" cy="72" r="10" fill="${C.k}"/><circle cx="70" cy="72" r="10" fill="${C.k}"/><circle cx="30" cy="72" r="4" fill="${C.w}"/><circle cx="70" cy="72" r="4" fill="${C.w}"/>`
+  };
+  const KINDS = Object.keys(PICS);
+
+  // ---------- her ----------
+  const SKIN = '#b8743c', HAIR = '#2b1a12', PJ = '#d8372a', PJ2 = '#2c3a7c';
+  herEl.innerHTML = `<svg viewBox="0 0 300 210" aria-hidden="true">
+    <ellipse cx="98" cy="198" rx="50" ry="14" fill="${PJ2}"/><ellipse cx="202" cy="198" rx="50" ry="14" fill="${PJ2}"/>
+    <path d="M66 204 Q64 150 112 144 H188 Q236 150 234 204Z" fill="${PJ}"/>
+    <g fill="#fff6dc"><circle cx="96" cy="170" r="4"/><circle cx="130" cy="186" r="4"/><circle cx="168" cy="172" r="4"/><circle cx="204" cy="188" r="4"/><circle cx="150" cy="158" r="4"/><circle cx="112" cy="196" r="4"/><circle cx="188" cy="156" r="4"/></g>
+    <g id="h-head">
+      <circle cx="80" cy="66" r="25" fill="${HAIR}"/><circle cx="220" cy="66" r="25" fill="${HAIR}"/>
+      <circle cx="101" cy="72" r="7" fill="${C.y}"/><circle cx="199" cy="72" r="7" fill="${C.y}"/>
+      <circle cx="150" cy="88" r="66" fill="${HAIR}"/>
+      <g id="h-front">
+        <circle cx="150" cy="96" r="58" fill="${SKIN}"/>
+        <path d="M92 92 Q96 40 150 38 Q204 40 208 92 Q190 62 150 70 Q112 60 92 92Z" fill="${HAIR}"/>
+        <circle id="h-ck1" cx="112" cy="116" r="11" fill="#e0573f" opacity=".25"/><circle id="h-ck2" cx="188" cy="116" r="11" fill="#e0573f" opacity=".25"/>
+        <clipPath id="h-c1"><ellipse cx="126" cy="96" rx="13" ry="14"/></clipPath>
+        <clipPath id="h-c2"><ellipse cx="174" cy="96" rx="13" ry="14"/></clipPath>
+        <g clip-path="url(#h-c1)"><rect x="110" y="80" width="32" height="32" fill="#fff"/><circle id="h-p1" cx="126" cy="96" r="6.5" fill="#1a0f0a"/><rect id="h-l1" x="110" y="80" width="32" height="0" fill="#9c5f2e"/><rect id="h-u1" x="110" y="112" width="32" height="0" fill="#9c5f2e"/></g>
+        <g clip-path="url(#h-c2)"><rect x="158" y="80" width="32" height="32" fill="#fff"/><circle id="h-p2" cx="174" cy="96" r="6.5" fill="#1a0f0a"/><rect id="h-l2" x="158" y="80" width="32" height="0" fill="#9c5f2e"/><rect id="h-u2" x="158" y="112" width="32" height="0" fill="#9c5f2e"/></g>
+        <line id="h-b1" x1="112" y1="76" x2="138" y2="76" stroke="${HAIR}" stroke-width="5" stroke-linecap="round"/>
+        <line id="h-b2" x1="162" y1="76" x2="188" y2="76" stroke="${HAIR}" stroke-width="5" stroke-linecap="round"/>
+        <path id="h-m" d="" fill="none" stroke="#5a1f16" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <g id="h-tears" opacity="0" fill="#bfe3ff"><path d="M118 112 q-6 12 0 16 q6 -4 0 -16Z"/><path d="M182 112 q-6 12 0 16 q6 -4 0 -16Z"/></g>
+      </g>
+      <g id="h-back" opacity="0"><circle cx="150" cy="92" r="60" fill="${HAIR}"/><path d="M150 30 V96" stroke="#4a3022" stroke-width="3"/></g>
+    </g></svg>`;
+  const hq = id => herEl.querySelector('#' + id);
+  const hP = [hq('h-p1'), hq('h-p2')], hL = [hq('h-l1'), hq('h-l2')], hU = [hq('h-u1'), hq('h-u2')];
+  const hB = [hq('h-b1'), hq('h-b2')], hM = hq('h-m'), hTears = hq('h-tears');
+  const hFront = hq('h-front'), hBack = hq('h-back'), hCk = [hq('h-ck1'), hq('h-ck2')];
+
+  const MOUTH = {
+    smile: ['M132 122 Q150 138 168 122', 'none'],
+    grin: ['M126 118 Q150 150 174 118 Z', '#5a1f16'],
+    flat: ['M137 127 L163 127', 'none'],
+    oh: ['M150 118 a7 9 0 1 0 0.1 0 Z', '#5a1f16'],
+    wobble: ['M132 128 Q138 121 144 128 Q150 135 156 128 Q162 121 168 128', 'none'],
+    frown: ['M134 133 Q150 119 166 133', 'none'],
+    wail: ['M132 136 Q150 108 168 136 Q150 128 132 136Z', '#5a1f16'],
+    smug: ['M134 124 Q156 134 168 118', 'none'],
+    side: ['M138 128 Q150 124 164 130', 'none']
+  };
+  // expression: mouth, lid (0..1 from above), under (0..1 from below, a squint), brow (-1 sad .. 1 cross), look
+  const face = { mouth: 'smile', lid: 0.08, under: 0, brow: 0, tears: 0, lookYou: false, away: false, bounce: 0 };
+  let expr = null, exprUntil = 0, blinkAt = performance.now() + 2000, blinkEnd = 0;
+  function setExpr(e, ms) { expr = e; exprUntil = performance.now() + (ms || 1800); }
+  function baseExpr() {
+    const S = G.S, lead = G.you - G.her;
+    if (G.phase === 'idle' || G.phase === 'over') return { mouth: 'smile', lid: 0.08, brow: 0 };
+    if (S > 0.72) return { mouth: 'flat', lid: 0.5, under: 0.3, brow: 1, lookYou: true };
+    if (S > 0.4) return { mouth: 'side', lid: 0.36, under: 0.15, brow: 0.55 };
+    if (lead >= 3) return { mouth: 'wobble', lid: 0.1, brow: -0.8 };
+    if (lead <= -3) return { mouth: 'smug', lid: 0.2, brow: 0.1 };
+    return { mouth: 'smile', lid: 0.08, brow: 0 };
+  }
+
+  // ---------- layout ----------
+  let W = 0, H = 0, hh = 0, bh = 0, hw = 0, hcx = 0, cw = 60, ch = 80, cols = 6, rows = 4, gx = 0, gy = 0, gap = 8;
+  let herBox = { x: 0, y: 0, k: 1 };
+  const look = { x: 0, y: 0, tx: 0, ty: 0 };
+  const hands = [{ x: 0, y: 0, tx: 0, ty: 0 }, { x: 0, y: 0, tx: 0, ty: 0 }];
+  let pointer = { x: 0, y: 0, t: 0 };
+
+  function hpt(vx, vy) { return { x: herBox.x + vx * herBox.k, y: herBox.y + vy * herBox.k }; }
+  function restHand(i) { return hpt(i ? 232 : 68, 203); }
+
+  function layout() {
+    W = room.clientWidth; H = room.clientHeight;
+    hh = clamp(H * 0.27, 118, 270);
+    bh = clamp(H * 0.12, 60, 120);
+    hw = Math.min(W * 0.62, (hh - 4) * 300 / 210);
+    hcx = W < 720 ? Math.max(hw / 2 + 6, W * 0.33) : W * 0.5;
+    const hhh = hw * 210 / 300;
+    herBox = { x: hcx - hw / 2, y: hh - hhh, k: hw / 300 };
+    herEl.style.width = hw + 'px'; herEl.style.height = hhh + 'px';
+    herEl.style.left = herBox.x + 'px'; herEl.style.top = herBox.y + 'px';
+    // the grid: whichever arrangement gives the largest card
+    const aw = W - 24, ah = H - hh - bh - 26;
+    let best = 0;
+    for (const c of [8, 6, 4, 3]) {
+      const r = 24 / c;
+      const g = Math.max(5, Math.min(aw, ah) * 0.016);
+      const w = Math.min((aw - g * (c - 1)) / c, ((ah - g * (r - 1)) / r) * 0.76);
+      if (w > best) { best = w; cols = c; rows = r; gap = g; }
     }
-    const n = W * H;
+    cw = Math.floor(Math.min(best, 150)); ch = Math.floor(cw / 0.76);
+    gx = (W - (cols * cw + (cols - 1) * gap)) / 2;
+    gy = hh + 16 + (ah - (rows * ch + (rows - 1) * gap)) / 2;
+    room.style.setProperty('--cw', cw + 'px'); room.style.setProperty('--ch', ch + 'px');
+    deck.style.transform = `translate(${W / 2 - cw / 2}px,${gy + (rows * ch + (rows - 1) * gap) / 2 - ch / 2}px)`;
+    // the pad
+    const pw = clamp(bh * 1.25, 84, 170), ph = pw * 0.74;
+    pad.style.width = pw + 'px'; pad.style.height = ph + 'px';
+    pad.style.transform = `translate(${Math.max(64, W * 0.06)}px,${H - ph - 8}px) rotate(-3deg)`;
+    // the bubble
+    const bx = hcx + hw * 0.34;
+    sayEl.style.left = Math.min(bx, W - 150) + 'px';
+    sayEl.style.maxWidth = Math.max(140, Math.min(340, W - bx - 10)) + 'px';
+    sayEl.style.top = 'auto';
+    sayEl.style.bottom = (H - herBox.y - 96 * herBox.k) + 'px';
+    for (const c of G.cards) place(c, true);
+    for (let i = 0; i < 2; i++) if (!hands[i].busy) { const r = restHand(i); hands[i].tx = r.x; hands[i].ty = r.y; if (!hands[i].x) { hands[i].x = r.x; hands[i].y = r.y; } }
+    arms.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    drawPad();
+  }
+
+  function slotXY(s) { return { x: gx + (s % cols) * (cw + gap), y: gy + Math.floor(s / cols) * (ch + gap) }; }
+  function deckXY() { return { x: W / 2 - cw / 2, y: gy + (rows * ch + (rows - 1) * gap) / 2 - ch / 2 }; }
+  function pileXY(owner, k, j) {
+    const sc = 0.5;
+    if (owner === 'her') {
+      const x0 = hcx + hw * 0.4, room_ = W - x0 - cw * 0.8 - 8;
+      const step = Math.max(3, Math.min(cw * 0.3, room_ / 11));
+      return { x: x0 + k * step + j * 3 - cw * 0.25, y: hh - ch * 0.72 - j * 3, r: -6 + k * 1.3 + j * 5, s: sc };
+    }
+    const x0 = W - cw * 0.8 - 12, room_ = x0 - Math.max(64, W * 0.06) - clamp(bh * 1.25, 84, 170) - 20;
+    const step = Math.max(3, Math.min(cw * 0.3, room_ / 11));
+    return { x: x0 - k * step - j * 3, y: H - ch * 0.78 - 6 - j * 3, r: 5 - k * 1.2 + j * 5, s: sc };
+  }
+  function setT(c, x, y, r, s) { c.el.style.transform = `translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`; c.cx = x + cw / 2; c.cy = y + ch / 2; }
+  function place(c) {
+    if (c.st === 'deck') { const d = deckXY(); setT(c, d.x, d.y, c.jr * 3, 1); }
+    else if (c.st === 'gone') { const p = pileXY(c.owner, c.pk, c.pj); setT(c, p.x, p.y, p.r, p.s); }
+    else { const p = slotXY(c.slot); setT(c, p.x + c.jx * gap, p.y + c.jy * gap, c.jr, 1); }
+  }
+
+  // ---------- the pad ----------
+  function tally(n, x0, y0, seed) {
+    let s = '', r = seed;
+    const j = () => { r = (r * 16807 + 11) % 2147483647; return (r % 1000) / 1000 - 0.5; };
+    n = Math.min(n, 20);
     for (let i = 0; i < n; i++) {
-      if (seaA[i] && !seaB[i] && type[i] === WATER) {
-        const y = (i / W) | 0;
-        if (y < yl && seaB[yl * W + (i % W)]) type[i] = AIR;
-      }
+      const g = Math.floor(i / 5), k = i % 5, row = Math.floor(g / 2), gc = g % 2;
+      const bx = x0 + gc * 24, by = y0 + row * 24;
+      if (k < 4) s += `<path d="M${bx + k * 5 + j() * 2} ${by + j() * 2} Q${bx + k * 5 + j() * 3} ${by + 9} ${bx + k * 5 + j() * 2} ${by + 17 + j() * 3}"/>`;
+      else s += `<path d="M${bx - 3 + j() * 2} ${by + 13 + j() * 3} L${bx + 19 + j() * 2} ${by + 3 + j() * 3}"/>`;
     }
-    const s = seaA; seaA = seaB; seaB = s;
-    flood = false;
-    return yl;
+    return s;
+  }
+  function drawPad() {
+    let sc = '';
+    for (let i = 0; i < Math.min(rec.off, 9); i++) {
+      const x = 12 + i * 11;
+      sc += `<path d="M${x} 82 q3 -7 6 0 q-5 4 -5 -3 q4 -6 8 2" />`;
+    }
+    pad.innerHTML = `<svg viewBox="0 0 120 89"><g fill="none" stroke="#1d8a55" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 22 L11 8 L17 17 L23 7 L24 22 M40 8 H31 L32 22 H41 M32 15 H38"/>
+      <path d="M68 7 L73 14 L79 7 M73 14 L73 23 M90 8 q-7 7 0 14 q7 -7 0 -14 M100 8 q-2 15 5 14 q6 0 4 -14"/>
+      <path d="M58 4 Q60 40 59 74" stroke-width="2"/>
+      ${tally(rec.her, 8, 30, 7)}${tally(rec.you, 68, 30, 99)}</g>
+      <g fill="none" stroke="#c23b2a" stroke-width="1.6" stroke-linecap="round">${sc}</g></svg>`;
   }
 
-  // --------------------------------------------------------------- moisture
-  function moistStep(sun) {
-    const evap = 0.00017 * sun;
-    const kh = 0.12, kv = 0.07;
-    for (let y = 1; y < H - 1; y++) {
-      const row = y * W;
-      for (let x = 0; x < W; x++) {
-        const i = row + x;
-        if (type[i] !== SAND) continue;
-        let mi = m[i];
-        const u = type[i - W], d = type[i + W];
-        const l = x > 0 ? type[i - 1] : ROCK, r = x < W - 1 ? type[i + 1] : ROCK;
-        if (u === WATER || l === WATER || r === WATER || d === WATER) {
-          if (mi < 1) mi += (1 - mi) * 0.12; else mi += (1 - mi) * 0.3;
-        } else if (u === AIR || l === AIR || r === AIR) {
-          mi -= evap; if (mi < 0) mi = 0;
-        }
-        if (r === SAND) { const f = kh * (mi - m[i + 1]); mi -= f; m[i + 1] += f; }
-        if (d === SAND) {
-          // water above what the grains can hold drains down; the rest stays
-          // put until the sun has it. Upward, it only climbs so far.
-          let f = kv * (mi - m[i + W] + grav);
-          if (f > 0) {
-            const free = (mi - HOLD) * 0.5;
-            if (free <= 0) f = 0; else if (f > free) f = free;
-            if (mi > SOAK) f += 0.1 * (mi - SOAK);
-          }
-          mi -= f; let mb = m[i + W] + f; if (mb > 1.5) mb = 1.5; m[i + W] = mb;
-        }
-        m[i] = mi;
-      }
-    }
-  }
-
-  // ------------------------------------------------------------------- sand
-  function swap(i, j) {
-    const t = type[i]; type[i] = type[j]; type[j] = t;
-    const a = m[i]; m[i] = m[j]; m[j] = a;
-    const c = tint[i]; tint[i] = tint[j]; tint[j] = c;
-    const s = seaA[i]; seaA[i] = seaA[j]; seaA[j] = s;
-  }
-  const solid = (t) => t === SAND || t === ROCK;
-
-  function sandStep() {
-    const ltr = (steps & 1) === 0;
-    const agit = calm ? 0.03 : 0.07;
-    for (let y = H - 2; y >= 0; y--) {
-      const row = y * W;
-      for (let k = 0; k < W; k++) {
-        const x = ltr ? k : W - 1 - k;
-        const i = row + x;
-        if (type[i] !== SAND) continue;
-        const b = i + W, tb = type[b], mi = m[i];
-        if (tb === AIR || tb === WATER) {
-          if (tb === AIR && mi >= DRY && mi <= SOAK) {
-            if ((x > 0 && type[i - 1] === SAND && solid(type[b - 1])) ||
-                (x < W - 1 && type[i + 1] === SAND && solid(type[b + 1]))) continue;
-          }
-          if (tb === WATER && rnd() < 0.45) continue;
-          swap(i, b);
-          continue;
-        }
-        if (mi < DRY) {
-          const d = rnd() < 0.5 ? -1 : 1;
-          let moved = false;
-          for (let q = 0; q < 2 && !moved; q++) {
-            const dd = q ? -d : d, nx = x + dd;
-            if (nx < 0 || nx >= W) continue;
-            if (!solid(type[i + dd]) && !solid(type[b + dd])) { swap(i, b + dd); moved = true; }
-          }
-          if (!moved && rnd() < 0.5) {
-            const nx2 = x + 2 * d;
-            if (nx2 >= 0 && nx2 < W && !solid(type[i + d]) && !solid(type[i + 2 * d]) && !solid(type[b + 2 * d])) swap(i, i + d);
-          }
-        } else if (mi > SOAK) {
-          const d = rnd() < 0.5 ? -1 : 1;
-          const p = Math.min(0.5, (mi - SOAK) * 2) + 0.004;
-          if (rnd() < p) {
-            for (let q = 0; q < 2; q++) {
-              const dd = q ? -d : d, nx = x + dd;
-              if (nx < 0 || nx >= W) continue;
-              if (!solid(type[i + dd]) && !solid(type[b + dd])) { swap(i, b + dd); break; }
-            }
-          } else if (rnd() < agit) {
-            const nx4 = x + 4 * d;
-            if (nx4 >= 0 && nx4 < W && type[i + d] === WATER && seaA[i + d] && !solid(type[i + 2 * d]) &&
-                !solid(type[i + 3 * d]) && !solid(type[i + 4 * d]) && !solid(type[b + 4 * d])) swap(i, i + d);
-          }
-        }
-      }
-    }
-  }
-
-  // ------------------------------------------------------------ loose water
-  function waterStep() {
-    const ltr = (steps & 1) === 1;
-    for (let y = H - 2; y >= 0; y--) {
-      const row = y * W;
-      for (let k = 0; k < W; k++) {
-        const x = ltr ? k : W - 1 - k;
-        const i = row + x;
-        if (type[i] !== WATER || seaA[i]) continue;
-        const b = i + W, tb = type[b];
-        if (tb === AIR) { swap(i, b); continue; }
-        if (tb === WATER && seaA[b]) { type[i] = AIR; continue; }
-        const d = rnd() < 0.5 ? -1 : 1;
-        let moved = false;
-        for (let q = 0; q < 2 && !moved; q++) {
-          const dd = q ? -d : d, nx = x + dd;
-          if (nx < 0 || nx >= W) continue;
-          if (type[i + dd] === AIR && type[b + dd] === AIR) { swap(i, b + dd); moved = true; }
-        }
-        if (moved) continue;
-        if (tb === SAND && m[b] < 0.97 && rnd() < 0.1) { type[i] = AIR; m[b] += 0.35; continue; }
-        const nx = x + d;
-        if (nx >= 0 && nx < W && type[i + d] === AIR) { swap(i, i + d); continue; }
-        if (rnd() < 0.0004) type[i] = AIR;
-      }
-    }
-  }
-
-  // seepage into anything dug below the water table, and the strand line
-  function seepStep(yl) {
-    for (let k = 0; k < 14; k++) {
-      const x = 1 + ((rnd() * (W - 2)) | 0), y = yl + 1 + ((rnd() * (H - 3 - yl)) | 0);
-      if (y >= H - 1) continue;
-      const i = y * W + x;
-      if (type[i] !== AIR) continue;
-      const b = type[i + W] === SAND && m[i + W] > 0.97;
-      const s = (type[i - 1] === SAND && m[i - 1] > 0.97) || (type[i + 1] === SAND && m[i + 1] > 0.97);
-      if (b && (s || rnd() < 0.3)) type[i] = WATER;
-    }
-    // strand line: weed left where the highest water reached
-    if (tideT > RISE - 14 && tideT < RISE + 6 && rnd() < 0.05) {
-      for (let x = W - 1; x >= 1; x--) {
-        const i = yl * W + x;
-        if (type[i] === SAND) { if (rnd() < 0.7) tint[i - (type[i - W] === SAND ? W : 0)] = 6; break; }
-        if (type[i] !== WATER) break;
-      }
-    }
-    // weed and loose things under water wash clean
-    for (let k = 0; k < 30; k++) {
-      const i = (rnd() * W * (H - 1)) | 0;
-      if (tint[i] === 6 && type[i] === SAND && i >= W && type[i - W] === WATER && tideT < RISE - 20) tint[i] = (rnd() * 4) | 0;
-    }
-  }
-
-  // ------------------------------------------------------------------ tools
-  function surfY(x, from) {
-    x = clamp(x, 0, W - 1);
-    for (let y = from || 0; y < H; y++) { const t = type[y * W + x]; if (t === SAND || t === ROCK) return y; }
-    return H - 1;
-  }
-
-  // one row of the bucket's shape: list of column offsets (r = 0 is the top)
-  function mouldRow(r) {
-    const hw = (mouldW - 1) >> 1;
-    const cren = mouldH >= 11 ? 2 : 1;
-    const top = hw - 1;
-    const half = r < cren ? top : Math.round(top + (hw - top) * (r - cren) / Math.max(1, mouldH - 1 - cren));
-    const out = [];
-    for (let c = -half; c <= half; c++) {
-      if (r < cren) {
-        const a = c + half;
-        if (mouldW >= 11 ? (a % 3 === 2) : (a % 2 === 1)) continue;
-      }
-      out.push(c);
-    }
-    return out;
-  }
-
-  function mould(cx, quiet) {
-    const hw = (mouldW - 1) >> 1;
-    cx = clamp(cx, hw + 1, W - hw - 2);
-    if (sandN < mouldW) { nope(1); return false; }
-    let top = H;
-    for (let c = -hw; c <= hw; c++) top = Math.min(top, surfY(cx + c));
-    if (top - mouldH < 2) { nope(1); return false; }
-    const mm = clamp(sandM / sandN, 0, 1.25);
-    let built = 0;
-    for (let r = mouldH - 1; r >= 0; r--) {
-      const cols = mouldRow(r);
-      if (sandN < cols.length) break;
-      const y = top - mouldH + r;
-      for (const c of cols) {
-        const i = y * W + cx + c;
-        type[i] = SAND; m[i] = Math.max(0, mm + (rnd() - 0.5) * 0.05); tint[i] = (rnd() * 4) | 0; seaA[i] = 0;
-      }
-      sandN -= cols.length; sandM -= mm * cols.length; built++;
-      if (r === mouldH - 1) {
-        // bed it in: no daylight under the rim on a slope
-        for (const c of cols) for (let yy = y + 1; yy < y + 9 && yy < H - 1; yy++) {
-          const j = yy * W + cx + c;
-          if (type[j] === SAND || type[j] === ROCK) break;
-          type[j] = SAND; m[j] = mm; tint[j] = (rnd() * 4) | 0; seaA[j] = 0;
-        }
-      }
-    }
-    if (sandN <= 0) { sandN = 0; sandM = 0; }
-    if (built === mouldH) {
-      if (flags.length > 13) flags.splice(flags.findIndex((f) => !f.att) < 0 ? 0 : flags.findIndex((f) => !f.att), 1);
-      flags.push({ x: cx, y: top - mouldH + (mouldH >= 11 ? 2 : 1), att: true, col: flags.length % 5, ph: rnd() * 6 });
-    }
-    if (!quiet) {
-      thump();
-      tell(mm < DRY ? 'Too dry. It runs.' : mm > SOAK ? 'Too wet. It slumps.' : 'It stands.');
-    }
-    icons();
-    return true;
-  }
-
-  function dig(cx, cy) {
-    const r = digR, r2 = r * r;
-    let got = 0;
-    for (let dy = -Math.ceil(r); dy <= Math.ceil(r); dy++) {
-      for (let dx = -Math.ceil(r); dx <= Math.ceil(r); dx++) {
-        if (dx * dx + dy * dy > r2) continue;
-        const x = cx + dx, y = cy + dy;
-        if (x < 0 || x >= W || y < 1 || y >= H - 1) continue;
-        const i = y * W + x;
-        if (type[i] !== SAND) continue;
-        type[i] = AIR; tint[i] = 0;
-        if (sandN < sandCap) { sandN++; sandM += Math.min(m[i], 1.25); }
-        m[i] = 0; got++;
-      }
-    }
-    if (got) { scrape(got); if ((frame & 7) === 0) icons(); }
-    return got;
-  }
-
-  function pourSand(cx, cy) {
-    if (sandN <= 0) return;
-    const mm = clamp(sandM / sandN, 0, 1.25);
-    for (let k = 0; k < 3 && sandN > 0; k++) {
-      const x = cx + ((rnd() * 3) | 0) - 1, y = cy + ((rnd() * 2) | 0);
-      if (x < 0 || x >= W || y < 1 || y >= H - 1) continue;
-      const i = y * W + x;
-      if (type[i] !== AIR && type[i] !== WATER) continue;
-      type[i] = SAND; m[i] = mm; tint[i] = (rnd() * 4) | 0; seaA[i] = 0;
-      sandN--; sandM -= mm;
-    }
-    if (sandN <= 0) { sandN = 0; sandM = 0; }
-    hiss(0.5);
-  }
-
-  function pail(cx, cy) {
-    if (cx < 0 || cx >= W || cy < 1 || cy >= H - 1) return;
-    let wet = false;
-    for (let dy = -1; dy <= 1 && !wet; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const x = cx + dx, y = cy + dy;
-      if (x < 0 || x >= W || y < 1 || y >= H - 1) continue;
-      const i = y * W + x;
-      if (type[i] === WATER) {
-        wet = true;
-        if (pailN < pailCap) { pailN = Math.min(pailCap, pailN + 3); if (!seaA[i]) type[i] = AIR; glug(); }
-        break;
-      }
-    }
-    if (!wet && pailN > 0 && (frame & 1) === 0) {
-      const i = cy * W + clamp(cx + ((rnd() * 3) | 0) - 1, 0, W - 1);
-      if (type[i] === AIR) { type[i] = WATER; seaA[i] = 0; pailN--; trickle(1); }
-    }
-  }
-
-  let nopeT = 0;
-  function nope(i) { nopeT = 18; btns[i].style.transform = 'translateX(3px)'; setTimeout(() => { btns[i].style.transform = ''; }, 120); }
-  let lastSaid = '';
-  function tell(s) { if (s !== lastSaid) { lastSaid = s; say.textContent = s; } }
-
-  // ------------------------------------------------------------------ flags
-  function flagStep() {
-    for (const f of flags) {
-      if (f.att) {
-        if (f.y < 1 || type[f.y * W + f.x] !== SAND || type[(f.y - 1) * W + f.x] === SAND) f.att = false;
-        continue;
-      }
-      if (f.y >= H - 2) continue;
-      const here = type[f.y * W + f.x], below = type[(f.y + 1) * W + f.x];
-      if (here === SAND && f.y > 1) f.y--;
-      else if (here === WATER) {
-        if (type[(f.y - 1) * W + f.x] === WATER) f.y--;
-        else if (rnd() < 0.04) { const nx = f.x + (rnd() < 0.7 ? -1 : 1); if (nx > 0 && nx < W - 1 && !solid(type[f.y * W + nx])) f.x = nx; }
-      } else if (below === AIR) f.y++;
-      else if (below === WATER && rnd() < 0.5) f.y++;
-    }
-  }
-
-  // ------------------------------------------------------------------- crab
-  function crabStep() {
-    if (!crab) {
-      crabWait -= 1 / 60;
-      if (crabWait <= 0) crab = { x: 0, y: surfY(0), dir: 1, v: 0.11, pause: 0, flee: 0, leg: 0 };
-      return;
-    }
-    const c = crab;
-    if (c.pause > 0) { c.pause -= 1 / 60; if (c.flee <= 0) return; }
-    const col = clamp(Math.round(c.x), 0, W - 1);
-    const cur = surfY(col);
-    c.y = cur;
-    const wetHere = cur > 2 && type[(cur - 1) * W + col] === WATER && type[(cur - 2) * W + col] === WATER;
-    if (wetHere) { c.dir = -1; c.flee = Math.max(c.flee, 1); }
-    const v = c.flee > 0 ? 0.42 : c.v;
-    if (c.flee > 0) c.flee -= 1 / 60;
-    const nx = c.x + c.dir * v, ncol = Math.round(nx);
-    if (ncol < -3) { crab = null; crabWait = 30 + rnd() * 40; return; }
-    if (ncol >= W - 2) { c.dir = -1; return; }
-    if (ncol !== col && ncol >= 0) {
-      const ns = surfY(ncol);
-      if (cur - ns > 3) {
-        if (c.flee <= 0 && rnd() < 0.45) {
-          // it goes through, not round
-          for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 3; dx++) {
-            const x = ncol + dx * c.dir, y = cur - 1 - dy;
-            if (x < 1 || x >= W - 1 || y < 1) continue;
-            const i = y * W + x;
-            if (type[i] === SAND) { type[i] = AIR; const bx = clamp(col - c.dir * (2 + dx), 1, W - 2), by = surfY(bx) - 1; if (by > 1) { const j = by * W + bx; type[j] = SAND; m[j] = m[i]; tint[j] = tint[i] & 3; } m[i] = 0; }
-          }
-          c.pause = 0.5; click();
-        } else c.dir = -c.dir;
-        return;
-      }
-      if (ns > 2 && type[(ns - 1) * W + ncol] === WATER && type[(ns - 2) * W + ncol] === WATER && c.dir > 0) {
-        c.dir = -1; c.pause = 1 + rnd() * 2; return;
-      }
-    }
-    c.x = nx; c.leg += v * 3;
-    if (c.flee <= 0 && rnd() < 0.006) { c.pause = 0.6 + rnd() * 2.5; if (rnd() < 0.3) c.dir = -c.dir; }
-  }
-
-  // ------------------------------------------------------------------ sound
-  let ac = null, master, surfG, surfF, pourG, hissG, noiseBuf, lastScrape = 0, lastGlug = 0, gullAt = 0;
-  function audio() {
+  // ---------- sound ----------
+  let ac = null, noiseBuf = null;
+  function wake() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ac = new AC();
-    master = ac.createGain(); master.gain.value = 0.6; master.connect(ac.destination);
-    noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const loop = (filterType, freq, q) => {
-      const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
-      const f = ac.createBiquadFilter(); f.type = filterType; f.frequency.value = freq; f.Q.value = q;
-      const g = ac.createGain(); g.gain.value = 0;
-      s.connect(f); f.connect(g); g.connect(master); s.start();
-      return [g, f];
-    };
-    [surfG, surfF] = loop('lowpass', 500, 0.4);
-    [pourG] = loop('bandpass', 2400, 2.5);
-    [hissG] = loop('highpass', 5200, 0.5);
-    gullAt = ac.currentTime + 14 + Math.random() * 20;
   }
-  function burst(freq, q, vol, dur, kind) {
+  function burst(f, q, vol, dur, when) {
     if (!ac) return;
-    const s = ac.createBufferSource(); s.buffer = noiseBuf;
-    const f = ac.createBiquadFilter(); f.type = kind || 'bandpass'; f.frequency.value = freq; f.Q.value = q;
-    const g = ac.createGain(); const t = ac.currentTime;
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 1.5, dur + 0.05);
+    const t = ac.currentTime + (when || 0);
+    const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+    const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q;
+    const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(b); b.connect(g); g.connect(ac.destination);
+    s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
   }
-  function scrape(n) { if (!ac || ac.currentTime - lastScrape < 0.07) return; lastScrape = ac.currentTime; burst(1500 + Math.random() * 900, 1.2, Math.min(0.3, 0.06 + n * 0.012), 0.12); }
-  function thump() {
+  function thump(when) {
     if (!ac) return;
-    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-    o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.16);
-    g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.25);
-    burst(700, 0.7, 0.3, 0.14);
+    const t = ac.currentTime + (when || 0);
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.09);
+    g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.14);
   }
-  function hiss(v) { if (hissG) hissG.gain.setTargetAtTime(0.05 * v, ac.currentTime, 0.02); }
-  function trickle(v) { if (pourG) pourG.gain.setTargetAtTime(0.09 * v, ac.currentTime, 0.02); }
-  function glug() {
-    if (!ac || ac.currentTime - lastGlug < 0.13) return; lastGlug = ac.currentTime;
-    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-    o.frequency.setValueAtTime(240 + Math.random() * 120, t); o.frequency.exponentialRampToValueAtTime(620, t + 0.08);
-    g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.12);
-  }
-  function click() {
+  const sFlip = () => burst(2600, 1.2, 0.16, 0.06);
+  const sTake = () => { burst(1800, 1, 0.14, 0.07); burst(1800, 1, 0.14, 0.07, 0.09); thump(0.1); };
+  const sScribble = () => { for (let i = 0; i < 4; i++) burst(4200, 3, 0.07, 0.11, i * 0.13); };
+  // a small voice: sawtooth through two formants
+  function voice(notes) {
     if (!ac) return;
-    for (let k = 0; k < 2; k++) burst(3200, 6, 0.18, 0.03 + k * 0.01);
-  }
-  function gull() {
-    if (!ac) return;
-    const t0 = ac.currentTime, n = 2 + ((Math.random() * 3) | 0);
-    for (let k = 0; k < n; k++) {
-      const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(), t = t0 + k * 0.34;
-      o.type = 'sawtooth'; o.frequency.setValueAtTime(1250, t); o.frequency.linearRampToValueAtTime(1500, t + 0.06); o.frequency.exponentialRampToValueAtTime(880, t + 0.26);
-      f.type = 'bandpass'; f.frequency.value = 2100; f.Q.value = 3;
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.035, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.28);
-      o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + 0.3);
+    const t0 = ac.currentTime + 0.05;
+    for (const [at, f, dur, slide] of notes) {
+      const t = t0 + at;
+      const o = ac.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(f * slide, t + dur);
+      const f1 = ac.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 1000; f1.Q.value = 4;
+      const f2 = ac.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.value = 2900; f2.Q.value = 6;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.03);
+      g.gain.setValueAtTime(0.22, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+      o.connect(f1); o.connect(f2); f1.connect(g); f2.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + dur + 0.02);
     }
   }
-  let prevLevel = 0;
-  function soundFrame() {
-    if (!ac) return;
-    const vel = Math.abs(level - prevLevel) * 60; prevLevel = level;
-    const t = ac.currentTime;
-    surfG.gain.setTargetAtTime(0.035 + Math.min(0.22, vel * 0.12) * (0.6 + 0.4 * tideS), t, 0.25);
-    surfF.frequency.setTargetAtTime(380 + Math.min(1900, vel * 900), t, 0.3);
-    pourG.gain.setTargetAtTime(0, t, 0.08); hissG.gain.setTargetAtTime(0, t, 0.08);
-    if (t > gullAt) { gull(); gullAt = t + 22 + Math.random() * 45; }
+  const sTaunt = () => voice([[0, 784, 0.27], [0.3, 784, 0.27], [0.6, 659, 0.27], [0.9, 880, 0.14], [1.05, 784, 0.27], [1.35, 659, 0.45]]);
+  const sHa = () => voice([[0, 700, 0.12, 1.25]]);
+  const sHmm = () => voice([[0, 520, 0.3, 0.8]]);
+  const sWail = () => voice([[0, 620, 0.5, 0.8], [0.6, 600, 0.7, 0.7]]);
+
+  // ---------- speech ----------
+  let sayT = 0;
+  function say(t, ms) {
+    clearTimeout(sayT);
+    sayEl.textContent = t;
+    sayEl.classList.add('on');
+    sayT = setTimeout(() => sayEl.classList.remove('on'), ms || 2400 + t.length * 45);
+  }
+  const LINES = {
+    herYes: ['YES.', 'I knew it. I KNEW it.', 'that\u2019s mine.', 'I\u2019m really good at this.', 'ha!', 'another one for me.'],
+    herNo: ['hmm.', 'not that one.', 'oh.', 'bum.', 'I nearly knew that.'],
+    slip: ['it MOVED.', 'no! it was THERE before.', 'somebody moved it.'],
+    youYes: ['\u2026lucky.', 'ok. ok.', 'you\u2019re not allowed to be good.', 'that was a fluke.', 'fine.'],
+    youLead: ['you\u2019re winning. stop winning.', 'this isn\u2019t fair, you\u2019re old.', 'I\u2019m not losing. I\u2019m just behind.'],
+    youNo: ['ha.', 'nope!', 'my go.', 'wrong!', 'my turn my turn.'],
+    near: ['SO close. I know where it is!', 'nearly! it\u2019s the one next to it!', 'ooh. not quite. MY go.'],
+    there1: ['it was RIGHT there!', 'you forgot! I didn\u2019t forget.', 'ha! I know where that one is.'],
+    there2: ['you SAW that one.', 'hang on. you turned that one over before.', 'you did know that one.'],
+    there3: ['\u2026are you letting me?', 'you did that on PURPOSE.', 'you\u2019re not trying. I can tell.'],
+    gift1: ['you didn\u2019t see it!! ha!', 'you missed one. I\u2019m not saying where.'],
+    gift2: ['you saw that. I KNOW you saw that.', 'why didn\u2019t you take it?'],
+    looked1: ['you already looked at that one.', 'that one AGAIN?', 'we know what that one is.'],
+    looked2: ['you keep turning over the same ones.', 'why do you keep picking that one?', 'pick a NEW one. you\u2019re being weird.'],
+    behind: ['you haven\u2019t got hardly ANY.', 'you\u2019re not very good today.', 'are you even playing?', 'you\u2019re being rubbish on purpose.'],
+    fast: ['you\u2019re not even LOOKING.', 'you have to LOOK at them.'],
+    slow: ['you took AGES and still got it wrong.', 'all that thinking!'],
+    cheat: ['wait. that one didn\u2019t count. my hand slipped.', 'that wasn\u2019t my real go. this is my real go.', 'I wasn\u2019t ready. I get another one.'],
+    caught: ['FINE. it counted.', 'I was only checking it.', 'you\u2019re so STRICT.'],
+    quit: ['you\u2019re LETTING me. I\u2019m not playing.', 'you\u2019re doing it on purpose. I\u2019m NOT playing.']
+  };
+  const lastLine = {};
+  function line(k) {
+    let l, n = 0;
+    do { l = pick(LINES[k]); } while (l === lastLine[k] && ++n < 6);
+    lastLine[k] = l; return l;
   }
 
-  // ----------------------------------------------------------------- render
-  const SHELL = hex('#fff4ea'), WEED = hex('#4a5a2c');
-  function paintGrid(yl) {
-    const t3 = (steps / 9) | 0;
-    let o = 0;
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++, o += 4) {
-        const i = y * W + x, t = type[i];
-        if (t === AIR) { px[o + 3] = 0; continue; }
-        if (t === SAND) {
-          const tn = tint[i];
-          if (tn === 5) { px[o] = SHELL[0]; px[o + 1] = SHELL[1]; px[o + 2] = SHELL[2]; }
-          else if (tn === 6) { px[o] = WEED[0]; px[o + 1] = WEED[1]; px[o + 2] = WEED[2]; }
-          else {
-            let k = (m[i] * (LUTN - 1) / 1.3) | 0; if (k > LUTN - 1) k = LUTN - 1; if (k < 0) k = 0;
-            const q = (k * 4 + (tn & 3)) * 3;
-            px[o] = sandLUT[q]; px[o + 1] = sandLUT[q + 1]; px[o + 2] = sandLUT[q + 2];
-          }
-          px[o + 3] = 255;
-        } else if (t === WATER) {
-          const up = y > 0 ? type[i - W] : AIR;
-          if (!seaA[i]) {
-            px[o] = LOOSE[0]; px[o + 1] = LOOSE[1]; px[o + 2] = LOOSE[2]; px[o + 3] = 215;
-          } else if (up === AIR) {
-            const foam = (x > 0 && type[i - 1] === SAND) || type[i + W] === SAND || ((x * 7 + t3 + ((x / 5) | 0) * 3) % 11) < 3;
-            if (foam) { px[o] = 255; px[o + 1] = 255; px[o + 2] = 250; px[o + 3] = 245; }
-            else { px[o] = 150; px[o + 1] = 232; px[o + 2] = 214; px[o + 3] = 235; }
-          } else {
-            const d = clamp((y - yl) / (hbRel * 0.8), 0, 1);
-            px[o] = lerp(SEA_TOP[0], SEA_DEEP[0], d); px[o + 1] = lerp(SEA_TOP[1], SEA_DEEP[1], d); px[o + 2] = lerp(SEA_TOP[2], SEA_DEEP[2], d);
-            px[o + 3] = 222;
-          }
-        } else {
-          const band = ((y + ((x / 9) | 0)) % 5 === 0) ? 10 : 0, tn = tint[i] * 3;
-          px[o] = 78 - band + tn; px[o + 1] = 70 - band + tn; px[o + 2] = 84 - band + tn; px[o + 3] = 255;
-        }
-      }
-    }
-    gctx.putImageData(img, 0, 0);
+  // ---------- timing ----------
+  function sleep(ms) {
+    const g = G.gen;
+    return new Promise((res, rej) => setTimeout(() => (g === G.gen ? res() : rej(STOP)), still.matches ? ms * 0.8 : ms));
   }
+  function run(fn) { fn().catch(e => { if (e !== STOP) throw e; }); }
 
-  const CRAB = ['k.......k', '.c.....c.', 'cc.ccc.cc', '.ccccccc.', '..ccccc..'];
-  const FLAGCOL = ['#e8412c', '#ffd23c', '#2f6fd6', '#ff8fb3', '#ffffff'];
-
-  function render(yl) {
-    const w = clamp((tideS - 0.35) / 0.65, 0, 1), dusk = w * w * (3 - 2 * w);
-    // sky, in flat bands
-    const skyRows = Math.max(8, H - 1 - Math.round(lowL) - 1);
-    const bands = DAY.map((c, k) => mix(c, DUSK[k], dusk));
-    document.body.style.background = css(bands[0]);
-    octx.clearRect(0, 0, W, H);
-    for (let k = 0; k < 6; k++) {
-      const a = Math.round(skyRows * Math.pow(k / 6, 0.8)), b = k === 5 ? H : Math.round(skyRows * Math.pow((k + 1) / 6, 0.8));
-      octx.fillStyle = css(bands[k]); octx.fillRect(0, a, W, b - a);
+  // ---------- cards ----------
+  function build() {
+    table.textContent = '';
+    G.cards = [];
+    for (let i = 0; i < 24; i++) {
+      const el = document.createElement('button');
+      el.type = 'button'; el.className = 'card';
+      el.innerHTML = '<span class="in"><span class="back"></span><span class="face"></span></span>';
+      const c = { el, face: el.querySelector('.face'), i };
+      el.addEventListener('click', () => onCard(c));
+      el.addEventListener('pointerenter', () => { pointer.card = c; });
+      el.addEventListener('focus', () => { pointer.x = c.cx; pointer.y = c.cy; pointer.t = performance.now(); });
+      table.appendChild(el);
+      G.cards.push(c);
     }
-    // sun
-    const sr = Math.max(5, Math.round(W / 20));
-    const sx = Math.round(W * (0.74 + 0.1 * tideS)), sy = Math.round(lerp(Math.max(sr + 4, (H - hb) * 0.16), H - 1 - lowL - (hb - lowL) * 0.55, tideS));
-    octx.fillStyle = css(mix(hex('#fffbe0'), hex('#ff5a3c'), dusk));
-    for (let dy = -sr; dy <= sr; dy++) { const hwid = Math.round(Math.sqrt(sr * sr - dy * dy)); octx.fillRect(sx - hwid, sy + dy, hwid * 2 + 1, 1); }
-    // clouds
-    octx.fillStyle = css(mix(hex('#ffffff'), hex('#ffd0b8'), dusk), 0.92);
-    for (const c of clouds) {
-      const x = Math.round(c.x), y = Math.round(c.y), cw = Math.round(c.w);
-      octx.fillRect(x, y, cw, 2); octx.fillRect(x + 2, y - 1, cw - 6, 1); octx.fillRect(x + 4, y - 2, Math.max(2, cw - 12), 1); octx.fillRect(x - 2, y + 1, cw + 2, 1);
-    }
-    // tide pole
-    const pxl = W - 7, ptop = H - 1 - (hb + 9);
-    for (let y = ptop; y < H - 1; y++) {
-      octx.fillStyle = (((H - 1 - y) / 4) | 0) % 2 ? '#e8412c' : '#fff7e2';
-      octx.fillRect(pxl, y, 2, 1);
-    }
-    octx.fillStyle = '#1d2b3a'; octx.fillRect(pxl - 1, ptop - 1, 4, 1);
-    // windbreak
-    const wn = Math.max(8, Math.round(W * 0.09)), wh = Math.max(5, Math.round(W / 24));
-    let wg = H;
-    for (let k = 0; k <= wn; k += 4) wg = Math.min(wg, surfY(3 + k));
-    for (let k = 0; k <= wn; k++) {
-      const x = 3 + k;
-      if (k % 4 === 0) { const g = surfY(x); octx.fillStyle = '#6b4a2b'; octx.fillRect(x, wg - wh - 2, 1, g - wg + wh + 3); }
-      else { octx.fillStyle = ((k / 3) | 0) % 2 ? '#e8412c' : '#fff7e2'; octx.fillRect(x, wg - wh, 1, wh - 1); }
-    }
-    // the beach itself
-    octx.drawImage(gcv, 0, 0);
-    // flags
-    const tt = steps / 60;
-    for (const f of flags) {
-      const col = FLAGCOL[f.col];
-      if (f.att) {
-        const ph = calm ? 0 : Math.floor(tt * 4 + f.ph) % 2;
-        octx.fillStyle = '#1d2b3a'; octx.fillRect(f.x, f.y - 5, 1, 5);
-        octx.fillStyle = col; octx.fillRect(f.x + 1, f.y - 5, 2, 1); octx.fillRect(f.x + 1, f.y - 4, ph ? 3 : 2, 1); octx.fillRect(f.x + 1 + ph, f.y - 3, 1, ph);
-      } else {
-        octx.fillStyle = '#1d2b3a'; octx.fillRect(f.x - 2, f.y, 5, 1);
-        octx.fillStyle = col; octx.fillRect(f.x + 1, f.y - 1, 2, 1);
-      }
-    }
-    // crab
-    if (crab && crab.x > -4) {
-      const cx = Math.round(crab.x) - 4, cy = crab.y - 5, lg = Math.floor(crab.leg) % 2;
-      for (let r = 0; r < 5; r++) for (let q = 0; q < 9; q++) {
-        const ch = CRAB[r][q]; if (ch === '.') continue;
-        octx.fillStyle = ch === 'k' ? '#1d2b3a' : '#e8582c'; octx.fillRect(cx + q, cy + r - (r === 0 ? 0 : 0), 1, 1);
-      }
-      octx.fillStyle = '#b53a1c';
-      for (let q = 0; q < 4; q++) octx.fillRect(cx + (lg ? 0 : 1) + q * 2 + (q > 1 ? 1 : 0), cy + 5 - 1 + (q % 2 === lg ? 0 : 0), 1, 1);
-    }
-    // evening light
-    if (dusk > 0.01) {
-      octx.globalCompositeOperation = 'multiply';
-      octx.fillStyle = css([255, 196, 160], dusk * 0.55);
-      octx.fillRect(0, 0, W, H);
-      octx.globalCompositeOperation = 'source-over';
-    }
-    // where the hand is
-    const hv = key.shown ? key : hover;
-    if (hv) {
-      octx.fillStyle = 'rgba(29,43,58,0.55)';
-      if (tool === 1 && !anyDown()) {
-        const hw = (mouldW - 1) >> 1, cx = clamp(hv.x, hw + 1, W - hw - 2);
-        let top = H; for (let c = -hw; c <= hw; c++) top = Math.min(top, surfY(cx + c));
-        octx.fillStyle = sandN >= mouldW ? 'rgba(255,255,255,0.5)' : 'rgba(29,43,58,0.25)';
-        for (let r = 0; r < mouldH; r++) { const cols = mouldRow(r); const y = top - mouldH + r; for (const c of cols) if (r < 2 || r === mouldH - 1 || c === cols[0] || c === cols[cols.length - 1]) octx.fillRect(cx + c, y, 1, 1); }
-      } else {
-        const r = tool === 0 ? Math.ceil(digR) : 1;
-        octx.fillRect(hv.x - r, hv.y - r - 1, 1, 1); octx.fillRect(hv.x + r, hv.y - r - 1, 1, 1);
-        octx.fillRect(hv.x - r, hv.y + r + 1, 1, 1); octx.fillRect(hv.x + r, hv.y + r + 1, 1, 1);
-      }
-      if (key.shown) { octx.fillStyle = '#e8412c'; octx.fillRect(key.x, key.y, 1, 1); }
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = css(bands[0]); ctx.fillRect(0, 0, VW, VH);
-    ctx.drawImage(ocv, 0, oy, W * cell, H * cell);
   }
-
-  // button pictures, drawn on a 12 by 12 grid
-  function icons() {
-    const INK = '#1d2b3a';
-    btns.forEach((b, k) => {
-      const c = b.firstElementChild, g = c.getContext('2d');
-      g.clearRect(0, 0, 96, 96);
-      const p = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x * 8, y * 8, w * 8, h * 8); };
-      if (k === 0) {
-        for (let q = 0; q < 6; q++) p(10 - q, 1 + q, 2, 1, '#8a5a2c');
-        p(9, 0, 3, 1, INK); p(11, 0, 1, 3, INK);
-        p(2, 6, 4, 1, '#c9ced6'); p(1, 7, 5, 1, '#c9ced6'); p(1, 8, 4, 1, '#aab1bc'); p(1, 9, 3, 1, '#aab1bc'); p(1, 10, 2, 1, '#8d95a3'); p(1, 11, 1, 1, '#8d95a3');
-      } else {
-        const body = k === 1 ? '#e8412c' : '#2f6fd6';
-        const frac = k === 1 ? sandN / sandCap : pailN / pailCap;
-        const mm = sandN > 0 ? clamp(sandM / sandN, 0, 1.25) : 0;
-        const lk = Math.min(LUTN - 1, (mm * (LUTN - 1) / 1.3) | 0) * 12 + 3;
-        const fill = k === 1 ? 'rgb(' + sandLUT[lk] + ',' + sandLUT[lk + 1] + ',' + sandLUT[lk + 2] + ')' : '#5fd0b6';
-        p(3, 1, 6, 1, INK); p(2, 2, 1, 2, INK); p(9, 2, 1, 2, INK);
-        const rows = 7, lit = Math.ceil(frac * rows - 0.001);
-        for (let r = 0; r < rows; r++) {
-          const inset = r < 3 ? 1 : r < 6 ? 2 : 3;
-          p(inset, 4 + r, 12 - inset * 2, 1, body);
-          if (rows - r <= lit) p(inset + 1, 4 + r, 12 - inset * 2 - 2, 1, fill);
-          else p(inset + 1, 4 + r, 12 - inset * 2 - 2, 1, '#fff7e2');
-        }
-        p(3, 11, 6, 1, body);
-        if (k === 2) { p(0, 5, 1, 1, body); p(11, 5, 1, 1, body); }
-      }
+  function label(c) {
+    const r = Math.floor(c.slot / cols) + 1, k = (c.slot % cols) + 1;
+    c.el.setAttribute('aria-label', c.st === 'up' ? `${c.kind}, row ${r}, column ${k}` : `face down, row ${r}, column ${k}`);
+  }
+  function reset() {
+    const kinds = [];
+    for (const k of KINDS) kinds.push(k, k);
+    for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
+    G.cards.forEach((c, i) => {
+      c.kind = kinds[i]; c.slot = i; c.st = 'deck'; c.owner = null;
+      c.mem = 0; c.seenTurn = -99; c.seen = 0; c.seenBefore = 0;
+      c.jx = rnd(-0.35, 0.35); c.jy = rnd(-0.35, 0.35); c.jr = rnd(-3.2, 3.2);
+      c.face.innerHTML = `<svg viewBox="0 0 100 100">${PICS[c.kind]()}</svg>`;
+      c.el.className = 'card'; c.el.disabled = true; c.el.style.zIndex = 1;
+      c.el.setAttribute('aria-hidden', 'true');
+      place(c);
     });
   }
-
-  // ------------------------------------------------------------------ input
-  const anyDown = () => ptrs.size > 0;
-  function toCell(e) {
-    const r = cv.getBoundingClientRect();
-    return { x: Math.floor((e.clientX - r.left) / cell), y: Math.floor((e.clientY - r.top - oy) / cell) };
+  const mate = c => G.cards.find(o => o !== c && o.kind === c.kind);
+  const knows = c => c.mem > 0.45;
+  const downs = () => G.cards.filter(c => c.st === 'down');
+  function adjacent(a, b) {
+    return Math.abs(a.slot % cols - b.slot % cols) <= 1 && Math.abs(Math.floor(a.slot / cols) - Math.floor(b.slot / cols)) <= 1;
   }
-  function setTool(k) {
-    tool = k;
-    btns.forEach((b, i) => b.setAttribute('aria-pressed', i === k ? 'true' : 'false'));
+  function reveal(c) {
+    c.seenBefore = c.seen; c.prevTurn = c.seenTurn;
+    c.st = 'up'; c.el.classList.add('up'); c.el.style.zIndex = 5;
+    c.seen++; c.seenTurn = G.turnNo;
+    c.mem = Math.random() < 0.15 ? 0.6 : 1;
+    label(c); sFlip();
   }
-  btns.forEach((b, k) => b.addEventListener('click', () => { audio(); setTool(k); }));
+  function hide(c) { c.st = 'down'; c.el.classList.remove('up'); c.el.style.zIndex = 1; label(c); sFlip(); }
+  function take(a, b, owner) {
+    const k = owner === 'her' ? G.her++ : G.you++;
+    [a, b].forEach((c, j) => {
+      c.st = 'gone'; c.owner = owner; c.pk = k; c.pj = j;
+      c.el.disabled = true; c.el.setAttribute('aria-hidden', 'true');
+      c.el.classList.add(owner === 'her' ? 'hers' : 'mine');
+      c.el.style.zIndex = 10 + k * 2 + j;
+      place(c);
+    });
+    sTake();
+  }
+  function endTurn() {
+    for (const c of G.cards) if (c.st === 'down') c.mem *= 0.85;
+    G.S = Math.max(0, G.S - 0.03);
+    G.turnNo++;
+  }
+  // how plainly a card's whereabouts should be known to anyone who was looking
+  function obvious(c, turn) {
+    return clamp(1 - (G.turnNo - turn - 1) / 6, 0.15, 1) * (c.seenBefore >= 2 ? 1.25 : 1);
+  }
+  function giftPairs() {
+    const out = [];
+    for (const c of G.cards) {
+      if (c.st !== 'down' || !c.seen) continue;
+      const m = mate(c);
+      if (m.i > c.i && m.st === 'down' && m.seen && knows(c) && knows(m)) out.push([c, m]);
+    }
+    return out;
+  }
 
-  function down(id, c) {
-    audio();
-    if (crab && Math.abs(c.x - crab.x) < 6 && Math.abs(c.y - (crab.y - 3)) < 6) {
-      crab.dir = -1; crab.flee = 6; crab.pause = 0; click(); tell('The crab leaves.');
+  // ---------- her hands ----------
+  function reach(i, x, y) {
+    const h = hands[i]; h.busy = true; h.tx = x; h.ty = y;
+    return sleep(still.matches ? 120 : 420);
+  }
+  function rest(i) { const h = hands[i], r = restHand(i); h.busy = false; h.tx = r.x; h.ty = r.y; }
+  function handFor(c) { return c.cx < hcx ? 0 : 1; }
+  async function herFlip(c) {
+    const i = handFor(c);
+    look.card = c;
+    await reach(i, c.cx, c.cy - ch * 0.1);
+    reveal(c);
+    await sleep(160);
+    hands[i].tx = c.cx + (i ? 1 : -1) * cw * 0.3; hands[i].ty = c.cy - ch * 0.75;
+    return i;
+  }
+
+  // ---------- the deal ----------
+  async function deal() {
+    G.gen++;
+    G.phase = 'deal'; G.her = 0; G.you = 0; G.turnNo = 0; G.cheats = 0; G.first = null;
+    G.S = Math.min(0.6, 0.14 * rec.streak) + G.nextBase; G.nextBase = 0;
+    hands.forEach((h, i) => rest(i));
+    face.away = false; expr = null;
+    reset();
+    deck.hidden = true;
+    await sleep(60);
+    for (const c of G.cards) {
+      c.st = 'down'; place(c); label(c);
+      c.el.removeAttribute('aria-hidden');
+      burst(2200, 1, 0.07, 0.05);
+      await sleep(42);
+    }
+    await sleep(350);
+    for (const c of G.cards) c.el.disabled = false;
+    if (rec.streak >= 4) say('I\u2019ve won ' + rec.streak + ' in a row. nobody wins ' + rec.streak + ' in a row.');
+    else if (rec.streak >= 2) say('I\u2019ve won ' + rec.streak + ' in a row. you\u2019d better be REALLY trying.');
+    else say('I\u2019m going first because I\u2019m the littlest.');
+    await sleep(1500);
+    await herTurn();
+  }
+
+  // ---------- her turn ----------
+  function pickFor(excl, preferUnknown) {
+    let pool = downs().filter(c => c !== excl);
+    const un = pool.filter(c => !knows(c));
+    if (preferUnknown && un.length) pool = un;
+    const fresh = pool.filter(c => !c.seen);
+    return pick(fresh.length ? fresh : pool);
+  }
+  async function herTurn() {
+    G.phase = 'her';
+    await sleep(450);
+    let again = true;
+    while (again) {
+      again = false;
+      let a = null, b = null;
+      const kp = giftPairs();
+      if (kp.length) { [a, b] = pick(kp); }
+      else a = pickFor(null, true);
+      await sleep(rnd(250, 700));
+      const i1 = await herFlip(a);
+      if (!b) {
+        const m = mate(a);
+        b = (m.st === 'down' && knows(m)) ? m : pickFor(a, true);
+      }
+      let slipped = false;
+      if (b.kind === a.kind && Math.random() < 0.11) {
+        const nb = downs().filter(c => c !== a && c !== b && adjacent(c, b));
+        if (nb.length) { b = pick(nb); slipped = true; }
+      }
+      await sleep(b.kind === a.kind ? rnd(300, 600) : rnd(700, 1300));
+      const i2 = await herFlip(b);
+      await sleep(450);
+      if (a.kind !== b.kind && G.cheats < 2 && G.you >= G.her && G.turnNo > 3 && Math.random() < 0.4 && downs().length > 0) {
+        // she cheats, and looks to see whether you are going to say anything
+        G.cheats++;
+        say(line('cheat'), 3200);
+        setExpr({ mouth: 'side', lid: 0.1, brow: -0.3, lookYou: true }, 2600);
+        G.phase = 'cheat'; G.objected = false;
+        const m = mate(a);
+        const c3 = (m.st === 'down' && knows(m)) ? m : pickFor(null, true);
+        hide(b);
+        await reach(i2, c3.cx, c3.cy - ch * 0.5);
+        await sleep(1700);
+        if (G.objected) {
+          say(line('caught'));
+          setExpr({ mouth: 'frown', lid: 0.3, brow: 0.8 }, 2000);
+          G.S = Math.max(0, G.S - 0.3);
+          G.phase = 'her';
+          await sleep(900);
+          hide(a); rest(0); rest(1);
+          break;
+        }
+        G.phase = 'her';
+        b = c3;
+        await herFlip(b);
+        await sleep(450);
+      }
+      if (a.kind === b.kind) {
+        take(a, b, 'her');
+        say(line('herYes'), 1500); sHa();
+        setExpr({ mouth: 'grin', lid: 0.05, brow: -0.2 }, 1300);
+        face.bounce = 1;
+        rest(0); rest(1);
+        await sleep(950);
+        if (!downs().length) return finish();
+        // a walkover is its own evidence
+        if (G.her - G.you >= 5) {
+          G.S += 0.11;
+          if (G.S >= 1) return quit();
+          say(line('behind'), 2200);
+          setExpr({ mouth: 'side', lid: 0.4, under: 0.15, brow: 0.7, lookYou: true }, 2000);
+          await sleep(1600);
+        }
+        again = true;
+      } else {
+        if (slipped) { say(line('slip'), 1700); setExpr({ mouth: 'oh', lid: 0, brow: 0.6 }, 1300); }
+        else if (Math.random() < 0.6) { say(line('herNo'), 1300); setExpr({ mouth: 'flat', lid: 0.15, brow: 0.2 }, 1000); }
+        await sleep(950);
+        hide(a); hide(b); rest(0); rest(1);
+      }
+    }
+    look.card = null;
+    endTurn();
+    yourGo();
+  }
+  function yourGo() {
+    G.phase = 'you1'; G.first = null; G.gifts = giftPairs();
+  }
+
+  // ---------- your turn, and what she makes of it ----------
+  function onCard(c) {
+    wake();
+    if (G.phase === 'you1' && c.st === 'down') {
+      reveal(c); G.first = c; G.t1 = performance.now(); G.phase = 'you2';
+    } else if (G.phase === 'you2' && c.st === 'down') {
+      reveal(c); G.phase = 'busy';
+      run(() => judge(G.first, c, performance.now() - G.t1));
+    }
+  }
+  async function judge(X, Y, dt) {
+    await sleep(520);
+    if (X.kind === Y.kind) {
+      take(X, Y, 'you');
+      G.S = Math.max(0, G.S - 0.12);
+      const lead = G.you - G.her;
+      if (lead >= 3) { say(line('youLead')); setExpr({ mouth: 'wobble', lid: 0.1, brow: -1 }, 1800); }
+      else if (Math.random() < 0.75) { say(line('youYes'), 1500); setExpr({ mouth: 'flat', lid: 0.3, brow: 0.5 }, 1300); }
+      await sleep(600);
+      if (!downs().length) return finish();
+      yourGo();
       return;
     }
-    ptrs.set(id, { x: c.x, y: c.y, lx: c.x, ly: c.y, dx: c.x, dy: c.y, moved: false });
-    if (tool === 0) dig(c.x, c.y);
-  }
-  function move(id, c) {
-    const p = ptrs.get(id); if (!p) return;
-    p.x = c.x; p.y = c.y;
-    if (Math.abs(c.x - p.dx) + Math.abs(c.y - p.dy) > 3) p.moved = true;
-    if (tool === 0) {
-      const n = Math.max(Math.abs(p.x - p.lx), Math.abs(p.y - p.ly), 1);
-      for (let k = 1; k <= n; k++) dig(Math.round(lerp(p.lx, p.x, k / n)), Math.round(lerp(p.ly, p.y, k / n)));
+    const M = mate(X);
+    const hes = dt > 1400 && dt < 9000, fast = dt < 350;
+    let g = 0, why = 'plain';
+    if (M.seen > 0 && M.st === 'down') {
+      g = 0.46 * obvious(M, M.seenTurn); why = 'there';
+      if (adjacent(Y, M)) { g *= 0.25; why = 'near'; }
+      else if (Y.seenBefore > 0) g *= 1.4;
+      if (hes) g *= 0.6;
+      if (!knows(M)) { g *= 0.3; why = 'plain'; }
+    } else if (G.gifts.length && !G.gifts.some(p => p.includes(X))) {
+      g = 0.22 * Math.max(...G.gifts.map(p => Math.min(obvious(p[0], p[0].seenTurn), obvious(p[1], p[1].seenTurn))));
+      why = 'gift';
     }
-    p.lx = c.x; p.ly = c.y;
-  }
-  function up(id) {
-    const p = ptrs.get(id); if (!p) return;
-    ptrs.delete(id);
-    if (tool === 1 && !p.moved) mould(p.x);
-    icons();
-  }
-  function held() {
-    for (const p of ptrs.values()) {
-      if (tool === 0) dig(p.x, p.y);
-      else if (tool === 1) { if (p.moved) pourSand(p.x, p.y); }
-      else pail(p.x, p.y);
+    if (why !== 'there' && why !== 'near' && downs().some(c => !c.seen)) {
+      // nothing to be known yet, but there are ways of looking that are not looking
+      let w = 0;
+      if (Y.seenBefore > 0) w += 0.15 * obvious(Y, Y.prevTurn);
+      if (X.seenBefore >= 2) w += 0.08;
+      if (w > 0.1 && why === 'plain') why = 'looked';
+      g += w;
     }
-    if (ptrs.size && (frame % 6) === 0) icons();
+    if (fast) { g += 0.07; if (why === 'plain' || G.S + g > 0.4) why = 'fast'; }
+    G.S += g;
+    const S = G.S;
+    if (S >= 1) return quit();
+    if (why === 'near') { say(line('near')); setExpr({ mouth: 'grin', lid: 0.05, brow: -0.2 }, 1500); sHa(); }
+    else if (why === 'there') {
+      if (S < 0.4) { say(line(hes && Math.random() < 0.5 ? 'slow' : 'there1')); setExpr({ mouth: 'grin', lid: 0.05, brow: -0.2 }, 1500); sHa(); }
+      else if (S < 0.72) { say(line('there2')); setExpr({ mouth: 'side', lid: 0.42, under: 0.2, brow: 0.8, lookYou: true }, 2400); sHmm(); }
+      else { say(line('there3'), 3200); setExpr({ mouth: 'flat', lid: 0.55, under: 0.35, brow: 1, lookYou: true }, 3000); sHmm(); }
+    } else if (why === 'gift') {
+      if (S < 0.5) { say(line('gift1')); setExpr({ mouth: 'smug', lid: 0.2, brow: 0 }, 1500); }
+      else { say(line('gift2')); setExpr({ mouth: 'side', lid: 0.45, under: 0.2, brow: 0.9, lookYou: true }, 2400); sHmm(); }
+    } else if (why === 'fast') { say(line('fast')); setExpr({ mouth: 'flat', lid: 0.4, brow: 0.9, lookYou: true }, 2000); }
+    else if (why === 'looked') {
+      if (S < 0.5) say(line('looked1'));
+      else { say(line('looked2')); setExpr({ mouth: 'side', lid: 0.42, under: 0.2, brow: 0.8, lookYou: true }, 2400); sHmm(); }
+    }
+    else if (Math.random() < 0.45) say(line('youNo'), 1200);
+    await sleep(why === 'plain' ? 1000 : 1500);
+    hide(X); hide(Y);
+    endTurn();
+    await herTurn();
   }
 
-  cv.addEventListener('pointerdown', (e) => {
-    e.preventDefault(); key.shown = false;
-    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ }
-    down(e.pointerId, toCell(e));
-  });
-  cv.addEventListener('pointermove', (e) => {
-    const c = toCell(e);
-    if (e.pointerType === 'mouse') hover = c;
-    const list = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
-    if (list && list.length > 1 && tool === 0) for (const q of list) move(e.pointerId, toCell(q));
-    else move(e.pointerId, c);
-  });
-  const end = (e) => up(e.pointerId);
-  cv.addEventListener('pointerup', end);
-  cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); });
-  cv.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hover = null; });
-  cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  // ---------- endings ----------
+  async function gather() {
+    for (const c of G.cards) { c.el.disabled = true; if (c.st === 'up') hide(c); c.st = 'deck'; c.el.className = 'card'; place(c); c.el.setAttribute('aria-hidden', 'true'); }
+    await sleep(650);
+    deck.hidden = false;
+    for (const c of G.cards) c.el.style.visibility = 'hidden';
+  }
+  async function quit() {
+    G.phase = 'sulk';
+    say(line('quit'), 3600);
+    setExpr({ mouth: 'frown', lid: 0.5, under: 0.3, brow: 1, lookYou: true }, 1500);
+    sHmm();
+    await sleep(1500);
+    face.away = true; rest(0); rest(1);
+    rec.off++; G.nextBase = 0.2; save(); drawPad(); sScribble();
+    await sleep(3800);
+    await gather();
+    face.away = false;
+    setExpr({ mouth: 'flat', lid: 0.4, brow: 0.7, lookYou: true }, 3000);
+    say('\u2026again. and PROPERLY this time. you deal.', 5000);
+    G.phase = 'over';
+  }
+  async function finish() {
+    G.phase = 'busy';
+    look.card = null;
+    const d = G.her - G.you;
+    await sleep(500);
+    if (d > 0) {
+      rec.her++; rec.streak++;
+      if (d >= 6) {
+        say('I won by LOADS.', 2200); setExpr({ mouth: 'grin', lid: 0.05, brow: -0.2 }, 2000); face.bounce = 1;
+        await sleep(2300);
+        say('\u2026that was easy. were you even trying?', 3500);
+        setExpr({ mouth: 'side', lid: 0.45, under: 0.2, brow: 0.9, lookYou: true }, 3500); sHmm();
+        G.nextBase = 0.25;
+        await sleep(3300);
+      } else if (G.S >= 0.5) {
+        say('I won.', 1800); setExpr({ mouth: 'smile', lid: 0.2, brow: 0.3, lookYou: true }, 1800);
+        await sleep(1900);
+        say('you WERE trying. weren\u2019t you.', 3200);
+        setExpr({ mouth: 'side', lid: 0.42, under: 0.2, brow: 0.8, lookYou: true }, 3200);
+        G.nextBase = 0.1;
+        await sleep(3000);
+      } else {
+        say('I WON. I beat you. and you were REALLY trying!', 3800);
+        face.triumph = performance.now() + 3600; sTaunt();
+        setExpr({ mouth: 'grin', lid: 0, brow: -0.3 }, 3600);
+        await sleep(3700);
+      }
+      say('write it down. I\u2019m writing it down.', 2600);
+    } else if (d < 0) {
+      rec.you++; rec.streak = 0;
+      setExpr({ mouth: 'wobble', lid: 0.1, brow: -1, lookYou: true }, 1900);
+      say('\u2026', 1500);
+      await sleep(1800);
+      face.tears = 1; sWail();
+      setExpr({ mouth: 'wail', lid: 0.85, brow: -1 }, 3200);
+      say(d <= -6 ? 'you ALWAYS win. it\u2019s not FAIR. I HATE this game.' : 'you ALWAYS win. it\u2019s not FAIR.', 3200);
+      await sleep(3300);
+      setExpr({ mouth: 'frown', lid: 0.25, brow: -0.6 }, 2600);
+      say('\u2026I nearly won though. I did nearly.', 2600);
+      await sleep(2600);
+      face.tears = 0;
+    } else {
+      rec.streak = 0;
+      say('a draw is when nobody wins. that\u2019s rubbish.', 3200);
+      setExpr({ mouth: 'flat', lid: 0.2, brow: 0.3 }, 3000);
+      await sleep(3000);
+    }
+    save(); drawPad(); if (d) sScribble();
+    await sleep(900);
+    await gather();
+    say(d > 0 ? 'again! again! you deal.' : d < 0 ? 'again. I\u2019m going to beat you this time. deal.' : 'again. you deal.', 6000);
+    G.phase = 'over';
+  }
 
-  window.addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const k = e.key;
-    if (k === '1' || k === '2' || k === '3') { audio(); setTool(+k - 1); return; }
-    const st = e.shiftKey ? 6 : 2;
-    let used = true;
-    if (k === 'ArrowLeft') key.x -= st; else if (k === 'ArrowRight') key.x += st;
-    else if (k === 'ArrowUp') key.y -= st; else if (k === 'ArrowDown') key.y += st;
-    else if ((k === ' ' || k === 'Enter') && e.target.tagName !== 'BUTTON') { if (!e.repeat) { key.shown = true; down('k', { x: key.x, y: key.y }); key.on = true; } }
-    else used = false;
-    if (used) {
-      e.preventDefault(); key.shown = true;
-      key.x = clamp(key.x, 0, W - 1); key.y = clamp(key.y, 1, H - 2);
-      if (key.on) move('k', { x: key.x, y: key.y });
+  // ---------- frame ----------
+  const armEls = [];
+  arms.innerHTML = [0, 1].map(i => `<path id="a${i}" fill="none" stroke="${PJ}" stroke-linecap="round"/><path id="c${i}" fill="none" stroke="#fff6dc" stroke-linecap="round"/><circle id="k${i}" fill="${SKIN}"/>`).join('');
+  for (let i = 0; i < 2; i++) armEls.push({ a: arms.querySelector('#a' + i), c: arms.querySelector('#c' + i), k: arms.querySelector('#k' + i) });
+  const cur = { lid: 0.08, under: 0, brow: 0 };
+  let prevT = performance.now(), by = 0, bv = 0;
+  function frame(t) {
+    const dt = Math.min(50, t - prevT); prevT = t;
+    const e = (expr && t < exprUntil) ? expr : baseExpr();
+    // body: a jump for a pair, a dance for a win
+    if (face.bounce && !still.matches) { bv = -0.55; face.bounce = 0; }
+    if (face.triumph && t < face.triumph && !still.matches && by >= 0) bv = -0.5;
+    bv += 0.0032 * dt; by += bv * dt; if (by > 0) { by = 0; bv = 0; }
+    const sway = (face.triumph && t < face.triumph && !still.matches) ? Math.sin(t / 110) * 5 : 0;
+    herEl.style.transform = `translateY(${by * herBox.k}px) rotate(${sway}deg)`;
+    // hands
+    const k = 1 - Math.pow(0.985, dt);
+    for (let i = 0; i < 2; i++) {
+      const h = hands[i];
+      h.x += (h.tx - h.x) * k; h.y += (h.ty - h.y) * k;
+      const s = hpt(i ? 218 : 82, 166), sw = hw * 0.1;
+      s.y += by * herBox.k;
+      const mx = (s.x + h.x) / 2 + (i ? 1 : -1) * Math.min(40, Math.abs(h.y - s.y) * 0.18), my = (s.y + h.y) / 2;
+      const d = `M${s.x.toFixed(1)} ${s.y.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${h.x.toFixed(1)} ${h.y.toFixed(1)}`;
+      armEls[i].a.setAttribute('d', d); armEls[i].a.setAttribute('stroke-width', sw);
+      armEls[i].k.setAttribute('cx', h.x); armEls[i].k.setAttribute('cy', h.y); armEls[i].k.setAttribute('r', sw * 0.62);
+      const far = Math.hypot(h.x - s.x, h.y - s.y) > sw * 1.6;
+      armEls[i].a.style.visibility = far ? 'visible' : 'hidden';
+      armEls[i].c.style.visibility = 'hidden';
+    }
+    // eyes: on what she is doing, or on what you are doing, or on you
+    const hc = hpt(150, 96);
+    let lx = 0, ly = 2.5;
+    let target = null;
+    if (!e.lookYou) {
+      if ((G.phase === 'her' || G.phase === 'cheat') && look.card) target = { x: look.card.cx, y: look.card.cy };
+      else if (G.phase === 'you1' || G.phase === 'you2' || G.phase === 'busy') {
+        if (t - pointer.t < 2500) target = pointer; else if (G.first) target = { x: G.first.cx, y: G.first.cy };
+      } else if (G.phase === 'over' || G.phase === 'idle') target = { x: W / 2, y: gy + rows * ch / 2 };
+    }
+    if (target) {
+      const dx = target.x - hc.x, dy = target.y - hc.y, dl = Math.hypot(dx, dy) || 1;
+      lx = dx / dl * 6; ly = dy / dl * 6;
+    }
+    look.x += (lx - look.x) * k * 1.4; look.y += (ly - look.y) * k * 1.4;
+    hP[0].setAttribute('cx', 126 + look.x); hP[0].setAttribute('cy', 96 + look.y);
+    hP[1].setAttribute('cx', 174 + look.x); hP[1].setAttribute('cy', 96 + look.y);
+    if (t > blinkAt) { blinkEnd = t + 130; blinkAt = t + rnd(1800, 5200); }
+    cur.lid += ((e.lid || 0) - cur.lid) * k; cur.under += ((e.under || 0) - cur.under) * k; cur.brow += ((e.brow || 0) - cur.brow) * k;
+    const lid = t < blinkEnd ? 1 : cur.lid;
+    for (let i = 0; i < 2; i++) {
+      hL[i].setAttribute('height', (lid * 30).toFixed(1));
+      hU[i].setAttribute('y', (112 - cur.under * 14).toFixed(1)); hU[i].setAttribute('height', (cur.under * 14).toFixed(1));
+    }
+    // brows: cross pulls the inner ends down, sad pulls the outer ends down
+    const b = cur.brow, lift = lid > 0.3 ? 3 : 0;
+    hB[0].setAttribute('y1', 74 + lift + (b < 0 ? -b * 7 : -b * 2)); hB[0].setAttribute('y2', 74 + lift + (b > 0 ? b * 9 : b * 3));
+    hB[1].setAttribute('y2', 74 + lift + (b < 0 ? -b * 7 : -b * 2)); hB[1].setAttribute('y1', 74 + lift + (b > 0 ? b * 9 : b * 3));
+    const m = MOUTH[e.mouth || 'smile'];
+    if (hM.getAttribute('d') !== m[0]) { hM.setAttribute('d', m[0]); hM.setAttribute('fill', m[1]); }
+    hTears.setAttribute('opacity', face.tears ? 1 : 0);
+    hFront.setAttribute('opacity', face.away ? 0 : 1); hBack.setAttribute('opacity', face.away ? 1 : 0);
+    const blush = clamp(0.25 + (e.mouth === 'wail' || e.mouth === 'wobble' ? 0.4 : 0) + (e.mouth === 'grin' ? 0.2 : 0), 0, 1);
+    hCk[0].setAttribute('opacity', blush); hCk[1].setAttribute('opacity', blush);
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- input ----------
+  addEventListener('pointermove', ev => { pointer.x = ev.clientX; pointer.y = ev.clientY; pointer.t = performance.now(); }, { passive: true });
+  addEventListener('pointerdown', ev => {
+    wake();
+    pointer.x = ev.clientX; pointer.y = ev.clientY; pointer.t = performance.now();
+    if (G.phase === 'cheat') G.objected = true;
+  });
+  addEventListener('keydown', ev => {
+    wake();
+    if (G.phase === 'cheat' && (ev.key === ' ' || ev.key === 'Enter' || ev.key === 'Escape')) G.objected = true;
+    const el = document.activeElement;
+    const c = G.cards.find(o => o.el === el);
+    const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+    if (!dir) return;
+    ev.preventDefault();
+    if (!c) { const f = G.cards.find(o => o.st === 'down' || o.st === 'up'); if (f) f.el.focus(); else if (!deck.hidden) deck.focus(); return; }
+    let x = c.slot % cols, y = Math.floor(c.slot / cols);
+    for (let n = 0; n < 8; n++) {
+      x += dir[0]; y += dir[1];
+      if (x < 0 || y < 0 || x >= cols || y >= rows) break;
+      const o = G.cards.find(q => q.slot === y * cols + x && (q.st === 'down' || q.st === 'up'));
+      if (o) { o.el.focus(); break; }
     }
   });
-  window.addEventListener('keyup', (e) => {
-    if ((e.key === ' ' || e.key === 'Enter') && key.on) { key.on = false; up('k'); }
+  deck.addEventListener('click', () => {
+    wake();
+    if (G.phase !== 'idle' && G.phase !== 'over') return;
+    for (const c of G.cards) c.el.style.visibility = '';
+    run(deal);
   });
+  addEventListener('resize', layout);
 
-  let rsT = 0;
-  window.addEventListener('resize', () => {
-    clearTimeout(rsT);
-    rsT = setTimeout(() => {
-      const nc = clamp(Math.round(window.innerWidth / 200), 5, 10);
-      if (nc !== cell || Math.ceil(window.innerWidth / nc) !== W || window.innerHeight > H * cell + 40) { const t = tideT; build(); tideT = t; }
-      else size();
-    }, 120);
-  });
-
-  // ------------------------------------------------------------------- loop
-  function step() {
-    steps++;
-    tideT += 1 / 60;
-    if (tideT >= CYC) {
-      tideT = 0; tideIdx++; saidHigh = false; wrackDone = false;
-      try { localStorage.setItem('l41.tide', String(tideIdx)); } catch (e) { /* private mode */ }
-      tell('Low water. The sand is wet and smooth.');
-    }
-    if (!saidHigh && tideT > RISE) { saidHigh = true; tell('High water. The tide is going out.'); }
-    tideLevel();
-    const yl = seaStep();
-    const sun = tideT < RISE ? 1 - 0.75 * (tideT / RISE) : 0.25 + 0.75 * ((tideT - RISE) / FALL);
-    moistStep(sun);
-    sandStep();
-    waterStep();
-    seepStep(yl);
-    if ((steps & 1) === 0) flagStep();
-    crabStep();
-    if (!calm) for (const c of clouds) { c.x += c.v / 60; if (c.x > W + 4) { c.x = -c.w - 4; } }
-    return yl;
-  }
-
-  let last = 0, acc = 0, lastYl = 0;
-  function loop(now) {
-    requestAnimationFrame(loop);
-    const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
-    acc += dt; frame++;
-    let n = 0;
-    soundFrame();
-    held();
-    while (acc >= 1 / 60 && n < 2) { lastYl = step(); acc -= 1 / 60; n++; }
-    if (acc > 0.05) acc = 0;
-    paintGrid(lastYl);
-    render(lastYl);
-  }
-
+  // ---------- begin ----------
   build();
-  lastYl = clamp(H - 1 - Math.floor(level), 1, H - 2);
-  setTool(1);
-  requestAnimationFrame(loop);
+  layout();
+  reset();
+  for (const c of G.cards) c.el.style.visibility = 'hidden';
+  G.phase = 'idle';
+  requestAnimationFrame(frame);
+  setTimeout(() => {
+    if (G.phase !== 'idle') return;
+    say(rec.her + rec.you + rec.off > 0 ? 'you came back! you deal. and NO letting me.' : 'you deal. and NO letting me. you have to REALLY try.', 9000);
+  }, 700);
 })();
