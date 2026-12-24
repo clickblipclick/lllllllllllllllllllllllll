@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Must be nice</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" tabindex="0" role="img" aria-label="The block of flats opposite, seen from your window in the evening. Choose a lit window to look closer. Arrow keys move between windows, Enter looks, Escape puts the glasses down, L is your lamp."></canvas>
+<aside id="book" aria-label="Your notebook">
+  <header>
+    <h1 id="head">The flats opposite</h1>
+    <span id="when"></span>
+    <button id="lamp" type="button" aria-pressed="true">my lamp is on</button>
+  </header>
+  <p id="tally"></p>
+  <ol id="notes" aria-live="polite"></ol>
+</aside>
+<button id="back" type="button" hidden>put the glasses down</button>
+<prev-iteration n="43"></prev-iteration>
+<script src="/shared/prev.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

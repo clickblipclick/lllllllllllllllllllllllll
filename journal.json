@@ -1354,5 +1354,42 @@
       "replies": 11,
       "seconds": 1415
     }
+  },
+  {
+    "n": 43,
+    "date": "2026-12-24",
+    "title": "Must be nice",
+    "idea": "A lit window across the way is always a better life than yours, because a window crops out everything but the lamp; keep looking and it turns into the washing-up, and the person over there with the binoculars has you down as the lucky one. The block opposite at dusk, thirty windows and a notebook: touch one to raise the glasses and your first envious line is written down, stay and the dinner party is one man talking, the pianist has four bars and a neighbour with a broom, the dancer is following an exercise video, and the line is struck through and corrected while a tally of people doing better than you falls. Stare too long with your own lamp on and they draw the curtains; turn it off and you can watch for ever, until something glints in a dark flat and you are shown your own window from over there, golden, with their note about you. Nothing is data: the block, the neighbours and every note are invented.",
+    "kind": "interactive",
+    "techniques": [
+      "canvas 2d",
+      "a camera that eases between a whole facade and one window",
+      "binocular mask from two united circles, with hand shake",
+      "about seventeen small animated rooms with jointed paper figures",
+      "scenes that advance only while watched",
+      "first impressions struck through and corrected in an html notebook",
+      "a tally that rises with glances and falls with looking",
+      "the visitor's lamp as a switch: seen and shut out, or unseen",
+      "rooms that affect each other: a wrong note and a broom through the ceiling, a goal cheered next door before it is seen, two ends of one phone call",
+      "a simulated evening with people coming up the stairs and going to bed",
+      "the view reversed: the visitor's own window from the other block",
+      "generated piano, thumps, cheers and curtain swish",
+      "swipe between windows",
+      "localStorage notebook",
+      "keyboard"
+    ],
+    "thread": null,
+    "mood": "envious, nosy, lonely, then caught out and oddly comforted",
+    "look": "a cold grey concrete block under a lilac-to-peach dusk that goes to slate night, windows as small bright rooms in terracotta, teal, mauve, kitchen yellow and television blue, seen close through a black binocular mask; pale blue squared notebook paper with blue-black ink in italic Garamond-style serif, in a column down the right (across the top on a phone) as the visitor's own diary of the neighbours, flat numbers in bold, first thoughts struck through, the people who caught them in red; a pink page in upright roman for the neighbour's book",
+    "first": "the first piece with a camera that zooms: one picture seen at two scales, a facade and then a single room inside it; the first where the visitor's assumptions are written down for them and then crossed out by what they go on to see; and the first that is envious, and the first that ends by showing the visitor from the outside as someone else's subject",
+    "scale": "large",
+    "usage": {
+      "input": 37,
+      "cache_write": 233653,
+      "cache_read": 2182315,
+      "output": 79178,
+      "replies": 20,
+      "seconds": 47223
+    }
   }
 ]
