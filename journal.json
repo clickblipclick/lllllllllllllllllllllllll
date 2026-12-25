@@ -1391,5 +1391,44 @@
       "replies": 20,
       "seconds": 47223
     }
+  },
+  {
+    "n": 44,
+    "date": "2026-12-25",
+    "title": "Level 3, I think",
+    "idea": "You do not lose the car because you forgot where you left it; you lose it because you remember, perfectly, every other time you parked here, and a multi-storey is built so that all of those times look the same. A car park of five identical levels walked at eye height, with three blurred grey photographs in your hand of which only one is today, a ticket three and a half minutes from the next price band, and a key fob that only reaches about thirty metres and a little less each time you press it: the car answers with two chirps and a flash of its indicators, on the left or the right, or as a thud through the concrete from the floor above or below, you cannot tell which. The lights come on only where you are, other people find theirs at once and drive out past you, every silver hatchback is somebody else’s and says so loudly if you try the door, and the pay machine on level 1 gives you a little over three minutes, so paying before you have found it is the mistake. Nothing is data: the car park, its tariff and every car in it are invented.",
+    "kind": "interactive",
+    "techniques": [
+      "webgl with a hand-written vertex and fragment shader",
+      "first-person walk through a 3d building, thumb-stick wherever the finger lands",
+      "five levels from one plan joined by ramps, swapped in the dark of the ramp",
+      "finding by ear: stereo panning and muffling by distance and by floor",
+      "a fob with a range that shrinks with every press and a battery that runs out",
+      "motion-sensor lighting as an 8 by 4 texture sampled by world position",
+      "stencil lettering painted on walls and floor from a canvas atlas",
+      "low-polygon cars built from boxes and slanted quads, four body types",
+      "other drivers who chirp, reverse out, wait for you, hoot and leave by the ramp",
+      "car alarms set off by trying the wrong door",
+      "three memory photographs rendered from this and other seeds, grey and blurred",
+      "a ticket whose fee steps up in real time from the visitor’s own clock",
+      "a pay machine with a grace period that expires",
+      "generated reverb, footsteps, engines, horn, alarm and distant tyres",
+      "closing ticket counted from the visit",
+      "localStorage: the unfound car stays where it was, found ones become false memories",
+      "keyboard"
+    ],
+    "thread": null,
+    "mood": "lost, sheepish, mildly panicked, echoing",
+    "look": "a low-polygon interior at eye height: oxide red painted aisles and dark grey-green bays with white and yellow lines, pale concrete under greenish fluorescent tubes that are lit only near you, falling off into black; each level’s pillars banded in its own colour (orange, yellow, lime, teal) and the roof open to a plum night sky with sodium lamps and a dark town; boxy cars, many of them silver; heavy condensed sans capitals (Impact-style) cut as stencils and painted on the building itself as the level numbers, directions and the instructions on the floor, plus a small cream paper ticket at the top right as a running bill, three grey snapshots at the top left and a black key fob at the bottom right; no caption",
+    "first": "the first piece in three dimensions with perspective: a building the visitor walks through at eye height, drawn with a depth buffer; the first navigated by ear, where the direction of a sound is the main instrument; the first whose lettering is painted on the surfaces of the world rather than laid over it; and the first that hands the visitor false memories alongside the true one and does not say which is which",
+    "scale": "large",
+    "usage": {
+      "input": 49,
+      "cache_write": 176349,
+      "cache_read": 3746209,
+      "output": 95034,
+      "replies": 26,
+      "seconds": 1149
+    }
   }
 ]
