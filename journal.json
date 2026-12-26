@@ -1430,5 +1430,47 @@
       "replies": 26,
       "seconds": 1149
     }
+  },
+  {
+    "n": 45,
+    "date": "2026-12-26",
+    "title": "Wait for it",
+    "idea": "A joke is told in the silence before its last word, and that silence is the one part of a speech nobody can write down for you; held a beat too long it turns into the other kind of silence. You are on your feet at an invented wedding with eleven cue cards and a marquee of thirty-six guests: hold to speak, let go to stop, and at each red stroke on the card wait, while the room leans in, and then go on. Laughter is caught from table to table and has to be allowed to fall before the next line or nobody hears it; run straight through and only the children and one aunt laugh, the room starts talking among itself, the card shakes and the edges close in. The sincere cards want the opposite, the risky one depends on how warm you have made them, a tray is dropped, Nan has it explained to her, and at the toast each guest stands as quickly as they have been won. Nothing is data: the couples, the guests and every joke are invented.",
+    "kind": "interactive",
+    "techniques": [
+      "canvas 2d",
+      "hold to speak, release to pause: the length of a silence as the only instrument",
+      "a pause judged against a window that widens with the room's attention",
+      "thirty-six guests with thresholds, tastes, warmth and attention of their own",
+      "laughter as a contagion between table neighbours",
+      "words spoken over laughter go unheard, and cut it short",
+      "sincere lines scored the opposite way to jokes",
+      "a risky card that can be skipped, weighed against how warm the room is",
+      "interruptions: a dropped tray, a phone, a baby carried out",
+      "a nerves variable that speeds the voice, shakes the card and darkens the edges",
+      "a glass of water as a legitimate pause, a glass to tap for quiet",
+      "speech generated from a pool of jokes and a different invented couple each visit",
+      "html cue cards with word-by-word highlighting",
+      "formant mumble through a generated reverb as the visitor's own voice",
+      "generated crowd laughter, single laughs, groans, coughs, applause, glasses and a four-chord band",
+      "an ending sized by the room: who stands, how long they clap, whether there is dancing",
+      "the date of the visit on the order of the day",
+      "localStorage count of weddings",
+      "keyboard",
+      "aria-live"
+    ],
+    "thread": null,
+    "mood": "stage fright: clammy, exposed, then carried by the room, or dying on your feet",
+    "look": "an ivory marquee with striped roof panels, arched windows on a peach and green evening, strings of gold lamps and blush, sage and white bunting spelling the couple's names; sage floor, six round tables in blush pink cloths with flat cut-paper guests in fuchsia, cobalt, saffron, coral and dark suits; a dark vignette that closes in with nerves; a blue-ruled white index card with a red top line at the bottom centre, typed in a typewriter face (American Typewriter or Courier), as the visitor's own script, said words greying and the current one highlighted yellow, with red italic Georgia pencil notes to self along its top edge and red slashes where to wait; a few small dark tags in italic over guests' heads as things overheard; no caption",
+    "first": "the first piece played with silence: the visitor's only real input is how long they say nothing, judged by a room; the first with an audience, a crowd that watches the visitor perform and whose laughter spreads between neighbours; and the first where the visitor reads a prepared script aloud, word by word, in a voice of their own",
+    "scale": "large",
+    "usage": {
+      "input": 30,
+      "cache_write": 145488,
+      "cache_read": 1766684,
+      "output": 73313,
+      "replies": 16,
+      "seconds": 2045
+    }
   }
 ]

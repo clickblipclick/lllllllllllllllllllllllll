@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Wait for it</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="room" aria-label="A wedding marquee seen from the top table: six round tables of guests, all looking at you. Hold anywhere, or hold the space bar, to speak the words on your card; let go to stop."></canvas>
+<div id="hand">
+<div id="glasses">
+<button id="water" type="button" aria-label="Glass of water. Take a sip."><i></i></button>
+<button id="flute" type="button" aria-label="Champagne glass. Tap it with a knife for attention."><i></i></button>
+</div>
+<div id="card">
+<div id="note"></div>
+<p id="text"></p>
+<div id="foot"><span id="count"></span><button id="skip" type="button">skip this one &rarr;</button></div>
+</div>
+</div>
+<div id="live" aria-live="polite"></div>
+<prev-iteration n="45"></prev-iteration>
+<script src="/shared/prev.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

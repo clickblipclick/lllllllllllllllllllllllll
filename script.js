@@ -1,1131 +1,742 @@
-// Level 3, I think
-// A multi-storey car park, five identical levels, and a key fob with a short range.
-// Nothing is data: the car park, the tariff and every car in it are invented.
+// Wait for it.
+// A wedding speech. The words are written; the only thing the visitor plays
+// is the silence before the last one, against a room whose laughter spreads
+// from table to table. Nothing is data: the couples, the guests and every
+// joke are invented. Nothing typed or done is sent anywhere.
 (() => {
 'use strict';
-
-const $ = (id) => document.getElementById(id);
-const cv = $('v'), fadeEl = $('fade'), stickEl = $('stick'), memEl = $('mem');
-const fobEl = $('fob'), tryEl = $('try'), sayEl = $('say');
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const TAU = Math.PI * 2;
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const $ = id => document.getElementById(id);
+const cv = $('room'), g = cv.getContext('2d');
+const hand = $('hand'), card = $('card'), textEl = $('text'), noteEl = $('note'), countEl = $('count');
+const skipB = $('skip'), waterB = $('water'), fluteB = $('flute'), live = $('live');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R = Math.random, rnd = (a, b) => a + R() * (b - a), pick = a => a[R() * a.length | 0];
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 const lerp = (a, b, t) => a + (b - a) * t;
+const TAU = Math.PI * 2;
 
-function rng(seed) {
-  let s = (seed >>> 0) || 1;
-  return () => {
-    s = (s + 0x6D2B79F5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+// ---------------------------------------------------------------- the speech
+const FRIENDS = [['Danny', 'he', 'him', 'his'], ['Ruth', 'she', 'her', 'her'], ['Callum', 'he', 'him', 'his'], ['Meera', 'she', 'her', 'her'], ['Joe', 'he', 'him', 'his'], ['Bex', 'she', 'her', 'her']];
+const PARTNERS = [['Priya', 'she', 'her', 'her'], ['Tom', 'he', 'him', 'his'], ['Aisling', 'she', 'her', 'her'], ['Marcus', 'he', 'him', 'his'], ['Noor', 'she', 'her', 'her'], ['Will', 'he', 'him', 'his']];
 
-// ---------------------------------------------------------------- the building
-const W = 56, D = 32, CEIL = 2.7;
-const BAY0 = 8, BAYW = 2.5, NBAY = 16;
-const ROWS = [
-  { z: 2.6, aisle: 8 }, { z: 13.6, aisle: 8 }, { z: 18.4, aisle: 24 }, { z: 29.4, aisle: 24 },
+const OPEN = { k: 'joke', tags: ['dry'], s: [0, .9],
+  t: "Good evening. For those who don't know me, I have been {A}'s best friend for nineteen years. / For those who do, I can only apologise.",
+  note: 'hold to speak. let go to stop. at each / WAIT — then go on' };
+const JOKES = [
+  { tags: ['dry', 'rude'], s: [0, .95], t: "{A} asked me to keep this short, clean, and under five minutes. / So I have had to lose most of {his} twenties." },
+  { tags: ['family', 'silly'], s: [0, .8, .75], t: "People ask how we met. / We were both hiding from the same PE teacher. / One of us is still hiding." },
+  { tags: ['dry'], s: [0, .8, .95], t: "{He} once drove four hours to help me move a sofa. / It was {his} sofa. / I still have it." },
+  { tags: ['family', 'dry'], s: [0, 1.1], t: "When {A} first told me about {B}, {he} said: I've met someone, and I think it's serious. / I said: does {B} know?" },
+  { tags: ['family'], s: [0, .85, .75], t: "{A} cooked for {B} on their third date. / And {B} still came back for a fourth. / We think it was the wi-fi." },
+  { tags: ['family'], s: [0, 1], t: "I'd like to thank the caterers. {A} did offer to do the food {him}self. / But several of you have medical conditions." },
+  { tags: ['pun', 'silly'], s: [0, .7, .95], groan: 1, t: "They met, as you know, at a cheese counter. / It was love at first Brie. / {He} just camembert to be without {bhim}." },
+  { tags: ['family'], s: [0, .9, .8], t: "{B}, some advice. When {A} says {he} is five minutes away, / {he} has not left the house. / {He} has not found {his} shoes." },
+  { tags: ['family', 'silly'], s: [0, .7, .95], nan: 1, t: "{A}'s nan told me earlier that I had better be funny. / No pressure, Jean. / She has brought a stopwatch." },
+  { tags: ['dry'], s: [0, .8, .9], t: "{He} is the most organised person I know. / There is a spreadsheet for today. / I am row forty, and I am running late." },
+  { tags: ['dry', 'family'], s: [0, .9, .65], t: "I asked {A} what I should say about {B}. {He} thought for a long time, and then {he} said: / don't mess this up. / So. No pressure." }
 ];
-const PILLAR_X = [8, 15.5, 23, 30.5, 38, 45.5];
-const PILLAR_Z = [4.75, 11.25, 20.75, 27.25];
-const LEVEL_COL = [null, [0.91, 0.42, 0.13], [0.93, 0.76, 0.12], [0.52, 0.78, 0.22], [0.16, 0.66, 0.60], [0.22, 0.42, 0.88]];
-const TOP = 5;
-
-const VARIANTS = [
-  { name: 'hatch', L: 4.0, W: 1.74, H: 1.46, body: 0.86, cabR: 0.08, cabF: 1.0, sr: 0.42, sf: 0.8, wheel: 0.62 },
-  { name: 'saloon', L: 4.5, W: 1.76, H: 1.42, body: 0.84, cabR: 0.8, cabF: 1.1, sr: 0.75, sf: 0.8, wheel: 0.62 },
-  { name: 'suv', L: 4.35, W: 1.84, H: 1.70, body: 1.0, cabR: 0.08, cabF: 1.05, sr: 0.22, sf: 0.62, wheel: 0.72 },
-  { name: 'van', L: 4.9, W: 1.92, H: 1.98, body: 1.98, cabR: 0, cabF: 1.2, wheel: 0.66, van: true },
+const RISKY = [
+  { tags: ['rude'], s: [0, 0, 1.3], risk: .6, t: "I did promise not to mention the weekend in Prague. / So I will only say this: / the goat has made a full recovery." },
+  { tags: ['rude'], s: [0, 1.25, .6], risk: .7, ex: 1, t: "{A} has had some terrible haircuts, some terrible cars, and some terrible partners. / Hello, Claire. / But today {he} finally got one right." }
 ];
-const SILVER = [0.62, 0.64, 0.66];
-const PAINTS = [[0.05, 0.05, 0.06], [0.82, 0.82, 0.80], [0.10, 0.16, 0.34], [0.55, 0.07, 0.06], [0.28, 0.29, 0.30],
-  [0.05, 0.05, 0.06], [0.82, 0.82, 0.80], [0.12, 0.30, 0.22], [0.60, 0.50, 0.12], [0.30, 0.42, 0.55]];
+const SINCERE = [
+  { k: 'sincere', s: [0, .8, 1], note: 'slowly. let it land.', t: "But here is the thing about {A}. When my dad was ill, {he} turned up every Thursday, for a year. / {He} never mentioned it. / {He} still hasn't." },
+  { k: 'sincere', s: [0, .8, 1], note: 'look at them. slowly.', t: "And {B}. I have never seen {him} as happy as {he} is when you walk into a room. / We have all noticed. / Thank you for that." }
+];
+const TOAST = { k: 'toast', s: [0, 0, 1], note: 'glass!', t: "So would you all please stand, / raise your glasses, / to {A} and {B}." };
+const NOTES = ['the wait is the joke. not too long.', "don't talk over them — let it fall first", 'breathe. water is allowed.', 'look up.', 'nearly there.'];
 
-function genCars(seed, L) {
-  const r = rng(seed * 7919 + L * 104729 + 11);
-  const occ = L === TOP ? 0.3 : L === 1 ? 0.8 : 0.72;
-  const list = [];
-  for (let row = 0; row < 4; row++) for (let i = 0; i < NBAY; i++) {
-    const a = r(), b = r(), c = r(), d = r(), e = r(), f = r();
-    if (a > occ) continue;
-    const v = b < 0.42 ? 0 : b < 0.62 ? 1 : b < 0.84 ? 2 : 3;
-    const R = ROWS[row];
-    const toAisle = R.aisle > R.z ? 1 : -1;
-    const noseOut = d < 0.4;
-    list.push({
-      bay: row * NBAY + i, row, lvl: L, v,
-      col: c < 0.36 ? SILVER : PAINTS[Math.floor(c * 977) % PAINTS.length],
-      x: BAY0 + BAYW * (i + 0.5) + (e - 0.5) * 0.24, z: R.z + (f - 0.5) * 0.4, y: 0,
-      yaw: (noseOut ? toAisle : -toAisle) * Math.PI / 2,
-      state: 'parked', t: 0, lamp: 0, ind: 0, mine: false,
-    });
-  }
-  return list;
+let A, B, cards, weddings = 0;
+try { weddings = +localStorage.getItem('l45.weddings') || 0; } catch (e) {}
+
+function fill(t) {
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  return t.replace(/\{(\w+)\}/g, (m, k) => ({ A: A[0], B: B[0], he: A[1], him: A[2], his: A[3], He: cap(A[1]), His: cap(A[3]), bhim: B[2] })[k]);
 }
-function placeMine(seed, lists) {
-  const r = rng(seed * 31 + 5);
-  const a = r();
-  const L = a < 0.04 ? 1 : a < 0.30 ? 2 : a < 0.60 ? 3 : a < 0.86 ? 4 : 5;
-  const list = lists[L];
-  const car = list[Math.floor(r() * list.length)];
-  car.v = 0; car.col = SILVER; car.mine = true;
-  return car;
-}
-function buildWorld(seed) {
-  const lists = [null];
-  for (let L = 1; L <= TOP; L++) lists.push(genCars(seed, L));
-  const mine = placeMine(seed, lists);
-  return { lists, mine };
-}
-
-// ---------------------------------------------------------------- saved state
-const KEY = 'l44';
-let store = { n: 0, cur: null, past: [] };
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.past) store = s; } catch (e) { /* first time */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* private mode */ } };
-if (!store.cur) { store.cur = { seed: Math.floor(Math.random() * 1e9) + 1, t0: 0 }; }
-const world = buildWorld(store.cur.seed);
-const myCar = world.mine;
-
-// ---------------------------------------------------------------- gl
-const gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: false });
-if (!gl) { document.body.classList.remove('pre'); return; }
-
-const VS = `
-attribute vec3 aP; attribute vec3 aN; attribute vec3 aC; attribute vec2 aUV; attribute float aK;
-uniform mat4 uVP, uM;
-varying vec3 vP, vN, vC; varying vec2 vUV; varying float vK;
-void main(){
-  vec4 w = uM * vec4(aP, 1.0);
-  vP = w.xyz; vN = mat3(uM) * aN; vC = aC; vUV = aUV; vK = aK;
-  gl_Position = uVP * w;
-}`;
-const FS = `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-varying vec3 vP, vN, vC; varying vec2 vUV; varying float vK;
-uniform sampler2D uAtlas, uZone;
-uniform vec3 uCam, uLevelCol, uTint, uTube, uFog;
-uniform float uLamp, uInd, uFogD, uAllOn, uMem;
-uniform vec3 uPLp[4]; uniform vec3 uPLc[4];
-float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p){
-  vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
-  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y);
-}
-void main(){
-  vec3 n = normalize(vN);
-  float k = vK;
-  vec3 base = vC; vec3 emis = vec3(0.0);
-  float x = vP.x, z = vP.z;
-  vec2 q = abs(n.y) > 0.5 ? vP.xz : (abs(n.x) > 0.5 ? vP.zy : vP.xy);
-  float n1 = noise(q*2.7)*0.5 + noise(q*9.0)*0.3 + noise(q*0.55)*0.45;
-  float zone = max(texture2D(uZone, vec2(x/56.0, z/32.0)).r, uAllOn);
-  if (k < 0.5) {
-    base *= 0.72 + 0.34*n1;
-    if (abs(n.y) < 0.5) base *= 0.9 + 0.1*step(0.08, fract(vP.y*2.2));
-  } else if (k < 1.5) {
-    base = uTint * vC * (n.y > 0.5 ? 1.2 : 0.86 + 0.14*smoothstep(0.3, 0.9, vP.y));
-    emis = uTube * zone * 0.16 * pow(1.0 - abs(dot(normalize(uCam - vP), n)), 3.0);
-  } else if (k < 2.5) {
-    emis = vC * uLamp * 1.4; base = vC * 0.3;
-  } else if (k < 3.5) {
-    emis = vC * uInd * 1.6; base = vC * 0.35;
-  } else if (k < 4.5) {
-    base = uLevelCol * (0.78 + 0.26*n1);
-  } else if (k < 5.5) {
-    bool inX = x > 8.0 && x < 48.0;
-    bool bay = inX && (z < 5.0 || (z > 11.0 && z < 21.0) || z > 27.0);
-    base = bay ? vec3(0.17, 0.19, 0.18) : vec3(0.36, 0.13, 0.10);
-    base *= 0.74 + 0.4*n1;
-    float oil = smoothstep(0.58, 0.8, noise(vP.xz*1.3 + 7.0));
-    if (bay) base *= 1.0 - 0.55*oil;
-    float wear = 0.55 + 0.45*noise(vP.xz*6.0);
-    if (bay || (abs(x-28.0) < 20.1 && (z < 5.0 || (z > 11.0 && z < 21.0) || z > 27.0))) {
-      float lx = abs(fract((x-8.0)/2.5 + 0.5) - 0.5)*2.5;
-      base = mix(base, vec3(0.82, 0.82, 0.76), step(lx, 0.06)*wear);
-    }
-    if (inX) {
-      base = mix(base, vec3(0.82, 0.82, 0.76), step(abs(z-16.0), 0.06)*wear);
-      float e = min(min(abs(z-5.0), abs(z-11.0)), min(abs(z-21.0), abs(z-27.0)));
-      base = mix(base, vec3(0.9, 0.7, 0.08), step(e, 0.05)*step(0.5, fract(x*0.5))*wear);
-    }
-    if (((x > 0.0 && x < 8.0) || (x > 48.0 && x < 56.0)) && z > 13.0 && z < 19.0) {
-      float h = step(0.72, fract((x + z)*0.9));
-      base = mix(base, vec3(0.9, 0.7, 0.08), h*wear*0.8);
-    }
-  } else if (k < 6.5) {
-    float a = texture2D(uAtlas, vUV).a * (0.72 + 0.4*noise(q*14.0));
-    if (a < 0.4 || uMem > 0.5) discard;
-    base = vC;
-  } else if (k < 7.5) {
-    emis = uTube * (0.08 + 1.5*zone); base = vec3(0.5);
-  } else if (k < 8.5) {
-    base = vec3(0.02, 0.03, 0.04);
-    emis = uTube * zone * 0.05 * (0.5 + n.y*0.5 + 0.6*step(0.6, fract(vP.y*1.3 + vP.x*0.2 + vP.z*0.2)));
-  }
-  float face = n.y > 0.5 ? 1.0 : (n.y < -0.5 ? 0.5 : 0.78);
-  vec3 lit = uTube * zone * face + vec3(0.030, 0.040, 0.040);
-  for (int i = 0; i < 4; i++) {
-    vec3 d = uPLp[i] - vP; float d2 = dot(d, d);
-    lit += uPLc[i] * (0.25 + 0.75*max(dot(n, d*inversesqrt(d2 + 0.0001)), 0.0)) / (2.0 + 0.07*d2);
-  }
-  vec3 col = base * lit + emis;
-  float dist = length(vP - uCam);
-  float f = exp(-uFogD * dist);
-  col = mix(uFog, col, f);
-  gl_FragColor = vec4(pow(col, vec3(0.72)), 1.0);
-}`;
-const GVS = `
-attribute vec2 aQ; uniform mat4 uVP; uniform vec3 uCtr, uR; uniform float uS; varying vec2 vQ;
-void main(){ vQ = aQ; gl_Position = uVP * vec4(uCtr + (uR*aQ.x + vec3(0,1,0)*aQ.y)*uS, 1.0); }`;
-const GFS = `
-precision mediump float; varying vec2 vQ; uniform vec3 uCol;
-void main(){ float a = max(0.0, 1.0 - length(vQ)); gl_FragColor = vec4(uCol * a*a*a, 1.0); }`;
-
-function program(vs, fs, attribs) {
-  const p = gl.createProgram();
-  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
-    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-    gl.attachShader(p, s);
-  }
-  attribs.forEach((a, i) => gl.bindAttribLocation(p, i, a));
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-  const u = {};
-  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
-  for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const nm = info.name.replace('[0]', ''); u[nm] = gl.getUniformLocation(p, nm); }
-  return { p, u };
-}
-const main = program(VS, FS, ['aP', 'aN', 'aC', 'aUV', 'aK']);
-const glow = program(GVS, GFS, ['aQ']);
-
-// ---------------------------------------------------------------- mesh building
-const STRIDE = 12;
-class Mesh {
-  constructor() { this.a = []; }
-  vert(p, n, c, uv, k) { this.a.push(p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2], uv[0], uv[1], k); }
-  quad(p0, p1, p2, p3, n, c, k, uv) {
-    const u = uv || [0, 0, 0, 0];
-    const t = [[u[0], u[3]], [u[2], u[3]], [u[2], u[1]], [u[0], u[1]]];
-    this.vert(p0, n, c, t[0], k); this.vert(p1, n, c, t[1], k); this.vert(p2, n, c, t[2], k);
-    this.vert(p0, n, c, t[0], k); this.vert(p2, n, c, t[2], k); this.vert(p3, n, c, t[3], k);
-  }
-  box(x0, y0, z0, x1, y1, z1, c, k) {
-    this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], c, k);
-    this.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], c, k);
-    this.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], c, k);
-    this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], c, k);
-    this.quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], c, k);
-    this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], c, k);
-  }
-  done() {
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.a), gl.STATIC_DRAW);
-    const out = { buf, n: this.a.length / STRIDE };
-    this.a = null;
-    return out;
-  }
-}
-
-// ---- painted lettering: one atlas, stencil cut
-const atlasCv = document.createElement('canvas'); atlasCv.width = 1024; atlasCv.height = 1024;
-const atlas = {};
-(() => {
-  const c = atlasCv.getContext('2d');
-  const FONT = 'Impact, Haettenschweiler, "Arial Narrow Bold", "Franklin Gothic Bold", "Arial Black", sans-serif';
-  let x = 8, y = 8, rowH = 0;
-  const put = (name, w, h, draw) => {
-    if (x + w + 8 > 1024) { x = 8; y += rowH + 8; rowH = 0; }
-    c.save(); c.translate(x, y); draw(c, w, h); c.restore();
-    atlas[name] = { uv: [x / 1024, y / 1024, (x + w) / 1024, (y + h) / 1024], asp: w / h };
-    x += w + 8; rowH = Math.max(rowH, h);
-  };
-  const text = (name, str, px) => {
-    c.font = `${px}px ${FONT}`;
-    const w = Math.ceil(c.measureText(str).width) + 8, h = Math.ceil(px * 0.98);
-    put(name, w, h, (c) => {
-      c.font = `${px}px ${FONT}`; c.textBaseline = 'alphabetic'; c.fillStyle = '#fff';
-      c.fillText(str, 4, px * 0.88);
-      // stencil bridges: a thin gap through the middle of every character
-      c.globalCompositeOperation = 'destination-out';
-      let cx = 4;
-      for (const ch of str) {
-        const cw = c.measureText(ch).width;
-        if (ch !== ' ' && ch !== 'I' && ch !== '1') c.fillRect(cx + cw * 0.5 - px * 0.022, 0, px * 0.044, h);
-        cx += cw;
-      }
-      c.globalCompositeOperation = 'source-over';
-    });
-  };
-  for (let i = 1; i <= 5; i++) text('n' + i, String(i), 190);
-  text('level', 'LEVEL', 96);
-  text('up', 'UP', 110); text('down', 'DOWN', 110); text('exit', 'EXIT', 110); text('roof', 'ROOF', 110);
-  text('shops', 'SHOPS', 90); text('pay', 'PAY HERE', 64);
-  text('walk', 'DRAG UP TO WALK', 70); text('turn', 'SIDEWAYS TO TURN', 70); text('keys', 'OR USE THE ARROW KEYS', 54);
-  text('q1', 'HAVE YOU REMEMBERED', 60); text('q2', 'WHERE YOU PARKED?', 60);
-  text('noped', 'NO PEDESTRIANS ON RAMP', 54);
-  put('arrow', 220, 110, (c, w, h) => {
-    c.fillStyle = '#fff'; c.beginPath();
-    c.moveTo(4, h * 0.36); c.lineTo(w * 0.6, h * 0.36); c.lineTo(w * 0.6, 4); c.lineTo(w - 4, h / 2);
-    c.lineTo(w * 0.6, h - 4); c.lineTo(w * 0.6, h * 0.64); c.lineTo(4, h * 0.64); c.closePath(); c.fill();
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = R() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function writeSpeech() {
+  A = FRIENDS[(weddings + (R() * 2 | 0)) % FRIENDS.length]; B = PARTNERS[(weddings * 5 + (R() * 3 | 0)) % PARTNERS.length];
+  const js = shuffle(JOKES.slice()).slice(0, 6).map(j => Object.assign({ k: 'joke' }, j));
+  const risky = Object.assign({ k: 'joke', note: 'only if they are warm. if not: skip' }, pick(RISKY));
+  const seq = [OPEN, js[0], js[1], js[2], SINCERE[0], js[3], risky, js[4], js[5], SINCERE[1], TOAST];
+  let ni = 0;
+  cards = seq.map(c => {
+    const o = Object.assign({}, c);
+    o.note = c.note || NOTES[ni++ % NOTES.length];
+    o.segs = fill(c.t).split(' / ').map(s => s.split(' '));
+    return o;
   });
-})();
-const atlasTex = gl.createTexture();
-gl.bindTexture(gl.TEXTURE_2D, atlasTex);
-gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCv);
-gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-
-const WHITE = [0.86, 0.86, 0.80], YEL = [0.92, 0.72, 0.08], INK = [0.07, 0.07, 0.07];
-// lettering on a wall: n is the way the wall faces (horizontal unit vector)
-function wallDecal(m, name, cx, cy, cz, h, nx, nz, col) {
-  const A = atlas[name], w = h * A.asp;
-  const rx = nz, rz = -nx; // reader's right when facing the wall
-  const ox = nx * 0.012, oz = nz * 0.012;
-  const p = (sx, sy) => [cx + ox + rx * w / 2 * sx, cy + h / 2 * sy, cz + oz + rz * w / 2 * sx];
-  m.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), [nx, 0, nz], col, 6, A.uv);
-}
-// lettering on the floor, to be read by someone walking in direction (dx, dz)
-function floorDecal(m, name, cx, cz, h, dx, dz, col, yAt) {
-  const A = atlas[name], w = h * A.asp;
-  const rx = -dz, rz = dx;
-  const p = (sx, sy) => {
-    const X = cx + rx * w / 2 * sx + dx * h / 2 * sy, Z = cz + rz * w / 2 * sx + dz * h / 2 * sy;
-    return [X, (yAt ? yAt(X) : 0) + 0.015, Z];
-  };
-  m.quad(p(-1, -1), p(1, -1), p(1, 1), p(-1, 1), [0, 1, 0], col, 6, A.uv);
+  // two interruptions, somewhere in the middle
+  const spots = shuffle([1, 2, 3, 5, 7, 8]).slice(0, 2), kinds = shuffle(['crash', 'phone', 'baby']);
+  spots.forEach((ci, i) => { cards[ci].event = kinds[i]; cards[ci].eventAt = 2 + (R() * 3 | 0); });
 }
 
-const CONC = [0.56, 0.57, 0.53], CONC2 = [0.42, 0.43, 0.40], PIL = [0.62, 0.62, 0.58];
-const RAMP_LEN = 10, RAMP_RISE = 1.6, SLOPE = RAMP_RISE / RAMP_LEN;
-
-function buildLevel(L) {
-  const m = new Mesh();
-  const roof = L === TOP;
-  const wallH = roof ? 1.15 : CEIL;
-  const hasE = L < TOP, hasW = true, exit = L === 1;
-  m.quad([0, 0, D], [W, 0, D], [W, 0, 0], [0, 0, 0], [0, 1, 0], CONC, 5);
-  if (!roof) {
-    m.quad([0, CEIL, 0], [W, CEIL, 0], [W, CEIL, D], [0, CEIL, D], [0, -1, 0], CONC2, 0);
-    for (const x of PILLAR_X.concat([53])) m.box(x - 0.2, CEIL - 0.38, 0, x + 0.2, CEIL, D, CONC2, 0);
-  }
-  // outer walls
-  m.box(-0.3, 0, -0.3, W + 0.3, wallH, 0, CONC, 0);
-  m.box(-0.3, 0, D, W + 0.3, wallH, D + 0.3, CONC, 0);
-  const side = (x0, x1, open) => {
-    if (open) {
-      m.box(x0, 0, 0, x1, wallH, 13, CONC, 0); m.box(x0, 0, 19, x1, wallH, D, CONC, 0);
-      if (!roof) m.box(x0, 2.3, 13, x1, wallH, 19, CONC, 0);
-    } else m.box(x0, 0, 0, x1, wallH, D, CONC, 0);
-  };
-  side(-0.3, 0, hasW); side(W, W + 0.3, hasE);
-  // the painted band
-  const band = (x0, z0, x1, z1) => m.box(x0, 0.95, z0, x1, roof ? 1.15 : 1.4, z1, [1, 1, 1], 4);
-  band(0, 0, W, 0.012); band(0, D - 0.012, W, D);
-  band(0, 0, 0.012, 13); band(0, 19, 0.012, D);
-  if (hasE) { band(W - 0.012, 0, W, 13); band(W - 0.012, 19, W, D); } else band(W - 0.012, 0, W, D);
-  // pillars, each with the level on it
-  if (!roof) for (const x of PILLAR_X) for (const z of PILLAR_Z) {
-    m.box(x - 0.25, 0, z - 0.25, x + 0.25, CEIL, z + 0.25, PIL, 0);
-    m.box(x - 0.262, 1.0, z - 0.262, x + 0.262, 1.95, z + 0.262, [1, 1, 1], 4);
-    m.box(x - 0.262, 0, z - 0.262, x + 0.262, 0.5, z + 0.262, YEL, 9);
-    for (const [nx, nz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) wallDecal(m, 'n' + L, x + nx * 0.262, 1.48, z + nz * 0.262, 0.8, nx, nz, INK);
-  }
-  // big numerals on the end walls
-  for (const z of [6.5, 25.5]) {
-    wallDecal(m, 'level', 0, 2.25, z, 0.5, 1, 0, WHITE); wallDecal(m, 'n' + L, 0, 1.2, z, 1.4, 1, 0, WHITE);
-    wallDecal(m, 'level', W, 2.25, z, 0.5, -1, 0, WHITE); wallDecal(m, 'n' + L, W, 1.2, z, 1.4, -1, 0, WHITE);
-  }
-  for (const x of [12, 28, 44]) {
-    wallDecal(m, 'n' + L, x, 1.5, 0, 1.1, 0, 1, WHITE); wallDecal(m, 'n' + L, x, 1.5, D, 1.1, 0, -1, WHITE);
-  }
-  if (roof) {
-    wallDecal(m, 'roof', 0, 0.5, 10.5, 0.6, 1, 0, WHITE); wallDecal(m, 'roof', W, 0.5, 16, 0.6, -1, 0, WHITE);
-  }
-  // ramps
-  const tunnel = (dir, rise, name) => {
-    const x0 = dir > 0 ? W : 0, x1 = x0 + dir * RAMP_LEN, y1 = rise;
-    const top = roof ? 2.3 : CEIL;
-    const fl = [[x0, 0, 19], [x1, y1, 19], [x1, y1, 13], [x0, 0, 13]];
-    m.quad(fl[0], fl[1], fl[2], fl[3], [0, 1, 0], CONC, 5);
-    m.quad([x0, top, 13], [x1, y1 + top, 13], [x1, y1 + top, 19], [x0, top, 19], [0, -1, 0], CONC2, 0);
-    m.quad([x0, -2, 13], [x1, -2, 13], [x1, y1 + top, 13], [x0, top, 13], [0, 0, 1], CONC, 0);
-    m.quad([x1, -2, 19], [x0, -2, 19], [x0, top, 19], [x1, y1 + top, 19], [0, 0, -1], CONC, 0);
-    m.quad([x1, -3, 13], [x1, -3, 19], [x1, 6, 19], [x1, 6, 13], [-dir, 0, 0], [0.01, 0.012, 0.012], 9);
-    wallDecal(m, name, x0 - dir * 0.0, 1.7, dir > 0 ? 21.3 : 10.7, 0.62, -dir, 0, YEL);
-    floorDecal(m, 'arrow', x0 - dir * 3.2, 16, 1.2, 0, -dir, WHITE);
-    wallDecal(m, 'noped', x0 + dir * 4, 1.5 + rise * 0.4, 13, 0.3, 0, 1, YEL);
-  };
-  if (hasE) tunnel(1, RAMP_RISE, 'up');
-  tunnel(-1, exit ? 0 : -RAMP_RISE, exit ? 'exit' : 'down');
-  // tubes
-  if (!roof) {
-    for (const z of [8, 24]) for (let x = 4.5; x < W; x += 6.7) m.box(x - 0.75, CEIL - 0.1, z - 0.05, x + 0.75, CEIL - 0.03, z + 0.05, [1, 1, 1], 7);
-    for (const z of [2.6, 16, 29.4]) for (let x = 11.75; x < 48; x += 15) m.box(x - 0.75, CEIL - 0.48, z - 0.05, x + 0.75, CEIL - 0.41, z + 0.05, [1, 1, 1], 7);
-    for (const x of [4, 52]) m.box(x - 0.05, CEIL - 0.1, 15.25, x + 0.05, CEIL - 0.03, 16.75, [1, 1, 1], 7);
-  } else {
-    // lamp standards and the town beyond the parapet
-    for (const x of [14, 28, 42]) { m.box(x - 0.07, 0, 15.93, x + 0.07, 5, 16.07, [0.2, 0.2, 0.2], 9); m.box(x - 0.5, 5, 15.8, x + 0.5, 5.12, 16.2, [1, 0.62, 0.25], 2); }
-    const r = rng(77);
-    for (let i = 0; i < 26; i++) {
-      const a = (i / 26) * TAU + r() * 0.2, dd = 34 + r() * 44;
-      const bx = 28 + Math.cos(a) * (dd + 22), bz = 16 + Math.sin(a) * (dd + 8), bw = 5 + r() * 9, bh = -4 + r() * 22;
-      m.box(bx - bw, -14, bz - bw, bx + bw, bh, bz + bw, [0.05, 0.05, 0.07], 9);
-      for (let j = 0; j < 9; j++) {
-        const wy = bh - 1.5 - r() * 10, s = r() < 0.5 ? -1 : 1, t = (r() - 0.5) * 2 * (bw - 1), c = r() < 0.7 ? [1, 0.78, 0.4] : [0.5, 0.7, 1];
-        if (wy < -3) continue;
-        if (r() < 0.5) m.box(bx + s * (bw + 0.05) - 0.03, wy, bz + t - 0.6, bx + s * (bw + 0.05) + 0.03, wy + 1, bz + t + 0.6, c, 2);
-        else m.box(bx + t - 0.6, wy, bz + s * (bw + 0.05) - 0.03, bx + t + 0.6, wy + 1, bz + s * (bw + 0.05) + 0.03, c, 2);
-      }
-    }
-  }
-  // traffic arrows
-  for (const x of [14, 28, 42]) { floorDecal(m, 'arrow', x, 8, 1.1, 0, 1, WHITE); floorDecal(m, 'arrow', x, 24, 1.1, 0, -1, WHITE); }
-  if (L === 1) {
-    // where you come in from the shops
-    m.box(W - 0.06, 0, 22.9, W, 2.15, 25.1, [0.10, 0.16, 0.36], 9);
-    m.box(W - 0.09, 1.0, 23.05, W - 0.05, 1.9, 23.95, [0.7, 0.85, 0.9], 2);
-    m.box(W - 0.09, 1.0, 24.05, W - 0.05, 1.9, 24.95, [0.7, 0.85, 0.9], 2);
-    wallDecal(m, 'shops', W, 2.42, 24, 0.34, -1, 0, YEL);
-    floorDecal(m, 'walk', 47.4, 24, 0.44, -1, 0, YEL);
-    floorDecal(m, 'turn', 46.3, 24, 0.44, -1, 0, YEL);
-    floorDecal(m, 'keys', 45.3, 24, 0.34, -1, 0, YEL);
-    wallDecal(m, 'q1', 52, 1.95, D, 0.36, 0, -1, WHITE); wallDecal(m, 'q2', 52, 1.5, D, 0.36, 0, -1, WHITE);
-    // pay station
-    m.box(1.2, 0, 21.2, 1.9, 1.7, 22.1, [0.85, 0.66, 0.08], 9);
-    m.box(1.9, 1.05, 21.35, 1.93, 1.4, 21.95, [0.5, 0.9, 0.6], 2);
-    wallDecal(m, 'pay', 0, 2.1, 21.65, 0.3, 1, 0, YEL);
-  }
-  return m.done();
+// ---------------------------------------------------------------- the guests
+const SKIN = ['#f1c9a5', '#e6b48c', '#c98d62', '#9c6a45', '#6f4a32', '#f6d7bd'];
+const HAIR = ['#2b2530', '#5a3a22', '#8b5a2b', '#c9a24b', '#d8d4cf', '#a33b2a', '#3b2f2a'];
+const FROCK = ['#1f7a6b', '#c2337a', '#2f5fb3', '#e3a51f', '#e2664a', '#8d6fc4', '#d9828a', '#3f6652', '#b3434d', '#f0c4c0'];
+const SUIT = ['#2b2530', '#2c3a55', '#4a4650', '#5b6a78', '#3a3340'];
+const TABLES = [
+  // 0: the family of the friend
+  [{ n: 'Mum', th: .5, soppy: 1.5, frock: 1 }, { n: 'Dad', th: .97, dur: 1.1, suit: 1, stone: 1 }, { n: 'Nan', th: .55, prude: .5, soppy: 1.3, old: 1, frock: 1 },
+   { n: 'Pat', th: .18, dur: 3.8, shrill: 1, frock: 1, hat: 1 }, { n: 'Ray', th: .62, suit: 1, heckler: 1, bored: .9 }, { th: .5 }],
+  // 1: the friends
+  [{ th: .34, rude: 1.4, loud: 1 }, { n: 'Gaz', th: .26, rude: 1.5, loud: 1, dur: 2.8, suit: 1 }, { th: .36, rude: 1.3 }, { th: .4, rude: 1.3, frock: 1 }, { th: .38, rude: 1.4, suit: 1 }, { th: .42, rude: 1.2, frock: 1 }],
+  // 2: the other family
+  [{ th: .58, prude: .5, soppy: 1.4, frock: 1, hat: 1 }, { th: .66, prude: .4, suit: 1 }, { th: .5, frock: 1 }, { th: .55, prude: .3, suit: 1 }, { th: .6, prude: .6, old: 1, frock: 1 }, { th: .48 }],
+  // 3: work
+  [{ th: .56, dry: 1.3, bored: .9, suit: 1, phone: 1 }, { th: .58, dry: 1.3, bored: .8 }, { th: .52, dry: 1.2, frock: 1 }, { th: .6, dry: 1.3, bored: 1, suit: 1 }, { th: .55, frock: 1 }, { th: .6, dry: 1.2, bored: .8 }],
+  // 4: the children
+  [{ th: .3, kid: 1, bored: 1.6, silly: 1.6 }, { th: .28, kid: 1, bored: 1.8, silly: 1.6 }, { th: .85, teen: 1, bored: 2.5 }, { th: .32, kid: 1, bored: 1.5, silly: 1.5 }, { th: .3, kid: 1, bored: 1.7, silly: 1.6 }, { th: .55, parent: 1, soppy: 1.3, frock: 1 }],
+  // 5: everyone else
+  [{ n: 'Claire', th: .7, exg: 1, frock: 1 }, { th: .6, suit: 1 }, { th: .52, pun: 1.6, prude: .8, vicar: 1 }, { th: .5, old: 1, soppy: 1.3, frock: 1 }, { th: .56, old: 1, suit: 1 }, { th: .5, frock: 1 }]
+];
+let guests = [], tables = [], byName = {};
+function seatGuests() {
+  guests = []; byName = {};
+  TABLES.forEach((specs, ti) => specs.forEach((s, j) => {
+    const o = Object.assign({ th: .5, dur: rnd(1.3, 2.2), bored: .5, prude: .15, rude: 1, dry: 1, family: 1.1, pun: 1, silly: 1, soppy: 1 }, s);
+    o.th += rnd(-.04, .04); o.ti = ti; o.j = j;
+    o.w = o.kid ? .45 : rnd(.24, .4); o.att = .2; o.l = 0; o.lT = 0; o.lD = 1; o.lI = 0; o.lWait = -1; o.res = 0;
+    o.moved = 0; o.frost = 0; o.lean = 0; o.stand = 0; o.standAt = -1; o.gone = 0; o.ph = R() * TAU; o.laughed = false;
+    o.skin = pick(SKIN); o.hair = o.old ? '#d8d4cf' : pick(HAIR); o.style = o.kid ? 3 + (R() * 2 | 0) : R() * 5 | 0;
+    o.col = o.vicar ? '#2b2530' : o.suit ? pick(SUIT) : o.frock || o.kid ? pick(FROCK) : (R() < .5 ? pick(SUIT) : pick(FROCK));
+    o.tie = pick(FROCK); o.look = 0; o.pitch = o.kid ? rnd(480, 620) : o.frock ? rnd(300, 420) : rnd(140, 230);
+    if (o.shrill) o.pitch = 520;
+    if (o.n) byName[o.n] = o;
+    guests.push(o);
+  }));
 }
-
-function buildCar(V) {
-  const m = new Mesh();
-  const hl = V.L / 2, hw = V.W / 2, T = [1, 1, 1];
-  const cabin = (xr, xf, y0, y1, sr, sf) => {
-    const hb = hw - 0.07, ht = hw - 0.2, a = xr + sr, b = xf - sf, dy = y1 - y0;
-    const nrm = (x, y, z) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
-    m.quad([xf, y0, hb], [xf, y0, -hb], [b, y1, -ht], [b, y1, ht], nrm(dy, sf, 0), T, 8);
-    m.quad([xr, y0, -hb], [xr, y0, hb], [a, y1, ht], [a, y1, -ht], nrm(-dy, sr, 0), T, 8);
-    m.quad([xr, y0, hb], [xf, y0, hb], [b, y1, ht], [a, y1, ht], nrm(0, 0.13, dy), T, 8);
-    m.quad([xf, y0, -hb], [xr, y0, -hb], [a, y1, -ht], [b, y1, -ht], nrm(0, 0.13, -dy), T, 8);
-    m.box(a - 0.03, y1 - 0.03, -ht - 0.02, b + 0.03, y1 + 0.03, ht + 0.02, T, 1);
-    // the posts between the glass
-    for (const s of [-1, 1]) {
-      const mid = (a + b) / 2 + 0.1;
-      m.quad([mid - 0.06, y0, s * (hb + 0.004)], [mid + 0.06, y0, s * (hb + 0.004)], [mid + 0.06, y1, s * (ht + 0.004)], [mid - 0.06, y1, s * (ht + 0.004)], [0, 0, s], T, 1);
-      m.box(xf - 0.1, y0, s * hw - 0.02, xf + 0.06, y0 + 0.13, s * (hw + 0.17) + 0.02 * s, T, 1); // mirror
-    }
-  };
-  if (V.van) {
-    m.box(-hl, 0.3, -hw, hl - 1.3, V.H, hw, T, 1);
-    m.box(hl - 1.3, 0.3, -hw, hl, 1.05, hw, T, 1);
-    cabin(hl - 1.3, hl - 0.12, 1.05, V.H - 0.06, 0, 0.6);
-  } else {
-    m.box(-hl, 0.26, -hw, hl, V.body, hw, T, 1);
-    cabin(-hl + V.cabR, hl - V.cabF, V.body, V.H, V.sr, V.sf);
-    for (const s of [-1, 1]) for (const hx of [-0.55, 0.45]) m.box(hx, V.body - 0.17, s * hw - 0.012, hx + 0.2, V.body - 0.13, s * hw + 0.012, [0.12, 0.12, 0.12], 9);
-  }
-  m.box(hl, 0.44, -0.42, hl + 0.012, (V.van ? 0.72 : V.body - 0.22), 0.42, [0.04, 0.04, 0.045], 9);
-  const wr = V.wheel, wx = hl - 0.78;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    m.box(sx * wx - wr / 2, 0, sz * hw - (sz > 0 ? 0.2 : -0.0) - 0.01, sx * wx + wr / 2, wr, sz * hw + (sz > 0 ? 0.0 : 0.2) + 0.01, [0.035, 0.035, 0.04], 9);
-    m.box(sx * wx - wr * 0.26, wr * 0.24, sz * (hw + 0.012) - 0.004, sx * wx + wr * 0.26, wr * 0.76, sz * (hw + 0.012) + 0.004, [0.4, 0.41, 0.42], 9);
-  }
-  const ly = V.van ? 0.72 : V.body - 0.22;
-  for (const s of [-1, 1]) {
-    m.box(hl, ly, s * (hw - 0.34) - 0.2, hl + 0.02, ly + 0.15, s * (hw - 0.34) + 0.2, [1, 0.97, 0.85], 2);
-    m.box(-hl - 0.02, ly, s * (hw - 0.3) - 0.2, -hl, ly + 0.15, s * (hw - 0.3) + 0.2, [0.95, 0.05, 0.04], 2);
-    m.box(hl - 0.06, ly, s * hw - 0.1 * (s > 0 ? 1 : 0), hl + 0.022, ly + 0.15, s * hw + 0.1 * (s > 0 ? 0 : 1), [1, 0.55, 0.05], 3);
-    m.box(-hl - 0.022, ly, s * hw - 0.1 * (s > 0 ? 1 : 0), -hl + 0.06, ly + 0.15, s * hw + 0.1 * (s > 0 ? 0 : 1), [1, 0.55, 0.05], 3);
-  }
-  m.box(hl, 0.36, -0.26, hl + 0.015, 0.47, 0.26, [0.8, 0.8, 0.78], 9);
-  m.box(-hl - 0.015, 0.4, -0.26, -hl, 0.51, 0.26, [0.85, 0.7, 0.1], 9);
-  m.box(-hl - 0.04, 0.26, -hw + 0.05, hl + 0.04, 0.4, hw - 0.05, [0.05, 0.05, 0.05], 9);
-  m.quad([-hl - 0.12, 0.012, hw + 0.1], [hl + 0.12, 0.012, hw + 0.1], [hl + 0.12, 0.012, -hw - 0.1], [-hl - 0.12, 0.012, -hw - 0.1], [0, 1, 0], [0.012, 0.014, 0.014], 9);
-  const out = m.done(); out.ly = ly;
-  return out;
-}
-const levelMesh = [null];
-for (let L = 1; L <= TOP; L++) levelMesh.push(buildLevel(L));
-const carMesh = VARIANTS.map(buildCar);
-const armMesh = (() => { const m = new Mesh(); m.box(0, -0.05, -0.05, 5.6, 0.05, 0.05, [0.92, 0.72, 0.08], 9); for (let i = 0; i < 5; i++) m.box(0.5 + i * 1.1, -0.052, -0.052, 1.0 + i * 1.1, 0.052, 0.052, [0.06, 0.06, 0.06], 9); return m.done(); })();
-const postMesh = (() => { const m = new Mesh(); m.box(-0.2, 0, -0.2, 0.2, 1.1, 0.2, [0.92, 0.72, 0.08], 9); return m.done(); })();
-const quadBuf = gl.createBuffer();
-gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
-gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW);
-
-// the lights come on in patches: an 8 by 4 texture, one texel to a patch of ceiling
-const ZX = 8, ZZ = 4;
-const zoneTex = gl.createTexture();
-const zoneVal = new Float32Array(ZX * ZZ), zoneTimer = new Float32Array(ZX * ZZ), zoneDelay = new Float32Array(ZX * ZZ);
-const zoneBytes = new Uint8Array(ZX * ZZ);
-gl.bindTexture(gl.TEXTURE_2D, zoneTex);
-gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, ZX, ZZ, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, zoneBytes);
-gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-
-// ---------------------------------------------------------------- matrices
-function perspective(fovy, asp, near, far) {
-  const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
-  return [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0];
-}
-function viewMat(ex, ey, ez, yaw, pitch) {
-  const c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-  const f = [c * cp, sp, s * cp], r = [-s, 0, c];
-  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
-  const dot = (a) => a[0] * ex + a[1] * ey + a[2] * ez;
-  return [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot(r), -dot(u), dot(f), 1];
-}
-function mul(a, b) {
-  const o = new Array(16);
-  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
-    o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
-  }
-  return o;
-}
-const IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-const modelY = (x, y, z, yaw) => { const c = Math.cos(yaw), s = Math.sin(yaw); return [c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0, x, y, z, 1]; };
-// rotation about the x axis then a quarter turn: the barrier arm lying across the exit
-const modelArm = (x, y, z, a) => { const c = Math.cos(a), s = Math.sin(a); return [0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, 0, x, y, z, 1].map((v, i) => v) && [0, s, c, 0, 0, c, -s, 0, -1, 0, 0, 0, x, y, z, 1]; };
 
 // ---------------------------------------------------------------- state
-const P = { lvl: 1, x: 52.6, z: 24, yaw: Math.PI, y: 0, bob: 0, step: 0 };
-let started = false, found = false, tNow = 0, lastT = 0;
-let fobPresses = 0, wrongTries = 0, passes = 0, nearMine = false, fobTimer = 0;
-const walked = [1];
-const lastSeen = [0, 0, 0, 0, 0, 0];
-let nextDeparture = 14;
-let armAngle = 0, armWant = 0;
-const input = { fwd: 0, turn: 0, kf: 0, kt: 0, pid: null, ox: 0, oy: 0 };
-const keys = {};
-const BATTERY = 22;
-const fobRange = () => Math.max(7, 34 - fobPresses * 1.25);
+let phase = 'mingle';          // mingle, speech, toast, after
+let ci = -1, si = 0, wi = 0, wordT = 0, holding = false, talking = false, cardDone = true, flipT = 0, sipT = 0, sips = 4;
+let beat = null;               // { t } while standing at a / mark
+let pauseBefore = 0, heardSum = 0, heardN = 0, quietT = 0, runOn = 0;
+let nerves = .66, roll = 0, L = 0, attMean = .2, warmMean = .3, distract = 0, distractX = .5, tings = 0, heckles = 0;
+let pending = [], tags = [], timers = [], evalT = -1, evalInfo = null;
+let stats, T = 0, toastT = 0, bandT0 = -1, afterReady = false;
+let waiter = { bend: 0 }, babyOut = 0, babyCry = 0, phoneRing = 0;
+const later = (t, f) => timers.push({ t: T + t, f });
 
-function rampY(x, L) {
-  if (x > W) return L < TOP ? (x - W) * SLOPE : 0;
-  if (x < 0) return L > 1 ? x * SLOPE : 0;
-  return 0;
+function reset() {
+  writeSpeech(); seatGuests();
+  phase = 'mingle'; ci = -1; si = wi = 0; talking = false; cardDone = true; beat = null; sips = 4; sipT = 0;
+  nerves = .66; roll = 0; tings = 0; heckles = 0; pending = []; tags = []; timers = []; evalT = -1; toastT = 0; bandT0 = -1; afterReady = false;
+  babyOut = babyCry = phoneRing = 0; waiter.bend = 0; distract = 0;
+  stats = { punch: 0, pauseSum: 0, stepped: 0, flops: 0, hits: 0, skipped: 0 };
+  waterB.style.setProperty('--fill', '72%'); fluteB.classList.remove('up');
+  textEl.className = 'title'; textEl.textContent = A[0] + ' & ' + B[0];
+  noteEl.textContent = 'tap your glass for quiet. then begin.';
+  countEl.textContent = weddings ? 'your ' + ordinal(weddings + 1) + ' of these' : '';
+  skipB.hidden = true;
+  layout();
 }
-const carHalf = (c) => { const V = VARIANTS[c.v]; return [V.W / 2 + 0.16, V.L / 2 + 0.16]; };
+function ordinal(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
 
-function collide() {
-  const R = 0.36, L = P.lvl;
-  const inMouth = P.z > 13 + R && P.z < 19 - R;
-  // outer walls, with the ramp mouths
-  let minX = R, maxX = W - R;
-  if (inMouth) { minX = L === 1 ? -1.6 : -RAMP_LEN - 1; if (L < TOP) maxX = W + RAMP_LEN + 1; }
-  if (P.x < 0 || P.x > W) P.z = clamp(P.z, 13 + R, 19 - R);
-  P.x = clamp(P.x, minX, maxX); P.z = clamp(P.z, R, D - R);
-  const push = (cx, cz, hx, hz) => {
-    const dx = P.x - cx, dz = P.z - cz;
-    const px = clamp(dx, -hx, hx), pz = clamp(dz, -hz, hz);
-    let ex = dx - px, ez = dz - pz;
-    const d2 = ex * ex + ez * ez;
-    if (d2 >= R * R) return;
-    if (d2 < 1e-6) { // inside: leave by the nearest face
-      const ox = hx + R - Math.abs(dx), oz = hz + R - Math.abs(dz);
-      if (ox < oz) P.x += Math.sign(dx || 1) * ox; else P.z += Math.sign(dz || 1) * oz;
-      return;
-    }
-    const d = Math.sqrt(d2); P.x += ex / d * (R - d); P.z += ez / d * (R - d);
-  };
-  if (L !== TOP) for (const x of PILLAR_X) for (const z of PILLAR_Z) push(x, z, 0.26, 0.26);
-  else for (const x of [14, 28, 42]) push(x, 16, 0.08, 0.08);
-  if (L === 1) push(1.55, 21.65, 0.36, 0.46);
-  for (const c of world.lists[L]) {
-    if (c.state === 'gone' || c.state === 'leaving') continue;
-    const h = carHalf(c); push(c.x, c.z, h[0], h[1]);
-  }
+// ---------------------------------------------------------------- the card
+function showCard() {
+  const c = cards[ci];
+  textEl.className = ''; textEl.textContent = '';
+  c.spans = c.segs.map((seg, s) => {
+    if (s) { const b = document.createElement('span'); b.className = 'beat'; b.textContent = '/'; textEl.append(b, ' '); c.beats = c.beats || []; c.beats[s] = b; }
+    return seg.map(w => { const e = document.createElement('span'); e.className = 'w'; e.textContent = w; textEl.append(e, ' '); return e; });
+  });
+  noteEl.textContent = c.note;
+  countEl.textContent = (ci + 1) + ' of ' + cards.length;
+  skipB.hidden = c.k === 'toast' || ci === 0;
+  live.textContent = c.segs.map(s => s.join(' ')).join(' (wait) ');
+  if (!RM) { card.classList.remove('flip'); void card.offsetWidth; card.classList.add('flip'); }
+  requestAnimationFrame(measure);
 }
-function nearestCar() {
-  let best = null, bd = 0.75;
-  for (const c of world.lists[P.lvl]) {
-    if (c.state !== 'parked' && c.state !== 'alarm' && c.state !== 'chirp') continue;
-    const h = carHalf(c);
-    const ex = Math.abs(P.x - c.x) - h[0], ez = Math.abs(P.z - c.z) - h[1];
-    const d = Math.hypot(Math.max(ex, 0), Math.max(ez, 0));
-    if (d < bd) { bd = d; best = c; }
-  }
-  return best;
+function nextCard() {
+  if (ci >= cards.length - 1) return;
+  ci++; si = 0; wi = 0; cardDone = false; beat = null; talking = false; pauseBefore = 0; heardSum = heardN = 0; runOn = 0;
+  flipT = RM ? .05 : .36; showCard();
+}
+function skipCard() {
+  if (phase !== 'speech' || talking || ci >= cards.length - 1 || ci < 1) return;
+  stats.skipped++; nextCard();
 }
 
 // ---------------------------------------------------------------- sound
-let ac = null, master = null, wet = null;
-const voices = [];
-function audioStart() {
+let ac, master, rev, noiseBuf, clapBuf, murG, murF, laughG, applG, vOsc, vF1, vF2, vG, voices = 0;
+function audio() {
   if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  ac = new AC();
-  master = ac.createGain(); master.gain.value = 0.0; master.connect(ac.destination);
-  master.gain.linearRampToValueAtTime(0.9, ac.currentTime + 1.5);
-  // a long concrete room
-  const len = Math.floor(ac.sampleRate * 2.6), ir = ac.createBuffer(2, len, ac.sampleRate);
-  for (let ch = 0; ch < 2; ch++) {
-    const d = ir.getChannelData(ch); let lp = 0;
-    for (let i = 0; i < len; i++) {
-      const t = i / len; lp += ((Math.random() * 2 - 1) - lp) * (0.5 - 0.42 * t);
-      d[i] = lp * Math.pow(1 - t, 2.4) * (i < 400 ? i / 400 : 1);
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  ac = new AC(); master = ac.createDynamicsCompressor(); master.threshold.value = -16; master.ratio.value = 5;
+  const out = ac.createGain(); out.gain.value = .9; master.connect(out); out.connect(ac.destination);
+  const sr = ac.sampleRate;
+  noiseBuf = ac.createBuffer(1, sr * 2, sr); const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = R() * 2 - 1;
+  clapBuf = ac.createBuffer(1, sr * 2, sr); const cd = clapBuf.getChannelData(0);
+  for (let k = 0; k < 150; k++) { const at = R() * (cd.length - 900) | 0, a = rnd(.3, 1); for (let i = 0; i < 800; i++) cd[at + i] += (R() * 2 - 1) * a * Math.exp(-i / 130); }
+  const ir = ac.createBuffer(2, sr * .8, sr);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / d.length, 3) * (i < 400 ? i / 400 : 1); }
+  rev = ac.createConvolver(); rev.buffer = ir; const rg = ac.createGain(); rg.gain.value = .32; rev.connect(rg); rg.connect(master);
+  const loop = (buf, rate) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate || 1; s.start(); return s; };
+  // the room talking among itself
+  murF = ac.createBiquadFilter(); murF.type = 'bandpass'; murF.frequency.value = 520; murF.Q.value = .7;
+  const murLP = ac.createBiquadFilter(); murLP.type = 'lowpass'; murLP.frequency.value = 1500;
+  murG = ac.createGain(); murG.gain.value = 0; loop(noiseBuf, .8).connect(murF); murF.connect(murLP); murLP.connect(murG); murG.connect(master);
+  // the room laughing
+  const lf = ac.createBiquadFilter(); lf.type = 'bandpass'; lf.frequency.value = 1300; lf.Q.value = .6;
+  const trem = ac.createGain(); trem.gain.value = .7; const lfo = ac.createOscillator(); lfo.frequency.value = 5.3; const lg = ac.createGain(); lg.gain.value = .3; lfo.connect(lg); lg.connect(trem.gain); lfo.start();
+  laughG = ac.createGain(); laughG.gain.value = 0; loop(noiseBuf, 1.1).connect(lf); lf.connect(trem); trem.connect(laughG); laughG.connect(master);
+  // hands
+  const af = ac.createBiquadFilter(); af.type = 'bandpass'; af.frequency.value = 2300; af.Q.value = .5;
+  applG = ac.createGain(); applG.gain.value = 0; loop(clapBuf, 1).connect(af); loop(clapBuf, 1.37).connect(af); af.connect(applG); applG.connect(master);
+  // your own voice, through a rented PA
+  vOsc = ac.createOscillator(); vOsc.type = 'sawtooth'; vOsc.frequency.value = 150;
+  vF1 = ac.createBiquadFilter(); vF1.type = 'bandpass'; vF1.Q.value = 5; vF2 = ac.createBiquadFilter(); vF2.type = 'bandpass'; vF2.Q.value = 7;
+  vG = ac.createGain(); vG.gain.value = 0; vOsc.connect(vF1); vOsc.connect(vF2); vF1.connect(vG); vF2.connect(vG); vG.connect(master); vG.connect(rev); vOsc.start();
+}
+const VOW = [[720, 1150], [420, 1950], [310, 2250], [520, 900], [360, 820], [600, 1700]];
+function sayWord(w, dur, stress) {
+  if (!ac) return;
+  const syl = clamp(Math.round(w.replace(/[^a-z]/gi, '').length / 3), 1, 4), t0 = ac.currentTime + .01, d = dur / syl;
+  const base = 128 + nerves * 46 + (stress ? 14 : 0);
+  for (let k = 0; k < syl; k++) {
+    const t = t0 + k * d, v = pick(VOW), p = base * (1 + rnd(-.05, .07) + nerves * rnd(-.05, .05)) * (/[.?]$/.test(w) && k === syl - 1 ? .86 : 1);
+    vOsc.frequency.setTargetAtTime(p, t, .015); vF1.frequency.setValueAtTime(v[0], t); vF2.frequency.setValueAtTime(v[1], t);
+    vG.gain.cancelScheduledValues(t); vG.gain.setValueAtTime(.0001, t); vG.gain.linearRampToValueAtTime(stress ? 1.5 : 1.15, t + .025); vG.gain.linearRampToValueAtTime(.0001, t + d * .92);
+  }
+}
+function blip(o) { // one short pitched or noisy sound
+  if (!ac) return;
+  const t = ac.currentTime + (o.at || 0), gn = ac.createGain(), d = o.d || .1;
+  let src;
+  if (o.noise) { src = ac.createBufferSource(); src.buffer = noiseBuf; src.playbackRate.value = o.rate || 1; }
+  else { src = ac.createOscillator(); src.type = o.type || 'triangle'; src.frequency.setValueAtTime(o.f, t); if (o.f2) src.frequency.exponentialRampToValueAtTime(o.f2, t + d); }
+  let node = src;
+  if (o.bp) { const f = ac.createBiquadFilter(); f.type = o.ft || 'bandpass'; f.frequency.value = o.bp; f.Q.value = o.q || 1.5; node.connect(f); node = f; }
+  gn.gain.setValueAtTime(.0001, t); gn.gain.linearRampToValueAtTime(o.a || .2, t + (o.att || .012)); gn.gain.exponentialRampToValueAtTime(.0001, t + d);
+  node.connect(gn);
+  if (o.pan != null && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(o.pan, -1, 1); gn.connect(p); p.connect(master); if (o.rev) p.connect(rev); }
+  else { gn.connect(master); if (o.rev) gn.connect(rev); }
+  src.start(t, o.noise ? R() : 0); src.stop(t + d + .05);
+}
+function haha(p, intensity) { // one person, audibly
+  if (!ac || voices > 5) return;
+  voices++; const n = 3 + (intensity * 7 | 0) + (p.shrill ? 5 : 0), gap = p.shrill ? .13 : .17;
+  for (let k = 0; k < n; k++) blip({ at: k * gap + rnd(0, .02), f: p.pitch * (1.5 - k * .035), f2: p.pitch * (1.1 - k * .03), type: 'sawtooth', bp: p.shrill ? 1500 : 950, q: 2.2, d: .11, a: (p.loud || p.shrill ? .2 : .12) * (1 - k / (n + 3)), pan: p.pan });
+  setTimeout(() => voices--, n * gap * 1000);
+}
+function chorus(f1, f2, d, n, a, bp) { for (let k = 0; k < n; k++) blip({ at: rnd(0, .25), f: f1 * rnd(.8, 1.6), f2: f2 * rnd(.8, 1.5), type: 'sawtooth', bp: bp || 700, q: 1.2, d: d * rnd(.8, 1.2), a: a, att: .12, pan: rnd(-.8, .8) }); }
+const groan = n => chorus(210, 130, .9, n, .05, 600);
+const aww = n => chorus(330, 250, 1.1, n, .035, 900);
+const cough = pan => { blip({ noise: 1, bp: 700, q: 1, d: .09, a: .22, pan }); blip({ at: .16, noise: 1, bp: 600, q: 1, d: .12, a: .18, pan }); };
+function ting(at, pan) { [2140, 3420, 5270].forEach((f, i) => blip({ at: at || 0, f, type: 'sine', d: 1.1 - i * .3, a: .14 / (i + 1), pan: pan || 0, rev: 1 })); }
+function crashSound() {
+  for (let k = 0; k < 9; k++) { blip({ at: k * rnd(.05, .12), noise: 1, bp: rnd(1800, 5200), q: 3, d: rnd(.15, .5), a: .3, pan: .85 }); blip({ at: k * .09, f: rnd(900, 3800), type: 'square', d: rnd(.2, .7), a: .035, pan: .85 }); }
+  blip({ noise: 1, bp: 300, q: .7, d: .35, a: .5, pan: .85 });
+}
+function ringSound(pan) { for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) blip({ at: r * 1.05 + k * .075, f: k % 2 ? 1760 : 1320, type: 'square', bp: 2000, q: 1, d: .07, a: .06, pan }); }
+function wail(pan) { for (let k = 0; k < 2; k++) { blip({ at: k * .75, f: 520, f2: 430, type: 'sawtooth', bp: 1300, q: 2, d: .6, a: .12, att: .08, pan }); blip({ at: k * .75 + .05, f: 1050, f2: 880, type: 'sine', d: .5, a: .03, pan }); } }
+function scrape(n) { for (let k = 0; k < n; k++) blip({ at: rnd(0, 1.4), noise: 1, rate: .5, bp: rnd(150, 400), q: 2, d: rnd(.15, .35), a: .16, att: .05, pan: rnd(-.9, .9) }); }
+function whoop(pan) { blip({ f: 500, f2: 1300, type: 'triangle', d: .35, a: .1, att: .05, pan }); }
+function band() { // four chords, a kick, a bass: enough for a dance floor
+  if (!ac) return;
+  bandT0 = ac.currentTime + .3; const spb = 60 / 118, chords = [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]], root = 110 * Math.pow(2, 3 / 12);
+  const mix = ac.createGain(); mix.gain.setValueAtTime(.0001, bandT0); mix.gain.linearRampToValueAtTime(.7, bandT0 + 3); mix.gain.setValueAtTime(.7, bandT0 + spb * 56); mix.gain.linearRampToValueAtTime(.0001, bandT0 + spb * 64);
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; mix.connect(lp); lp.connect(master); lp.connect(rev);
+  const note = (t, f, d, type, a) => { const o = ac.createOscillator(), e = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (type === 'sine') o.frequency.exponentialRampToValueAtTime(45, t + d); e.gain.setValueAtTime(a, t); e.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(e); e.connect(mix); o.start(t); o.stop(t + d + .02); };
+  for (let b = 0; b < 64; b++) {
+    const t = bandT0 + b * spb, ch = chords[(b >> 2) % 4];
+    note(t, 150, .22, 'sine', .9);
+    note(t, root / 2 * Math.pow(2, ch[0] / 12), spb * .45, 'sawtooth', .22); note(t + spb / 2, root * Math.pow(2, ch[0] / 12), spb * .4, 'sawtooth', .16);
+    if (b % 2) ch.forEach(n => note(t, root * 2 * Math.pow(2, n / 12), spb * .5, 'triangle', .1));
+    if (b % 4 === 3) note(t + spb * .5, root * 4 * Math.pow(2, ch[2] / 12), spb * .4, 'triangle', .07);
+  }
+}
+
+// ---------------------------------------------------------------- what the room does
+function say(p, text, dur) { if (!p || p.gone) return; tags = tags.filter(t => t.p !== p); tags.push({ p, text, t0: T, d: dur || 2.4 }); live.textContent = (p.n || 'A guest') + ': ' + text; }
+function laugh(p, intensity, delay) {
+  if (p.gone || p.lWait >= 0 || (p.l > .2 && p.lT < p.lD * .5)) return;
+  p.lWait = delay || 0; p.lI = clamp(intensity, .25, 1); p.laughed = true;
+}
+function startLaugh(p) {
+  p.lT = 0; p.lD = p.dur * (.55 + p.lI) * (1 + roll * .12); p.lWait = -1; p.frost *= .5;
+  if (p.loud || p.shrill || p.kid || R() < .3) haha(p, p.lI);
+}
+function taste(p, c) { let m = 0; for (const t of c.tags) m += p[t] || 1; return m / c.tags.length; }
+function windowMax() { return .75 + 1.5 * attMean; }
+
+function land(c, s, pause, heard) {
+  const str = c.s[s];
+  if (c.k === 'toast') { if (s === 0) standUp(); else if (s === 2) finale(); return; }
+  if (!str) return;
+  stats.punch++; stats.pauseSum += Math.min(pause, 4);
+  guests.forEach(p => p.laughed = false);
+  if (c.k === 'sincere') {
+    const q = pause < .35 ? .3 : pause < 1.1 ? lerp(.3, 1, (pause - .35) / .75) : pause < 4.5 ? 1 : .6;
+    let n = 0;
+    guests.forEach(p => {
+      if (p.gone) return;
+      const stim = str * q * heard * p.soppy + .45 * p.w - .35 * (1 - p.att) + rnd(-.1, .1);
+      if (stim > (p.kid || p.teen ? .95 : .62)) { p.moved = Math.max(p.moved, 2.5 + stim * 2); p.w = clamp(p.w + .1 * stim); p.att = clamp(p.att + .2); n++; }
+      else if (q > .8) p.att = clamp(p.att + .08);
+    });
+    if (n > 12) { later(.5, () => aww(Math.min(9, n / 3 | 0))); nerves -= .06; stats.hits++; }
+    else if (n < 4) { later(1.1, () => cough(rnd(-.8, .8))); nerves += .05; }
+    if (n > 8 && byName.Mum.moved && s === c.s.length - 1) later(1.4, () => say(byName.Mum, 'oh, bless.', 2));
+    return;
+  }
+  const M = windowMax();
+  const q = pause < .12 ? .06 : pause < .45 ? lerp(.15, 1, (pause - .12) / .33) : pause <= M ? 1 : Math.max(.15, 1 - (pause - M) / 1.3 * .85);
+  const eff = str * q * heard * (1 + .12 * roll);
+  const risk = c.risk || 0;
+  guests.forEach(p => {
+    if (p.gone) return;
+    let stim = eff * taste(p, c) + .36 * p.w - .42 * (1 - p.att) + rnd(-.11, .11);
+    if (risk) {
+      stim -= risk * p.prude * (1.25 - warmMean) * 2.2;
+      if (c.ex && p.exg) stim = -1;
+      if (stim < p.th - .3 && (p.prude > .3 || p.exg)) { p.frost = Math.min(1.5, p.frost + (p.exg ? 1.5 : .7)); p.w = clamp(p.w - .1); }
+    }
+    if (c.nan && p.n === 'Nan') stim = s === 1 ? -1 : stim + .3;
+    p.res = stim;
+    if (stim > p.th) laugh(p, stim - p.th + .35, rnd(0, .3));
+  });
+  pending.push({ t: 0, c, s });
+  evalT = 1.7; evalInfo = { c, s, q, pause, heard, last: s === c.s.length - 1 };
+  if (c.groan && q > .5 && heard > .5) later(.25, () => groan(4 + (warmMean * 6 | 0)));
+  if (c.ex && s === 1) { byName.Claire.look = 0; later(.9, () => say(byName.Claire, 'charming.', 2.2)); }
+  if (c.nan && s === 1) later(.5, () => say(byName.Nan, 'hmph.', 1.4));
+}
+function evaluate() {
+  const e = evalInfo, here = guests.filter(p => !p.gone), n = here.filter(p => p.laughed).length, frac = n / here.length;
+  if (frac < .22) {
+    stats.flops++; nerves += .14; roll = 0;
+    here.forEach(p => { if (!p.laughed) { p.att = clamp(p.att - .07 * (1 + p.bored)); p.w = clamp(p.w - .03); } else { p.lD *= .5; } });
+    later(.5, () => cough(rnd(-.9, .9)));
+    if (n <= 2 && byName.Pat.laughed && R() < .7) later(1.2, () => say(byName.Pat, 'ha! …no?', 1.8));
+    if (e.pause < .12 && stats.flops === 1) noteEl.textContent = 'you ran straight through it. WAIT at the /';
+    else if (e.heard < .5 && stats.flops < 3) noteEl.textContent = 'they did not hear that. let the noise fall first.';
+  } else {
+    stats.hits++; nerves -= .04 + .13 * frac; roll = Math.min(3, roll + (frac > .5 ? 1 : .4));
+    here.forEach(p => p.att = clamp(p.att + .12 + .2 * frac));
+    if (frac > .7 && byName.Gaz.l > .3 && R() < .5) later(.4, () => whoop(byName.Gaz.pan));
+    if (e.c.risk && e.last && frac > .4) { // it has to be repeated for Nan
+      const nan = byName.Nan, nb = guests.find(p => p.ti === 0 && p.j === 3);
+      later(1.5, () => say(nan, 'what was that?', 1.6));
+      later(2.7, () => say(nb, e.c.ex ? '…Claire. She is over there.' : '…a goat, Jean.', 1.8));
+      later(4.1, () => { nan.frost = 0; nan.lI = 1; nan.lWait = 0; nan.w = clamp(nan.w + .2); guests.forEach(p => { if (!p.gone && p.res + .25 > p.th && R() < .6) laugh(p, .4, rnd(.2, .7)); }); });
     }
   }
-  const conv = ac.createConvolver(); conv.buffer = ir;
-  wet = ac.createGain(); wet.gain.value = 0.55; wet.connect(conv); conv.connect(master);
-  // ventilation and ballast hum
-  const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), nd = nb.getChannelData(0);
-  let b = 0; for (let i = 0; i < nd.length; i++) { b = b * 0.985 + (Math.random() * 2 - 1) * 0.06; nd[i] = b; }
-  const ns = ac.createBufferSource(); ns.buffer = nb; ns.loop = true;
-  const nf = ac.createBiquadFilter(); nf.type = 'lowpass'; nf.frequency.value = 260;
-  const ng = ac.createGain(); ng.gain.value = 0.5; ns.connect(nf); nf.connect(ng); ng.connect(master); ns.start();
-  const hum = ac.createOscillator(); hum.type = 'sawtooth'; hum.frequency.value = 100;
-  const hf = ac.createBiquadFilter(); hf.type = 'bandpass'; hf.frequency.value = 200; hf.Q.value = 3;
-  const hg = ac.createGain(); hg.gain.value = 0.012; hum.connect(hf); hf.connect(hg); hg.connect(master); hum.start();
-  audio.hum = hg; audio.vent = ng;
 }
-const audio = {};
-// a sound with a place in the building: its loudness, side and muffling follow the listener
-function voice(pos, lvl, life, loud) {
-  const g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(), f = ac.createBiquadFilter();
-  f.type = 'lowpass'; g.gain.value = 0; f.connect(p); p.connect(g); g.connect(master); g.connect(wet);
-  const v = { pos, lvl, g, p, f, until: ac.currentTime + life, loud: loud || 1 };
-  voices.push(v); placeVoice(v, true);
-  return v;
+function heckle(text) {
+  if (heckles >= 2) return; heckles++;
+  const r = byName.Ray; say(r, text, 2.2); nerves += .1;
+  blip({ f: 150, f2: 120, type: 'sawtooth', bp: 700, q: 2, d: .5, a: .16, att: .04, pan: r.pan });
+  guests.forEach(p => { if (p.ti !== 0 && R() < .25) laugh(p, .3, rnd(.3, .8)); });
 }
-function placeVoice(v, now) {
-  const dx = v.pos.x - P.x, dz = v.pos.z - P.z, d = Math.hypot(dx, dz);
-  let gain, pan, cut;
-  const dl = Math.abs(v.lvl - P.lvl);
-  if (dl === 0) {
-    gain = 1 / (1 + d * d / 70); pan = Math.sin(Math.atan2(dz, dx) - P.yaw) * Math.min(1, d / 1.5) * 0.92; cut = Math.max(1400, 11000 - d * 190);
-  } else if (dl === 1) { gain = 0.16 / (1 + d * d / 260); pan = 0; cut = 380; } else { gain = 0; pan = 0; cut = 300; }
-  gain *= v.loud;
-  const t = ac.currentTime, k = now ? 0.001 : 0.08;
-  v.g.gain.setTargetAtTime(gain, t, k); v.f.frequency.setTargetAtTime(cut, t, k);
-  if (v.p.pan) v.p.pan.setTargetAtTime(pan, t, k);
+function standUp() {
+  scrape(10);
+  guests.forEach(p => { if (!p.gone) p.cold = p.w < .12; p.standAt = p.cold ? -1 : T + .2 + (1 - p.w) * 2.2 + rnd(0, .5); p.att = 1; });
 }
-function beep(v, freq, at, dur, type, vol) {
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = type || 'square'; o.frequency.value = freq;
-  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol || 0.2, at + 0.004);
-  g.gain.setValueAtTime(vol || 0.2, at + dur - 0.01); g.gain.linearRampToValueAtTime(0, at + dur);
-  o.connect(g); g.connect(v.f); o.start(at); o.stop(at + dur + 0.02);
-  return o;
+function finale() {
+  phase = 'toast'; toastT = 0; cardDone = true; skipB.hidden = true;
+  fluteB.classList.add('up');
+  const up = guests.filter(p => !p.gone && !p.cold).length, m = warmMean;
+  later(.7, () => { chorus(190, 170, .9, 4 + (m * 10 | 0), .05, 800); say(guests[7], 'to ' + A[0] + ' and ' + B[0] + '!', 2); if (m > .5) say(byName.Mum, A[0] + ' and ' + B[0] + '!', 2); });
+  later(1.5, () => { for (let k = 0; k < up * .7; k++) ting(rnd(0, 1.3), rnd(-.9, .9)); });
+  later(2.6, () => { applTarget = .12 + m * .75; if (m > .55) for (let k = 0; k < 5; k++) later(rnd(.3, 3), () => whoop(rnd(-.8, .8))); });
+  later(2.6 + 2.5 + m * 5, () => applTarget = 0);
+  later(5.2, () => {
+    const avg = stats.punch ? stats.pauseSum / stats.punch : 0;
+    const v = stats.skipped > 3 ? 'was that all of it?' : stats.stepped > 5 ? 'could not hear half of it.' : avg < .3 ? 'lovely. bit fast.' : stats.flops > stats.hits ? 'well. it is over now.' : avg > 1.8 ? 'I timed it. Long.' : m > .62 ? 'I timed it. Very good.' : 'that was nice, dear.';
+    say(byName.Nan, v, 4.5);
+  });
+  later(7, () => { const d = byName.Dad; if (m > .66) { d.lI = .6; d.lWait = 0; say(d, 'well done.', 3); } else if (m < .3) say(byName.Ray, 'is the bar open?', 3); });
+  later(8.5, () => {
+    if (m > .42) band();
+    phase = 'after'; weddings++; try { localStorage.setItem('l45.weddings', weddings); } catch (e) {}
+  });
+  later(13, () => {
+    afterReady = true; const nx = FRIENDS[weddings % FRIENDS.length][0];
+    textEl.className = 'title'; textEl.textContent = 'sit down.';
+    noteEl.textContent = 'next Saturday: ' + nx + "'s. tap for that one.";
+    countEl.textContent = stats.hits + ' landed, ' + stats.flops + ' did not' + (stats.skipped ? ', ' + stats.skipped + ' skipped' : '');
+    if (!RM) { card.classList.remove('flip'); void card.offsetWidth; card.classList.add('flip'); }
+  });
 }
-function noiseBurst(dest, at, dur, freq, q, vol, type) {
-  const n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
-  const s = ac.createBufferSource(); s.buffer = b;
-  const f = ac.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q;
-  const g = ac.createGain(); g.gain.value = vol; s.connect(f); f.connect(g); g.connect(dest); s.start(at);
+let applTarget = 0;
+
+function interruption(kind) {
+  if (kind === 'crash') { distract = 1; distractX = 1; waiter.bend = 1; crashSound(); later(1.6, () => { guests.forEach(p => { if (p.kid) laugh(p, .5, rnd(0, .4)); }); }); later(2.2, () => say(byName.Ray, 'sack the juggler!', 1.8)); }
+  else if (kind === 'phone') { const p = guests.find(q => q.phone); distract = 1.25; distractX = p.x / W; phoneRing = 3.3; ringSound(p.pan); later(2.6, () => say(p, 'sorry. sorry.', 1.6)); }
+  else { const p = guests.find(q => q.parent); distract = 1.5; distractX = p.x / W; babyCry = 4.6; wail(p.pan); later(1.5, () => wail(p.pan)); later(3, () => wail(p.pan + .3)); p.standAt = T + .5; babyOut = .001; }
 }
-function sndChirp(car, kind) {
-  if (!ac) return;
-  const v = voice(car, car.lvl, 1.2, 1), t = ac.currentTime + 0.02;
-  if (kind === 'mine') { beep(v, 2960, t, 0.07); beep(v, 2960, t + 0.16, 0.07); }
-  else if (kind === 'unlock') { beep(v, 2960, t, 0.05); noiseBurst(v.f, t + 0.05, 0.09, 300, 1, 1.2, 'lowpass'); }
-  else { const f = 1900 + (car.bay * 137 % 900); beep(v, f, t, 0.1); if (car.bay % 2) beep(v, f * 1.25, t + 0.2, 0.1); }
+
+// ---------------------------------------------------------------- input
+function press() {
+  audio();
+  if (phase === 'mingle') { tapGlass(); return; }
+  if (phase === 'after') { if (afterReady) reset(); return; }
+  if (phase !== 'speech') return;
+  holding = true;
+  if (cardDone && flipT <= 0) nextCard();
 }
-function sndAlarm(car) {
-  if (!ac) return;
-  const v = voice(car, car.lvl, 5.2, 1.5), t = ac.currentTime + 0.05;
-  for (let i = 0; i < 12; i++) beep(v, i % 2 ? 1250 : 940, t + i * 0.42, 0.36, 'square', 0.16);
+function release() { holding = false; }
+function tapGlass() {
+  audio(); fluteB.classList.add('ting'); setTimeout(() => fluteB.classList.remove('ting'), 160);
+  if (phase === 'mingle') {
+    ting(0); ting(.28); ting(.56);
+    phase = 'speech'; guests.forEach(p => p.att = p.teen ? .3 : rnd(.7, .85)); quietT = -1.5;
+    later(1.1, () => { if (ci < 0) nextCard(); });
+    return;
+  }
+  if (phase !== 'speech') { ting(0); return; }
+  ting(0); ting(.25); tings++;
+  if (tings > 2) { heckle('sit down!'); return; }
+  guests.forEach(p => p.att = clamp(p.att + (tings === 1 ? .35 : .2))); quietT = -1;
 }
-function sndHorn(car) {
-  if (!ac) return;
-  const v = voice(car, car.lvl, 0.8, 1.4), t = ac.currentTime + 0.02;
-  beep(v, 415, t, 0.32, 'sawtooth', 0.16); beep(v, 494, t, 0.32, 'sawtooth', 0.14);
+function sip() {
+  audio(); if (phase !== 'speech' || sipT > 0 || sips <= 0 || talking) return;
+  sips--; sipT = 1.5; nerves = Math.max(.05, nerves - .17); waterB.classList.add('sip'); waterB.style.setProperty('--fill', (sips * 18) + '%');
+  later(1.2, () => { waterB.classList.remove('sip'); blip({ noise: 1, bp: 300, q: 1, d: .06, a: .2 }); });
 }
-function sndEngine(car) {
-  if (!ac) return null;
-  const v = voice(car, car.lvl, 60, 1.1);
-  const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter();
-  o.type = 'sawtooth'; o2.type = 'square'; o.frequency.value = 46; o2.frequency.value = 69.4;
-  lp.type = 'lowpass'; lp.frequency.value = 330; g.gain.value = 0;
-  g.gain.linearRampToValueAtTime(0.26, ac.currentTime + 0.5);
-  o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(v.f); o.start(); o2.start();
-  noiseBurst(v.f, ac.currentTime, 0.5, 700, 2, 0.5);
-  v.eng = { o, o2, g };
-  return v;
+const down = e => { if (e.button) return; e.preventDefault(); press(); };
+cv.addEventListener('pointerdown', down); card.addEventListener('pointerdown', e => { if (e.target === skipB) return; down(e); });
+addEventListener('pointerup', release); addEventListener('pointercancel', release); addEventListener('blur', release);
+addEventListener('contextmenu', e => e.preventDefault());
+skipB.addEventListener('click', e => { e.stopPropagation(); audio(); skipCard(); });
+waterB.addEventListener('click', sip); fluteB.addEventListener('click', tapGlass);
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.code === 'Space') { if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); e.preventDefault(); if (!e.repeat) press(); }
+  else if (e.key === 'ArrowRight') { audio(); skipCard(); }
+  else if (e.key === 'w' || e.key === 'W') sip();
+  else if (e.key === 'g' || e.key === 'G') tapGlass();
+});
+addEventListener('keyup', e => { if (e.code === 'Space') release(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { release(); if (ac) ac.suspend(); } else if (ac) ac.resume(); });
+
+// ---------------------------------------------------------------- update
+function beginWord() {
+  const c = cards[ci], w = c.segs[si][wi], el = c.spans[si][wi];
+  let d = (.15 + .036 * w.length) / (1 + .55 * nerves);
+  const last = wi === c.segs[si].length - 1;
+  sayWord(w, d, last && c.s[si] > 0);
+  if (/[,:;]$/.test(w)) d += .13; else if (/[.?!]$/.test(w)) d += .24;
+  if (c.k === 'sincere') d *= 1.15;
+  wordT = d; el.classList.add('now');
+  const h = clamp(1 - L * 2.2 - distract * .9);
+  heardSum += h; heardN++;
+  if (L > .18) stats.stepped += d;
+  if (c.event && si === 0 && wi === c.eventAt) { const k = c.event; c.event = null; later(d * .5, () => interruption(k)); }
 }
-function stopEngine(v) {
-  if (!v || !v.eng) return;
-  const t = ac.currentTime; v.eng.g.gain.setTargetAtTime(0, t, 0.3); v.eng.o.stop(t + 1.5); v.eng.o2.stop(t + 1.5); v.until = t + 1.6;
+function update(dt) {
+  T += dt;
+  for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= T) { const f = timers[i].f; timers.splice(i, 1); f(); }
+  if (flipT > 0) flipT -= dt; if (sipT > 0) sipT -= dt;
+  distract = Math.max(0, distract - dt * .42); if (phoneRing > 0) phoneRing -= dt; if (babyCry > 0) babyCry -= dt;
+  waiter.bend = Math.max(0, waiter.bend - dt * .3);
+  if (babyOut > 0 && babyOut < 1) { babyOut = Math.min(1, babyOut + dt / 5); if (babyOut >= 1) guests.forEach(p => { if (p.parent) p.gone = 1; }); }
+
+  // speaking
+  const c = cards && ci >= 0 ? cards[ci] : null;
+  if (phase === 'speech' && c && !cardDone) {
+    const can = holding && flipT <= 0 && sipT <= 0;
+    if (can && !talking) {
+      if (beat) { pauseBefore = beat.t; c.beats[si].classList.remove('at'); c.beats[si].classList.add('done'); beat = null; }
+      // coming in as the laugh falls, not after it has died: the room rolls
+      if (si === 0 && wi === 0 && L > .03 && L < .3) roll = Math.min(3, roll + .5);
+      talking = true; runOn = 0; quietT = 0; beginWord();
+    }
+    if (talking) {
+      wordT -= dt;
+      if (!holding) runOn++;
+      if (wordT <= 0) {
+        const seg = c.segs[si], el = c.spans[si][wi]; el.classList.remove('now'); el.classList.add('said');
+        const w = seg[wi]; wi++;
+        if (wi >= seg.length) {
+          land(c, si, pauseBefore, heardN ? heardSum / heardN : 1); heardSum = heardN = 0;
+          si++; wi = 0;
+          if (si >= c.segs.length) { cardDone = true; talking = false; quietT = 0; }
+          else if (!holding) { talking = false; beat = { t: 0 }; c.beats[si].classList.add('at'); quietT = 0; }
+          else { pauseBefore = 0; c.beats[si].classList.add('done'); beginWord(); }
+        } else {
+          // on letting go, you finish the phrase you are in: up to four words to the next stop
+          let stop = !holding;
+          if (stop) { const left = seg.length - wi; if (left <= 4 && !/[.,:;?!]$/.test(w)) stop = false; if (/[.,:;?!]$/.test(w)) stop = true; }
+          if (stop) { talking = false; quietT = 0; } else beginWord();
+        }
+      }
+    }
+  }
+  if (beat) { beat.t += dt; if (!beat.creak && c && c.k !== 'sincere' && beat.t > windowMax() + .15) { beat.creak = 1; R() < .5 ? cough(rnd(-.9, .9)) : scrape(2); } }
+
+  // the room
+  const M = windowMax();
+  let sumL = 0, sumA = 0, sumW = 0, n = 0;
+  const upcoming = beat && c ? c : null;
+  const quiet = phase === 'speech' && !talking && L < .05 && distract < .3 && sipT <= 0 && flipT <= 0 && ci >= 0;
+  quietT = quiet ? quietT + dt : Math.min(quietT, 0);
+  for (const p of guests) {
+    if (p.gone) continue;
+    // laughing
+    if (p.lWait >= 0) { p.lWait -= dt; if (p.lWait < 0) startLaugh(p); }
+    if (p.lT < p.lD) {
+      p.lT += dt * (talking ? 2.6 : 1);
+      const u = p.lT / p.lD; p.l = p.lI * (u < .08 ? u / .08 : u < .55 ? 1 : Math.max(0, 1 - (u - .55) / .45));
+      if (!talking) p.w = clamp(p.w + dt * .075 * p.l);
+    } else p.l = Math.max(0, p.l - dt * 3);
+    p.res *= Math.exp(-dt / .9);
+    if (p.moved > 0) p.moved -= dt;
+    p.frost = Math.max(0, p.frost - dt * .03);
+    // attention
+    if (phase === 'speech') {
+      if (talking) p.att = clamp(p.att + dt * .035 * (p.teen ? .2 : 1), 0, .92);
+      if (upcoming && upcoming.k !== 'sincere' && beat.t > M) p.att = clamp(p.att - dt * .11 * (.6 + p.bored));
+      else if (!upcoming && quietT > 2.2) p.att = clamp(p.att - dt * .05 * (.5 + p.bored));
+      else if (upcoming && upcoming.k === 'sincere' && beat.t > 5) p.att = clamp(p.att - dt * .06);
+    } else if (phase === 'mingle') p.att = .2;
+    // leaning in at a pause
+    let lt = 0;
+    if (upcoming && p.att > .4) { const k = upcoming.k === 'sincere' ? 5 : M; lt = beat.t < k ? clamp(beat.t / .5) : Math.max(0, 1 - (beat.t - k) / .8); }
+    p.lean += (lt - p.lean) * Math.min(1, dt * 7);
+    p.look += ((distract > .3 ? (distractX * W > p.x ? 1 : -1) : 0) - p.look) * Math.min(1, dt * 6);
+    // standing
+    const st = p.standAt >= 0 && T > p.standAt ? 1 : 0; p.stand += (st - p.stand) * Math.min(1, dt * 5);
+    sumL += p.l; sumA += p.att; sumW += p.w; n++;
+  }
+  L = sumL / n; attMean = sumA / n; warmMean = sumW / n;
+
+  // laughter is caught from the people at your table, and a little from the room
+  for (let i = pending.length - 1; i >= 0; i--) {
+    const pd = pending[i]; pd.t += dt;
+    if (pd.t > 2) { pending.splice(i, 1); continue; }
+    if (R() < dt * 9) {
+      const tl = [0, 0, 0, 0, 0, 0]; guests.forEach(p => tl[p.ti] += p.l / 6);
+      guests.forEach(p => { if (!p.gone && p.l < .05 && p.lWait < 0 && p.res + .34 * tl[p.ti] + .2 * L > p.th && !talking) laugh(p, .35 + tl[p.ti] * .4, rnd(0, .25)); });
+    }
+  }
+  if (evalT > 0) { evalT -= dt; if (evalT <= 0) evaluate(); }
+
+  // consequences of silence
+  if (phase === 'speech') {
+    if (beat && c.k !== 'sincere' && beat.t > M + 2.4 && R() < dt * .6) heckle(pick(['get on with it!', 'take your time…']));
+    else if (!beat && quietT > 8 && R() < dt * .4) { heckle('we have a buffet to get to!'); quietT = 3; }
+    if (beat && c.k !== 'sincere' && beat.t > M) nerves += dt * .035;
+    if (quietT > 3.5 && R() < dt * .12) cough(rnd(-.9, .9));
+    if (attMean < .34 && R() < dt * .1) { const p = pick(guests); if (!p.gone && p.att < .3 && !p.kid) say(p, pick(['…and then the taxi never came', '…is there a pudding?', '…she looks lovely though', '…how long has it been?']), 2); }
+  }
+  nerves = clamp(nerves - dt * .004, .05, 1);
+
+  // mixing desk
+  if (ac) {
+    const t = ac.currentTime;
+    const mur = phase === 'mingle' ? .34 : phase === 'after' ? .22 : phase === 'toast' ? .1 : clamp((.62 - attMean) * 1.1, 0, .4);
+    murG.gain.setTargetAtTime(mur * (.8 + .2 * Math.sin(T * 3.1) * Math.sin(T * 1.3)), t, .25);
+    murF.frequency.setTargetAtTime(520 + 160 * Math.sin(T * .9), t, .2);
+    laughG.gain.setTargetAtTime(clamp(L * 1.5, 0, .85), t, .09);
+    applG.gain.setTargetAtTime(applTarget, t, applTarget ? .3 : .9);
+  }
 }
-function sndStep() {
-  if (!ac) return;
-  const t = ac.currentTime, g = ac.createGain(); g.gain.value = 1; g.connect(master); g.connect(wet);
-  noiseBurst(g, t, 0.07, P.x < 0 || P.x > W ? 520 : 760 + Math.random() * 200, 1.4, 0.16 + Math.random() * 0.05);
-  noiseBurst(g, t, 0.05, 150, 1, 0.22, 'lowpass');
-}
-function sndClick() { if (ac) noiseBurst(master, ac.currentTime, 0.03, 2400, 3, 0.25); }
-function sndThunk() {
-  if (!ac) return;
-  const g = ac.createGain(); g.gain.value = 1; g.connect(master); g.connect(wet);
-  noiseBurst(g, ac.currentTime, 0.16, 160, 0.8, 1.6, 'lowpass');
-}
-function sndFar() {
-  // somebody else's tyres on painted concrete, a long way off
-  if (!ac) return;
-  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + 0.05;
-  o.type = 'sawtooth'; o.frequency.setValueAtTime(1300 + Math.random() * 500, t); o.frequency.linearRampToValueAtTime(900, t + 0.8);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.14, t + 0.15); g.gain.linearRampToValueAtTime(0, t + 0.9);
-  o.connect(g); g.connect(wet); o.start(t); o.stop(t + 1);
-}
-let nextFar = 20;
 
 // ---------------------------------------------------------------- drawing
-let cw = 2, ch = 2, proj = IDENT;
-function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  let w = Math.max(2, Math.floor(innerWidth * dpr)), h = Math.max(2, Math.floor(innerHeight * dpr));
-  const big = Math.max(w, h); if (big > 1700) { w = Math.floor(w * 1700 / big); h = Math.floor(h * 1700 / big); }
-  cv.width = cw = w; cv.height = ch = h;
-  const asp = w / h;
-  proj = perspective(asp > 1 ? 1.12 : 1.5, asp, 0.08, 220);
+let W = 0, H = 0, D = 1, wallY = 0, tableTop = 0;
+function measure() { const r = hand.getBoundingClientRect(); tableTop = r.top + 46; }
+function layout() {
+  D = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  cv.width = W * D; cv.height = H * D;
+  measure();
+  const wide = W / H > 1.05;
+  const room = Math.min(tableTop, H * .78); // the floor we have, above our own table
+  let rows;
+  if (wide) { wallY = room * .34; rows = [[room * .52, .62, [.18, .5, .82], [3, 4, 5]], [room * .8, 1, [.13, .5, .87], [0, 1, 2]]]; }
+  else { wallY = room * .27; rows = [[room * .43, .62, [.27, .73], [4, 5]], [room * .63, .8, [.25, .75], [3, 2]], [room * .86, 1, [.26, .74], [0, 1]]]; }
+  const base = wide ? Math.min(W / 8.4, room * .2) : Math.min(W / 4.6, room * .13);
+  tables = [];
+  rows.forEach(([y, sc, xs, ids]) => xs.forEach((fx, k) => { tables[ids[k]] = { x: W * fx, y, R: base * sc, sc }; }));
+  guests.forEach(p => {
+    const t = tables[p.ti], a = Math.PI * (1.04 + (p.j + .5) / 6 * .92);
+    p.r = t.R * (p.kid ? .16 : .185); p.x = t.x + Math.cos(a) * t.R * 1.1; p.y = t.y + Math.sin(a) * t.R * .46 - p.r * (p.kid ? 1.5 : 2.1);
+    p.depth = Math.sin(a); p.pan = clamp((p.x / W - .5) * 1.8, -1, 1);
+  });
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', layout);
 
-function bindMesh(m) {
-  gl.bindBuffer(gl.ARRAY_BUFFER, m.buf);
-  const B = STRIDE * 4;
-  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, B, 0);
-  gl.vertexAttribPointer(1, 3, gl.FLOAT, false, B, 12);
-  gl.vertexAttribPointer(2, 3, gl.FLOAT, false, B, 24);
-  gl.vertexAttribPointer(3, 2, gl.FLOAT, false, B, 36);
-  gl.vertexAttribPointer(4, 1, gl.FLOAT, false, B, 44);
-}
-const plPos = new Float32Array(12), plCol = new Float32Array(12);
-const glows = [];
-
-function drawScene(cam, L, cars, allOn, vx, vy, vw, vh, P4, mem) {
-  const roof = L === TOP;
-  const fog = roof ? [0.045, 0.035, 0.075] : [0.010, 0.018, 0.016];
-  gl.viewport(vx, vy, vw, vh);
-  gl.enable(gl.SCISSOR_TEST); gl.scissor(vx, vy, vw, vh);
-  gl.clearColor(Math.pow(fog[0], 0.72), Math.pow(fog[1], 0.72), Math.pow(fog[2], 0.72), 1);
-  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  gl.disable(gl.SCISSOR_TEST);
-  gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
-  const VP = mul(P4, viewMat(cam.x, cam.y, cam.z, cam.yaw, cam.pitch || 0));
-  gl.useProgram(main.p);
-  for (let i = 0; i < 5; i++) gl.enableVertexAttribArray(i);
-  const u = main.u;
-  gl.uniformMatrix4fv(u.uVP, false, VP);
-  gl.uniform3f(u.uCam, cam.x, cam.y, cam.z);
-  gl.uniform3fv(u.uLevelCol, mem ? [0.5, 0.5, 0.5] : LEVEL_COL[L]);
-  gl.uniform1f(u.uMem, mem ? 1 : 0);
-  gl.uniform3fv(u.uTube, roof ? [1.0, 0.60, 0.30] : [0.84, 1.02, 0.88]);
-  gl.uniform3fv(u.uFog, fog);
-  gl.uniform1f(u.uFogD, roof ? 0.007 : 0.021);
-  gl.uniform1f(u.uAllOn, allOn);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlasTex); gl.uniform1i(u.uAtlas, 0);
-  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, zoneTex); gl.uniform1i(u.uZone, 1);
-  // lamps that light the concrete
-  plPos.fill(0); plCol.fill(0); glows.length = 0;
-  let nl = 0;
-  const addLight = (x, y, z, r, g, b) => { if (nl < 4) { plPos.set([x, y, z], nl * 3); plCol.set([r, g, b], nl * 3); nl++; } };
-  for (const c of cars) {
-    if (c.state === 'gone') continue;
-    const V = VARIANTS[c.v], hl = V.L / 2, hw = V.W / 2, ly = carMesh[c.v].ly + 0.07 + c.y;
-    const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw);
-    const at = (lx, lz) => [c.x + lx * cs - lz * sn, ly, c.z + lx * sn + lz * cs];
-    if (c.ind > 0.5) {
-      addLight(c.x, 1.7 + c.y, c.z, 2.2, 1.0, 0.08);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) glows.push([at(sx * (hl + 0.05), sz * hw), 1.1, [1, 0.5, 0.05]]);
-    }
-    if (c.lamp > 0.05) {
-      const f = at(hl + 3.2, 0); addLight(f[0], 0.7 + c.y, f[2], 2.4 * c.lamp, 2.3 * c.lamp, 1.9 * c.lamp);
-      for (const sz of [-1, 1]) { glows.push([at(hl + 0.06, sz * (hw - 0.34)), 1.5 * c.lamp, [1, 0.95, 0.8]]); glows.push([at(-hl - 0.06, sz * (hw - 0.3)), 0.6 * c.lamp, [0.9, 0.05, 0.03]]); }
+function ell(x, y, rx, ry, col) { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, Math.abs(ry), 0, 0, TAU); g.fill(); }
+function drawTent() {
+  g.fillStyle = '#f6efe2'; g.fillRect(0, 0, W, H);
+  const ax = W / 2, ay = -H * .12;
+  // roof panels, alternately a shade deeper
+  for (let i = 0; i < 12; i++) {
+    const x0 = W * (i / 12 * 1.4 - .2), x1 = W * ((i + 1) / 12 * 1.4 - .2);
+    g.fillStyle = i % 2 ? '#f3ead9' : '#fbf6ec'; g.beginPath(); g.moveTo(ax, ay); g.lineTo(x0, wallY * .7); g.quadraticCurveTo((x0 + x1) / 2, wallY * .7 + 16, x1, wallY * .7); g.fill();
+  }
+  // back wall with windows on to the evening
+  g.fillStyle = '#efe5d1'; g.fillRect(0, wallY * .7, W, wallY * .32);
+  const nw = W > 700 ? 7 : 4, ww = W / nw;
+  for (let i = 0; i < nw; i++) {
+    const x = i * ww + ww * .2, w = ww * .6, y = wallY * .76, h = wallY * .22;
+    const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#f6d9a8'); gr.addColorStop(.6, '#f0c4c0'); gr.addColorStop(.61, '#6f9a78'); gr.addColorStop(1, '#3f6652');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + w * .3); g.quadraticCurveTo(x + w / 2, y - w * .2, x + w, y + w * .3); g.lineTo(x + w, y + h); g.fill();
+    g.strokeStyle = '#fbf6ec'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + w / 2, y); g.lineTo(x + w / 2, y + h); g.stroke();
+  }
+  // floor
+  g.fillStyle = '#c3cbb0'; g.fillRect(0, wallY * 1.02, W, H);
+  g.fillStyle = '#b6c0a3'; for (let i = 0; i < 9; i++) { const y = wallY * 1.02 + Math.pow(i / 9, 1.8) * (H - wallY); g.fillRect(0, y, W, 1.5); }
+  g.fillStyle = '#d9c8a4'; g.fillRect(0, wallY * 1.0, W, wallY * .035);
+  // strings of lamps
+  const beatNow = bandT0 > 0 && ac ? (ac.currentTime - bandT0) / (60 / 118) : -1;
+  for (let s = 0; s < 4; s++) {
+    const x1 = W * [-.05, .3, .7, 1.05][s], y1 = wallY * .72;
+    g.strokeStyle = 'rgba(63,102,82,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(ax, ay + H * .14); g.quadraticCurveTo((ax + x1) / 2, y1 * .95, x1, y1); g.stroke();
+    for (let k = 1; k < 9; k++) {
+      const u = k / 9, mx = (ax + x1) / 2, my = y1 * .95, x = (1 - u) * (1 - u) * ax + 2 * u * (1 - u) * mx + u * u * x1, y = (1 - u) * (1 - u) * (ay + H * .14) + 2 * u * (1 - u) * my + u * u * y1;
+      const on = beatNow >= 0 && beatNow < 64 ? ['#e3a51f', '#d9828a', '#9db59a', '#f6efe2'][(k + s + (beatNow / 2 | 0)) % 4] : '#e9b949';
+      ell(x, y + 3, 3.2, 3.2, on);
     }
   }
-  gl.uniform3fv(u.uPLp, plPos); gl.uniform3fv(u.uPLc, plCol);
-  // the level
-  gl.uniformMatrix4fv(u.uM, false, IDENT);
-  gl.uniform3f(u.uTint, 1, 1, 1); gl.uniform1f(u.uLamp, 1); gl.uniform1f(u.uInd, 0);
-  bindMesh(levelMesh[L]); gl.drawArrays(gl.TRIANGLES, 0, levelMesh[L].n);
-  if (L === 1) {
-    bindMesh(postMesh); gl.uniformMatrix4fv(u.uM, false, modelY(-2.2, 0, 13.3, 0)); gl.drawArrays(gl.TRIANGLES, 0, postMesh.n);
-    bindMesh(armMesh); gl.uniformMatrix4fv(u.uM, false, modelArm(-2.2, 1.0, 13.3, armAngle)); gl.drawArrays(gl.TRIANGLES, 0, armMesh.n);
-  }
-  // the cars
-  let bound = -1;
-  for (const c of cars) {
-    if (c.state === 'gone') continue;
-    if (bound !== c.v) { bindMesh(carMesh[c.v]); bound = c.v; }
-    gl.uniformMatrix4fv(u.uM, false, modelY(c.x, c.y, c.z, c.yaw));
-    gl.uniform3fv(u.uTint, c.col); gl.uniform1f(u.uLamp, c.lamp); gl.uniform1f(u.uInd, c.ind);
-    gl.drawArrays(gl.TRIANGLES, 0, carMesh[c.v].n);
-  }
-  // halos
-  if (glows.length) {
-    gl.useProgram(glow.p);
-    for (let i = 1; i < 5; i++) gl.disableVertexAttribArray(i);
-    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
-    gl.uniformMatrix4fv(glow.u.uVP, false, VP);
-    gl.uniform3f(glow.u.uR, -Math.sin(cam.yaw), 0, Math.cos(cam.yaw));
-    for (const g of glows) {
-      gl.uniform3fv(glow.u.uCtr, g[0]); gl.uniform1f(glow.u.uS, g[1]); gl.uniform3fv(glow.u.uCol, g[2]);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-    }
-    gl.depthMask(true); gl.disable(gl.BLEND);
-  }
-}
-
-// ---------------------------------------------------------------- what you remember
-// One picture for today and one for each of the last two times, in no particular order.
-function memoryPicture(seed, into) {
-  const w = seed === store.cur.seed ? world : buildWorld(seed);
-  const car = w.mine, R = ROWS[car.row];
-  const side = (seed % 2) ? 1 : -1;
-  const cam = { x: clamp(car.x + side * 3.4, 2, W - 2), y: 1.55, z: R.aisle + (R.aisle > R.z ? 1.2 : -1.2), yaw: 0 };
-  cam.yaw = Math.atan2(car.z - cam.z, car.x - cam.x);
-  const mw = 240, mh = 160;
-  drawScene(cam, car.lvl, w.lists[car.lvl], 1, 0, 0, mw, mh, perspective(0.95, mw / mh, 0.1, 200), true);
-  const c = document.createElement('canvas'); c.width = mw; c.height = mh;
-  c.getContext('2d').drawImage(cv, 0, cv.height - mh, mw, mh, 0, 0, mw, mh);
-  const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'A blurred memory of a parked car'); b.appendChild(c);
-  into.push(b);
-}
-(() => {
-  const saved = [cv.width, cv.height];
-  cv.width = Math.max(cv.width, 240); cv.height = Math.max(cv.height, 160);
-  const pics = [];
-  memoryPicture(store.cur.seed, pics);
-  // you have parked here before; of course you have
-  const others = store.past.slice(-2).map((s) => s.seed);
-  for (let i = 0; others.length < 2; i++) others.push((store.cur.seed * (13 + i * 4) + 101 + i) % 999999937 + 1);
-  for (const s of others) memoryPicture(s, pics);
-  const r = rng(store.cur.seed + 3);
-  pics.sort(() => r() - 0.5).forEach((b) => memEl.appendChild(b));
-  cv.width = saved[0]; cv.height = saved[1];
-})();
-memEl.addEventListener('click', () => { if (started) memEl.classList.toggle('big'); else begin(); });
-
-// ---------------------------------------------------------------- the ticket
-const GRACE = 200; // seconds to get out after paying
-const SHOPPING = (1 * 60 + 56) * 60 + 30; // you were in the shops for a while
-const pad = (n) => String(n).padStart(2, '0');
-function fee(sec) {
-  const h = sec / 3600;
-  if (h <= 2) return 3.2; if (h <= 3) return 5.5; if (h <= 4) return 7; if (h <= 24) return 14;
-  return 14 * Math.ceil(h / 24);
-}
-let lastFee = 0;
-function ticket() {
-  const t0 = store.cur.t0 || Date.now();
-  const stay = SHOPPING + (found ? foundAt - t0 : Date.now() - t0) / 1000;
-  const inAt = new Date(t0 - SHOPPING * 1000);
-  $('tno').textContent = 'TICKET ' + String(store.cur.seed % 100000).padStart(5, '0');
-  $('tin').textContent = pad(inAt.getHours()) + ':' + pad(inAt.getMinutes());
-  const h = Math.floor(stay / 3600), m = Math.floor(stay / 60) % 60, s = Math.floor(stay) % 60;
-  $('tstay').textContent = h + ':' + pad(m) + ':' + pad(s);
-  let f = fee(stay);
-  const c = store.cur, note = $('tnote');
-  if (c && c.paidAt) {
-    const left = GRACE - (Date.now() - c.paidAt) / 1000;
-    if (left > 0 || found) {
-      $('tpay').textContent = 'PAID'; $('tpay').classList.remove('up');
-      const by = new Date(c.paidAt + GRACE * 1000);
-      note.textContent = 'EXIT BY ' + pad(by.getHours()) + ':' + pad(by.getMinutes()) + ':' + pad(by.getSeconds());
-      lastFee = 0;
-      return { stay, f: c.paidAmt };
-    }
-    f = Math.max(1.5, f - c.paidAmt);
-    note.textContent = 'PAYMENT EXPIRED. EXCESS DUE';
-    if (!c.lapsed) { c.lapsed = true; save(); $('tpay').classList.add('up'); if (started) sndClick(); say('Your payment has run out. There is an excess to pay.'); }
-  } else note.textContent = '';
-  $('tpay').textContent = '\u00a3' + f.toFixed(2);
-  if (lastFee && f > lastFee) { $('tpay').classList.add('up'); if (started) sndClick(); }
-  lastFee = f;
-  return { stay, f };
-}
-let foundAt = 0;
-ticket(); setInterval(() => { if (!found) ticket(); }, 1000);
-
-// ---------------------------------------------------------------- doing things
-function say(s) { sayEl.textContent = s; }
-function begin() {
-  if (started) return;
-  started = true;
-  if (!store.cur.t0) { store.cur.t0 = Date.now(); save(); }
-  audioStart();
-  document.body.classList.remove('pre');
-  fadeEl.classList.add('slow');
-  setTimeout(() => fadeEl.classList.remove('slow'), 1600);
-  say('You are on level 1 of a car park, by the door from the shops. Your car is somewhere in the building.');
-}
-function pressFob() {
-  if (found) return;
-  if (!started) { begin(); }
-  audioStart();
-  fobPresses++;
-  const dead = fobPresses > BATTERY;
-  fobEl.classList.add('on'); fobEl.classList.toggle('weak', fobPresses > BATTERY * 0.6);
-  setTimeout(() => fobEl.classList.remove('on'), dead ? 60 : 260);
-  sndClick();
-  if (dead) { say('The fob does nothing. The battery has gone.'); return; }
-  const d = Math.hypot(myCar.x - P.x, myCar.z - P.z), dl = Math.abs(myCar.lvl - P.lvl), range = fobRange();
-  if ((dl === 0 && d < range) || (dl === 1 && d < range * 0.7)) {
-    fobTimer = 1.4; sndChirp(myCar, 'mine');
-    say(dl === 0 ? 'Your car answers, somewhere on this level.' : 'Something answers, muffled, through the concrete.');
-  } else say('Nothing answers.');
-}
-function tryDoor() {
-  const c = nearestCar();
-  if (!c || found) return;
-  audioStart();
-  if (c.mine) { finish(); return; }
-  if (c.state === 'alarm') return;
-  wrongTries++; c.state = 'alarm'; c.t = 0; sndThunk(); sndAlarm(c);
-  say('That is not your car. Its alarm is going off.');
-}
-function nearMachine() { return P.lvl === 1 && Math.hypot(P.x - 1.75, P.z - 21.65) < 1.6; }
-function pay() {
-  const c = store.cur; if (!c || found) return;
-  audioStart();
-  if (c.paidAt && Date.now() - c.paidAt < GRACE * 1000) { sndClick(); return; }
-  const { f } = ticket();
-  c.paidAmt = (c.paidAmt && c.lapsed ? c.paidAmt : 0) + f; c.paidAt = Date.now(); c.lapsed = false; c.paidTimes = (c.paidTimes || 0) + 1; save();
-  if (ac) { sndThunk(); const g = ac.createGain(); g.gain.value = 0.5; g.connect(master); for (let i = 0; i < 9; i++) noiseBurst(g, ac.currentTime + 0.35 + i * 0.07, 0.05, 1900, 5, 0.5); }
-  ticket();
-  say('Paid. You have a little over three minutes to drive out.');
-}
-function finish() {
-  found = true; foundAt = Date.now();
-  sndChirp(myCar, 'unlock'); fobTimer = 0.5; myCar.lamp = 1;
-  input.fwd = input.turn = 0; stickEl.style.display = 'none';
-  const { stay, f } = ticket();
-  const R = $('report');
-  const row = (a, b) => { const p = document.createElement('p'), s = document.createElement('span'), e = document.createElement('em'); s.textContent = a; e.textContent = b; p.append(s, e); R.appendChild(p); };
-  row('FOUND ON', myCar.lvl === TOP ? 'LEVEL 5, THE ROOF' : 'LEVEL ' + myCar.lvl);
-  row('LEVELS WALKED', walked.join(' '));
-  row('FOB PRESSED', fobPresses + (fobPresses === 1 ? ' TIME' : ' TIMES') + (fobPresses > BATTERY ? ', FLAT' : ''));
-  row('OTHER PEOPLE\u2019S CARS TRIED', String(wrongTries));
-  row('WALKED PAST IT', passes + (passes === 1 ? ' TIME' : ' TIMES'));
-  const pc = store.cur;
-  row('PAID', !pc.paidAt ? 'NO. THE MACHINE IS ON LEVEL 1' : (foundAt - pc.paidAt > GRACE * 1000 ? 'YES, AND IT RAN OUT' : pc.paidTimes > 1 ? 'YES, ' + pc.paidTimes + ' TIMES' : 'YES, WITH TIME TO SPARE'));
-  const last = store.past[store.past.length - 1];
-  const note = document.createElement('p'); note.className = 'note';
-  note.textContent = last
-    ? (last.level === myCar.lvl ? 'SAME LEVEL AS LAST TIME. YOU STILL LOOKED EVERYWHERE ELSE.' : 'LAST TIME IT WAS LEVEL ' + last.level + '. THAT IS THE ONE YOU REMEMBERED.')
-    : 'OF THE THREE PLACES YOU REMEMBERED, ONE WAS TODAY. NEXT TIME THIS ONE WILL BE IN THERE TOO.';
-  R.appendChild(note);
-  store.past.push({ seed: store.cur.seed, level: myCar.lvl }); if (store.past.length > 6) store.past.shift();
-  store.n++; store.cur = null; save();
-  say('It is your car. You found it on level ' + myCar.lvl + '.');
-  setTimeout(() => { fadeEl.classList.add('slow'); fadeEl.style.opacity = 0.86; sndThunk(); }, 1300);
-  setTimeout(() => { document.body.classList.add('done'); tryEl.classList.remove('show'); $('again').focus({ preventScroll: true }); }, 2500);
-}
-$('again').addEventListener('click', () => location.reload());
-fobEl.addEventListener('click', pressFob);
-tryEl.addEventListener('click', () => { if (tryEl.dataset.m === 'pay') pay(); else tryDoor(); });
-
-// walking: a thumb-stick wherever the finger lands; up to walk, sideways to turn
-cv.addEventListener('pointerdown', (e) => {
-  if (!started) { begin(); return; }
-  if (found || input.pid !== null) return;
-  input.pid = e.pointerId; input.ox = e.clientX; input.oy = e.clientY;
-  try { cv.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
-  stickEl.style.display = 'block'; stickEl.style.left = e.clientX + 'px'; stickEl.style.top = e.clientY + 'px';
-  stickEl.firstChild.style.transform = '';
-  memEl.classList.remove('big');
-  e.preventDefault();
-});
-cv.addEventListener('pointermove', (e) => {
-  if (e.pointerId !== input.pid) return;
-  const dx = e.clientX - input.ox, dy = e.clientY - input.oy;
-  const dead = (v, z) => Math.abs(v) < z ? 0 : (v - Math.sign(v) * z);
-  input.turn = clamp(dead(dx, 8) / 64, -1, 1);
-  input.fwd = clamp(-dead(dy, 10) / 52, -0.6, 1);
-  const m = Math.hypot(dx, dy), k = m > 50 ? 50 / m : 1;
-  stickEl.firstChild.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
-});
-const release = (e) => {
-  if (e.pointerId !== input.pid) return;
-  input.pid = null; input.turn = input.fwd = 0; stickEl.style.display = 'none';
-};
-cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
-cv.addEventListener('contextmenu', (e) => e.preventDefault());
-addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
-  const k = e.key.toLowerCase();
-  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) {
-    keys[k] = true; e.preventDefault(); if (!started) begin();
-  } else if (k === 'f' || (k === ' ' && document.activeElement === document.body)) { e.preventDefault(); if (!e.repeat) pressFob(); }
-  else if (k === 'e') { if (!e.repeat) { if (!nearestCar() && nearMachine()) pay(); else tryDoor(); } }
-  else if (k === 'm') { if (started) memEl.classList.toggle('big'); }
-});
-addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-
-// ---------------------------------------------------------------- other people leaving
-function departurePath(c) {
-  const R = ROWS[c.row], pts = [[c.x, c.z], [c.x, R.aisle]];
-  if (R.aisle === 24) pts.push([52, 24], [52, 8]);
-  pts.push([4, 8], [4, 16], [-RAMP_LEN - 2, 16]);
-  return pts;
-}
-function startDeparture(L) {
-  const cands = world.lists[L].filter((c) => c.state === 'parked' && !c.mine && Math.hypot(c.x - P.x, c.z - P.z) > 7);
-  if (cands.length < 9) return;
-  const c = cands[Math.floor(Math.random() * cands.length)];
-  c.state = 'chirp'; c.t = 0; sndChirp(c, 'other');
-}
-function thinOut(L, n) {
+  // bunting with their names on it
+  const txt = (A[0] + ' & ' + B[0]).toUpperCase(), n = txt.length, bw = Math.min(W * .86, n * 44), pw = bw / n, bx = (W - bw) / 2, by = wallY * .42;
+  g.strokeStyle = '#3f6652'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(bx - 10, by - 4); g.quadraticCurveTo(W / 2, by + pw * .5, bx + bw + 10, by - 4); g.stroke();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + (pw * .56) + 'px "American Typewriter","Courier New",monospace';
   for (let i = 0; i < n; i++) {
-    const cands = world.lists[L].filter((c) => c.state === 'parked' && !c.mine);
-    if (cands.length < 14) return;
-    cands[Math.floor(Math.random() * cands.length)].state = 'gone';
+    const u = (i + .5) / n, x = bx + u * bw, y = by - 4 + 4 * u * (1 - u) * pw * .27 * 2;
+    if (txt[i] === ' ') continue;
+    g.fillStyle = ['#f0c4c0', '#9db59a', '#fffdf6'][i % 3]; g.beginPath(); g.moveTo(x - pw * .44, y); g.lineTo(x + pw * .44, y); g.lineTo(x + pw * .44, y + pw * .8); g.lineTo(x, y + pw * 1.08); g.lineTo(x - pw * .44, y + pw * .8); g.fill();
+    g.fillStyle = '#2b2530'; g.fillText(txt[i], x, y + pw * .46);
   }
 }
-function updateCars(dt) {
-  armWant = 0;
-  for (const c of world.lists[P.lvl]) {
-    if (c.mine) { c.ind = fobTimer > 0 && (fobTimer % 0.7) > 0.35 ? 1 : 0; continue; }
-    if (c.state === 'alarm') {
-      c.t += dt; c.ind = (c.t % 0.84) < 0.42 ? 1 : 0;
-      if (c.t > 5.1) { c.state = 'parked'; c.ind = 0; }
-    } else if (c.state === 'chirp') {
-      c.t += dt; c.ind = c.t < 1.1 && (c.t % 0.55) < 0.28 ? 1 : 0;
-      if (c.t > 3.2) { c.state = 'leaving'; c.path = departurePath(c); c.seg = 0; c.speed = 0; c.lamp = 1; c.ind = 0; c.honked = 0; c.voice = sndEngine(c); }
-    } else if (c.state === 'leaving') {
-      const tgt = c.path[c.seg + 1];
-      let dx = tgt[0] - c.x, dz = tgt[1] - c.z; const d = Math.hypot(dx, dz) || 1e-6; dx /= d; dz /= d;
-      // wait for whoever is standing in the road
-      const px = P.x - c.x, pz = P.z - c.z, pd = Math.hypot(px, pz);
-      const blocked = pd < 5 && (px * dx + pz * dz) / (pd || 1) > 0.45;
-      const want = blocked ? 0 : (c.seg === 0 ? 1.6 : Math.min(5.2, 1.4 + d * 0.9));
-      c.speed += clamp(want - c.speed, -9 * dt, 2.4 * dt);
-      if (blocked && c.speed < 0.1) { c.honked += dt; if (c.honked > 1.6) { sndHorn(c); c.honked = -3; } }
-      const stepD = Math.min(d, c.speed * dt);
-      c.x += dx * stepD; c.z += dz * stepD; c.y = rampY(c.x, P.lvl);
-      if (c.seg > 0 || d < 2.2) {
-        const want2 = Math.atan2(dz, dx); let da = want2 - c.yaw; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
-        if (c.seg === 0 && Math.abs(da) > 2.0) da = 0; // reversing out
-        c.yaw += clamp(da, -1.9 * dt * Math.max(0.3, c.speed / 2), 1.9 * dt * Math.max(0.3, c.speed / 2));
-      }
-      if (d - stepD < 0.05) c.seg++;
-      if (c.voice && c.voice.eng) { c.voice.eng.o.frequency.value = 40 + c.speed * 9; c.voice.eng.o2.frequency.value = 60 + c.speed * 13.5; }
-      if (P.lvl === 1 && c.x < 9 && c.seg >= c.path.length - 3) armWant = 1;
-      // the lights come on for cars too
-      wake(c.x, c.z, 9);
-      if (c.seg >= c.path.length - 1) { c.state = 'gone'; stopEngine(c.voice); }
-    }
-  }
-  armAngle += clamp(armWant * 1.35 - armAngle, -1.6 * dt, 1.6 * dt);
-  nextDeparture -= dt;
-  if (nextDeparture < 0 && started && !found) { nextDeparture = 16 + Math.random() * 26; startDeparture(P.lvl); }
+function drawWaiter() {
+  const s = tables[2] ? tables[tables.length > 4 ? 5 : 2].sc : 1, r = Math.max(7, W * .011 + 5), x = W - r * 2.4, y = wallY * 1.02 + r * 2.2 + waiter.bend * r * 2.4;
+  g.fillStyle = '#2b2530'; g.beginPath(); g.moveTo(x - r * 1.4, y + r * 5); g.lineTo(x - r * 1.2, y + r * 1.2); g.quadraticCurveTo(x, y + r * .5, x + r * 1.2, y + r * 1.2); g.lineTo(x + r * 1.4, y + r * 5); g.fill();
+  g.fillStyle = '#fffdf6'; g.beginPath(); g.moveTo(x - r * .35, y + r * .9); g.lineTo(x + r * .35, y + r * .9); g.lineTo(x, y + r * 2.6); g.fill();
+  ell(x, y, r, r, '#e6b48c'); ell(x, y - r * .45, r * 1.02, r * .7, '#3b2f2a'); ell(x, y + r * .1, r * .96, r * .75, '#e6b48c');
+  g.fillStyle = '#2b2530'; ell(x - r * .32, y + r * .05, r * .1, r * (waiter.bend > .2 ? .16 : .1), '#2b2530'); ell(x + r * .32, y + r * .05, r * .1, r * (waiter.bend > .2 ? .16 : .1), '#2b2530');
+  if (waiter.bend > .2) ell(x, y + r * .5, r * .2, r * .22, '#2b2530');
+  // the tray, or where it went
+  if (waiter.bend > 0 || T < 0) { for (let k = 0; k < 5; k++) ell(x - r * (1.5 + k * 1.3), wallY * 1.02 + r * (7.6 + (k % 2) * .7), r * .8, r * .28, k % 2 ? '#fffdf6' : '#e9e2d0'); }
+  else { g.fillStyle = '#b9b1a6'; g.fillRect(x - r * 3.2, y + r * 1.7, r * 2.2, r * .22); ell(x - r * 2.1, y + r * 1.5, r * .8, r * .25, '#fffdf6'); }
 }
-function leaveLevel(L) {
-  for (const c of world.lists[L]) {
-    if (c.state === 'leaving' || c.state === 'chirp') { c.state = 'gone'; stopEngine(c.voice); }
-    if (c.state === 'alarm') { c.state = 'parked'; c.ind = 0; }
+function drawGuest(p, t) {
+  if (p.gone) return;
+  let x = p.x, y = p.y, r = p.r * (1 + .07 * p.lean);
+  const k = RM ? .3 : 1;
+  if (p.parent && babyOut > 0) { x = lerp(p.x, W + r * 3, clamp((babyOut - .12) / .88)); y -= Math.abs(Math.sin(babyOut * 40)) * r * .12; }
+  y += r * .16 * p.lean - p.stand * r * 1.7;
+  const bored = phase === 'speech' && p.att < .36 && p.l < .1, phoneOut = bored && (p.teen || p.dry > 1 || p.phone) || (p.phone && phoneRing > 0) || (p.teen && phase !== 'toast');
+  const whisper = (phase === 'mingle' || (bored && !phoneOut)) ? (p.j % 2 ? -1 : 1) : 0;
+  let dance = 0;
+  if (bandT0 > 0 && ac) { const b = (ac.currentTime - bandT0) / (60 / 118); if (b > 0 && b < 64 && p.w > .25) dance = Math.abs(Math.sin(b * Math.PI + p.ph * .2)) * p.w * k; }
+  const bob = (Math.abs(Math.sin(t * 10.5 + p.ph)) * .26 * p.l + dance * .5) * r * k;
+  const tilt = (Math.sin(t * 9 + p.ph) * .07 * p.l - .12 * p.l) * k + whisper * .16 + p.look * .1 + (phoneOut ? .0 : 0);
+  // shoulders
+  const sh = r * (p.kid ? 1.25 : 1.6), by = y + r * .85 - bob * .5;
+  g.fillStyle = p.col; g.beginPath(); g.moveTo(x - sh, by + r * 4); g.lineTo(x - sh, by + r * .7); g.quadraticCurveTo(x - sh, by, x - sh * .45, by); g.lineTo(x + sh * .45, by); g.quadraticCurveTo(x + sh, by, x + sh, by + r * .7); g.lineTo(x + sh, by + r * 4); g.fill();
+  if (p.suit) { g.fillStyle = '#fffdf6'; g.beginPath(); g.moveTo(x - r * .4, by); g.lineTo(x + r * .4, by); g.lineTo(x, by + r * 1.5); g.fill(); g.fillStyle = p.tie; g.fillRect(x - r * .1, by + r * .1, r * .2, r * 1.1); }
+  if (p.vicar) { g.fillStyle = '#fffdf6'; g.fillRect(x - r * .3, by, r * .6, r * .22); }
+  if (p.frost > .4 && !p.stand) { g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = r * .22; g.beginPath(); g.moveTo(x - sh * .7, by + r * 1.5); g.lineTo(x + sh * .7, by + r * 1.25); g.stroke(); }
+  if (p.parent && babyOut < 1) { ell(x + sh * .75, by + r * .5, r * .5, r * .5, '#f6d7bd'); if (babyCry > 0) ell(x + sh * .75, by + r * .62, r * .2, r * .22, '#7a2b33'); }
+  // raised glass
+  if (p.stand > .5 && phase !== 'speech' || (p.stand > .5 && si >= 2)) {
+    const up = p.stand, gx = x + sh * 1.05, gy = by - r * .9 * up;
+    g.strokeStyle = p.col; g.lineWidth = r * .42; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + sh * .8, by + r * .7); g.lineTo(gx, gy + r * .5); g.stroke();
+    ell(gx, gy + r * .45, r * .24, r * .24, p.skin); g.fillStyle = '#e6c26a'; g.fillRect(gx - r * .14, gy - r * .35, r * .28, r * .6);
   }
-  lastSeen[L] = tNow;
+  // head
+  g.save(); g.translate(x, y - bob); g.rotate(tilt + (phoneOut ? .0 : 0)); if (phoneOut) g.translate(0, r * .22);
+  if (p.style === 1 || p.style === 3) ell(0, r * .15, r * 1.16, r * 1.25, p.hair);        // long hair behind
+  ell(0, 0, r, r * 1.06, p.skin);
+  g.fillStyle = p.hair;
+  if (p.style === 0) { g.beginPath(); g.ellipse(0, -r * .32, r * 1.03, r * .8, 0, Math.PI, TAU); g.fill(); }
+  else if (p.style === 1) { g.beginPath(); g.ellipse(0, -r * .28, r * 1.06, r * .86, 0, Math.PI * .95, TAU * 1.01); g.fill(); }
+  else if (p.style === 2) { g.beginPath(); g.ellipse(-r * .9, -r * .1, r * .22, r * .35, 0, 0, TAU); g.ellipse(r * .9, -r * .1, r * .22, r * .35, 0, 0, TAU); g.fill(); } // bald, with sides
+  else if (p.style === 3) { g.beginPath(); g.ellipse(0, -r * .5, r * 1.02, r * .62, 0, Math.PI, TAU); g.fill(); g.fillRect(-r * 1.02, -r * .52, r * 2.04, r * .3); }
+  else { g.beginPath(); g.ellipse(0, -r * .55, r * .95, r * .75, 0, 0, TAU); g.fill(); ell(0, r * .12, r * .92, r * .86, p.skin); }
+  if (p.hat) { ell(r * .5, -r * .95, r * .55, r * .3, p.tie); ell(r * .7, -r * 1.2, r * .12, r * .34, p.tie); }
+  if (p.kid && phase !== 'mingle' && p.j % 2 === 0) { g.fillStyle = p.tie; g.beginPath(); g.moveTo(-r * .6, -r * .9); g.lineTo(0, -r * 2.1); g.lineTo(r * .6, -r * .9); g.fill(); }
+  // face
+  const ink = '#2b2530', ex = r * .36, ey = -r * .02, lx = p.look * r * .12 + whisper * r * .12;
+  g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = Math.max(1, r * .11); g.lineCap = 'round';
+  if (p.l > .45) { for (const s of [-1, 1]) { g.beginPath(); g.arc(s * ex, ey + r * .08, r * .16, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); } }
+  else if (phoneOut) { for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * ex - r * .13, ey + r * .1); g.lineTo(s * ex + r * .13, ey + r * .1); g.stroke(); } }
+  else { const er = r * (.1 + .03 * p.lean); ell(-ex + lx, ey, er, er * (1 + .5 * p.lean), ink); ell(ex + lx, ey, er, er * (1 + .5 * p.lean), ink); }
+  if (p.frost > .4 || (p.stone && p.l < .1 && phase === 'speech')) { g.beginPath(); g.moveTo(-ex - r * .2, ey - r * .34); g.lineTo(-ex + r * .18, ey - r * .22); g.moveTo(ex + r * .2, ey - r * .34); g.lineTo(ex - r * .18, ey - r * .22); g.stroke(); }
+  if (p.old) { g.strokeStyle = 'rgba(43,37,48,.55)'; g.lineWidth = Math.max(1, r * .07); g.beginPath(); g.arc(-ex, ey, r * .25, 0, TAU); g.moveTo(ex + r * .25, ey); g.arc(ex, ey, r * .25, 0, TAU); g.stroke(); g.strokeStyle = ink; g.lineWidth = Math.max(1, r * .11); }
+  const my = r * .48;
+  if (p.l > .12) { ell(0, my, r * (.2 + .2 * p.l), r * (.1 + .3 * p.l), '#7a2b33'); if (p.l > .5) { g.fillStyle = '#fffdf6'; g.fillRect(-r * .22, my - r * .32 * p.l, r * .44, r * .1); } }
+  else if (p.moved > 0) { g.beginPath(); g.arc(0, my - r * .05, r * .2, Math.PI * .15, Math.PI * .85); g.stroke(); if (p.soppy > 1.2) ell(ex + r * .05, ey + r * .3 + ((p.moved * 1.3) % 1) * r * .3, r * .08, r * .12, '#7eb2c4'); }
+  else if (p.frost > .4) { g.beginPath(); g.arc(0, my + r * .22, r * .26, Math.PI * 1.2, Math.PI * 1.8); g.stroke(); }
+  else if (whisper && !phoneOut) { ell(whisper * r * .1, my, r * .12, r * (.07 + .06 * Math.abs(Math.sin(t * 7 + p.ph))), ink); }
+  else if (p.lean > .5) { ell(0, my, r * .1, r * .08, ink); }
+  else { const sm = clamp((p.w - .3) * 1.6 + (phase === 'after' ? .4 : 0), -.12, 1) * (bored ? 0 : 1); g.beginPath(); if (sm > .05) g.arc(0, my - r * .3 * sm, r * (.24 + .1 * sm), Math.PI * (.5 - .32 * sm - .06), Math.PI * (.5 + .32 * sm + .06)); else { g.moveTo(-r * .2, my); g.lineTo(r * .2, my); } g.stroke(); }
+  g.restore();
+  if (phoneOut) { g.fillStyle = '#bfe3f2'; g.fillRect(x - r * .3, by + r * .6, r * .6, r * .9); g.fillStyle = 'rgba(191,227,242,.28)'; g.beginPath(); g.moveTo(x - r * .3, by + r * .6); g.lineTo(x + r * .3, by + r * .6); g.lineTo(x + r * .8, y - bob); g.lineTo(x - r * .8, y - bob); g.fill(); }
 }
-function enterLevel(L) {
-  thinOut(L, Math.min(6, Math.floor((tNow - lastSeen[L]) / 40)));
-  const roof = L === TOP;
-  for (let i = 0; i < ZX * ZZ; i++) { zoneVal[i] = roof ? 0.42 : 0.06; zoneTimer[i] = 0; }
-  walked.push(L); if (walked.length > 14) walked.splice(1, 1);
-  nearMine = false;
-  nextDeparture = Math.min(nextDeparture, 6 + Math.random() * 8);
-  say(L === TOP ? 'Level 5. The roof.' : 'Level ' + L + '.');
+function drawTable(t, i) {
+  const { x, y, R: r } = t, ry = r * .4;
+  g.fillStyle = 'rgba(43,37,48,.14)'; g.beginPath(); g.ellipse(x, y + r * .62, r * 1.05, ry * .8, 0, 0, TAU); g.fill();
+  g.fillStyle = '#eab7b5'; g.beginPath(); g.ellipse(x, y + r * .5, r * .93, ry * .9, 0, 0, Math.PI); g.lineTo(x - r, y); g.lineTo(x + r, y); g.fill();
+  g.strokeStyle = 'rgba(179,67,77,.25)'; g.lineWidth = 1; for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(x + k * r * .28, y + ry * Math.sqrt(1 - k * k * .0784) * .98); g.lineTo(x + k * r * .26, y + r * .5 + ry * .9 * Math.sqrt(1 - k * k * .0784)); g.stroke(); }
+  ell(x, y, r, ry, '#fffdf6');
+  // flowers in a jar, a table number, glasses
+  ell(x, y - ry * .05, r * .13, ry * .16, '#b6d3d6'); g.fillStyle = '#b6d3d6'; g.fillRect(x - r * .1, y - r * .2, r * .2, r * .2);
+  [[-.09, -.24, '#9db59a'], [.08, -.26, '#9db59a'], [0, -.33, '#d9828a'], [-.12, -.31, '#f0c4c0'], [.12, -.33, '#e3a51f'], [.02, -.22, '#3f6652']].forEach(f => ell(x + f[0] * r, y + f[1] * r, r * .075, r * .075, f[2]));
+  for (let k = 0; k < 6; k++) { const a = Math.PI * (.1 + k * .16), gx = x - Math.cos(a) * r * .68, gy = y + Math.sin(a) * ry * .55 - ry * .1; g.fillStyle = 'rgba(230,194,106,.9)'; g.fillRect(gx - r * .025, gy - r * .12, r * .05, r * .12); ell(gx + r * .12, gy, r * .1, ry * .1, '#efe6d2'); }
+}
+function drawSetting(ty) { // what is in front of you: the order of the day, and a dinner you did not eat
+  if (W < 1000 || H - ty < 150) return;
+  const x = W * .5 - 420, y = ty + 44, d = new Date();
+  g.save(); g.translate(x, y); g.rotate(-.05);
+  g.fillStyle = 'rgba(43,37,48,.12)'; g.fillRect(3, 5, 150, 104); g.fillStyle = '#f0c4c0'; g.fillRect(0, 0, 150, 104); g.fillStyle = '#fffdf6'; g.fillRect(6, 6, 138, 92);
+  g.fillStyle = '#2b2530'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '700 13px "American Typewriter","Courier New",monospace'; g.fillText(A[0] + ' & ' + B[0], 75, 26);
+  g.font = 'italic 11px Georgia,serif'; g.fillStyle = '#6a6470'; g.fillText(d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), 75, 44);
+  g.font = '10px "American Typewriter","Courier New",monospace'; g.fillStyle = '#2b2530';
+  ['dinner', 'SPEECHES', 'cake · dancing'].forEach((l, i) => { g.fillStyle = i === 1 ? '#b3434d' : '#8a8390'; g.fillText(l, 75, 62 + i * 13); });
+  g.restore();
+  const px = W * .5 + 370, py = ty + 92;
+  ell(px + 3, py + 5, 62, 30, 'rgba(43,37,48,.1)'); ell(px, py, 62, 30, '#fffdf6'); g.strokeStyle = '#e2dac6'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(px, py, 62, 30, 0, 0, TAU); g.stroke(); g.beginPath(); g.ellipse(px, py, 42, 19, 0, 0, TAU); g.stroke();
+  ell(px - 8, py - 2, 22, 9, '#d9c8a4'); ell(px + 14, py + 4, 9, 5, '#9db59a'); ell(px + 4, py + 7, 6, 3, '#e2664a');
+  g.strokeStyle = '#b9b1a6'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(px - 84, py - 14); g.lineTo(px - 74, py + 22); g.moveTo(px + 78, py - 16); g.lineTo(px + 86, py + 22); g.stroke();
+}
+function drawTags() {
+  g.textBaseline = 'middle'; g.textAlign = 'left';
+  const fs = Math.max(12, Math.min(15, W * .017 + 6)); g.font = 'italic ' + fs + 'px Georgia,"Times New Roman",serif';
+  for (let i = tags.length - 1; i >= 0; i--) {
+    const tg = tags[i], age = T - tg.t0; if (age > tg.d || tg.p.gone) { tags.splice(i, 1); continue; }
+    const a = clamp(age / .15) * clamp((tg.d - age) / .3), w = g.measureText(tg.text).width + 16, h = fs + 10;
+    const px = tg.p.x, py = tg.p.y - tg.p.r * 1.5 - tg.p.stand * tg.p.r * 1.7; let x = clamp(px - w / 2, 6, W - w - 6), y = Math.max(6, py - h - 8);
+    g.globalAlpha = a; g.fillStyle = '#2b2530'; g.beginPath(); g.moveTo(px - 5, y + h - 1); g.lineTo(px, y + h + 7); g.lineTo(px + 5, y + h - 1); g.fill();
+    g.beginPath(); g.roundRect(x, y, w, h, 4); g.fill(); g.fillStyle = '#fffdf6'; g.fillText(tg.text, x + 8, y + h / 2 + 1); g.globalAlpha = 1;
+  }
+}
+function draw(t) {
+  g.setTransform(D, 0, 0, D, 0, 0);
+  drawTent(); drawWaiter();
+  const order = tables.map((tb, i) => i).sort((a, b) => tables[a].y - tables[b].y);
+  for (const i of order) {
+    const gs = guests.filter(p => p.ti === i).sort((a, b) => a.depth - b.depth);
+    for (const p of gs) if (!(p.parent && babyOut > .12)) drawGuest(p, t);
+    drawTable(tables[i], i);
+  }
+  for (const p of guests) if (p.parent && babyOut > .12) drawGuest(p, t);
+  // our own table, and its cloth
+  const ty = tableTop;
+  g.fillStyle = 'rgba(43,37,48,.16)'; g.beginPath(); g.ellipse(W / 2, ty + 4, W * .78, 26, 0, Math.PI, TAU); g.fill();
+  g.fillStyle = '#fffdf6'; g.beginPath(); g.ellipse(W / 2, ty + 16, W * .8, 30, 0, Math.PI, TAU); g.fill(); g.fillRect(0, ty + 15, W, H);
+  g.fillStyle = '#f3ead9'; g.fillRect(0, ty + 15 + (H - ty) * .7, W, H);
+  drawSetting(ty);
+  drawTags();
+  // the edges close in when it is going badly
+  const v = clamp((nerves - .3) * 1.1) * (phase === 'speech' ? 1 : .2);
+  if (v > .02) { const gr = g.createRadialGradient(W / 2, H * .45, Math.min(W, H) * .3, W / 2, H * .45, Math.max(W, H) * .75); gr.addColorStop(0, 'rgba(43,37,48,0)'); gr.addColorStop(1, 'rgba(43,37,48,' + (v * .62).toFixed(3) + ')'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  // the card in a hand that is not steady
+  if (!RM) { const a = nerves * nerves * 4.2; hand.style.transform = 'translate(' + ((Math.sin(t * 31) + Math.sin(t * 47.3)) * a * .5).toFixed(2) + 'px,' + ((Math.sin(t * 37.7) + Math.cos(t * 23.1)) * a * .5).toFixed(2) + 'px) rotate(' + (Math.sin(t * 19.3) * a * .12).toFixed(3) + 'deg)'; }
 }
 
-function wake(x, z, r) {
-  for (let j = 0; j < ZZ; j++) for (let i = 0; i < ZX; i++) {
-    const cx = (i + 0.5) * W / ZX, cz = (j + 0.5) * D / ZZ, k = j * ZX + i;
-    if (Math.hypot(cx - x, cz - z) < r) { if (zoneTimer[k] <= 0 && zoneVal[k] < 0.3) zoneDelay[k] = Math.random() * 0.5; zoneTimer[k] = 7 + (k % 3); }
-  }
-}
-function updateZones(dt) {
-  if (P.lvl === TOP) { for (let i = 0; i < ZX * ZZ; i++) zoneBytes[i] = 107; }
-  else {
-    wake(P.x, P.z, 12.5);
-    for (let i = 0; i < ZX * ZZ; i++) {
-      if (zoneDelay[i] > 0) { zoneDelay[i] -= dt; continue; }
-      zoneTimer[i] -= dt;
-      const want = zoneTimer[i] > 0 ? 1 : 0.06;
-      zoneVal[i] += (want - zoneVal[i]) * Math.min(1, dt * (want > zoneVal[i] ? 5 : 0.9));
-      zoneBytes[i] = Math.round(clamp(zoneVal[i], 0, 1) * 255);
-    }
-  }
-  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, zoneTex);
-  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ZX, ZZ, gl.LUMINANCE, gl.UNSIGNED_BYTE, zoneBytes);
-}
-
-// ---------------------------------------------------------------- the loop
+let lastT = 0;
 function frame(ms) {
+  const t = ms / 1000, dt = Math.min(.05, t - lastT || .016); lastT = t;
+  update(dt); draw(t);
   requestAnimationFrame(frame);
-  const t = ms / 1000; let dt = Math.min(0.05, t - lastT || 0.016); lastT = t;
-  if (document.hidden) return;
-  tNow += dt;
-  if (started && !found) {
-    const kf = (keys.arrowup || keys.w ? 1 : 0) - (keys.arrowdown || keys.s ? 0.6 : 0);
-    const kt = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
-    input.kf += (kf - input.kf) * Math.min(1, dt * 9); input.kt += (kt - input.kt) * Math.min(1, dt * 9);
-    const fwd = clamp(input.fwd + input.kf, -0.6, 1), turn = clamp(input.turn + input.kt, -1, 1);
-    P.yaw += turn * 2.1 * dt;
-    const sp = fwd * 3.5, ox = P.x, oz = P.z;
-    P.x += Math.cos(P.yaw) * sp * dt; P.z += Math.sin(P.yaw) * sp * dt;
-    collide();
-    const moved = Math.hypot(P.x - ox, P.z - oz);
-    P.step += moved;
-    if (P.step > 0.78) { P.step = 0; sndStep(); }
-    P.bob += moved * 4.0;
-    // up and down the ramps
-    if (P.x > W + RAMP_LEN - 0.4 && P.lvl < TOP) { leaveLevel(P.lvl); P.lvl++; P.x = -RAMP_LEN + 0.8; enterLevel(P.lvl); }
-    else if (P.x < -RAMP_LEN + 0.4 && P.lvl > 1) { leaveLevel(P.lvl); P.lvl--; P.x = W + RAMP_LEN - 0.8; enterLevel(P.lvl); }
-    // walking past it
-    if (P.lvl === myCar.lvl) {
-      const d = Math.hypot(myCar.x - P.x, myCar.z - P.z);
-      if (!nearMine && d < 8) nearMine = true;
-      else if (nearMine && d > 15) { nearMine = false; passes++; }
-    }
-    const nc = nearestCar();
-    const pm = !nc && nearMachine();
-    if (tryEl.dataset.m !== (pm ? 'pay' : 'try')) { tryEl.dataset.m = pm ? 'pay' : 'try'; tryEl.textContent = pm ? 'PAY' : 'TRY THE DOOR'; }
-    tryEl.classList.toggle('show', !!nc || pm);
-    nextFar -= dt; if (nextFar < 0) { nextFar = 14 + Math.random() * 30; sndFar(); }
-  }
-  if (fobTimer > 0) fobTimer -= dt;
-  updateCars(dt);
-  updateZones(dt);
-  P.y = rampY(P.x, P.lvl);
-  if (ac) {
-    for (let i = voices.length - 1; i >= 0; i--) {
-      const v = voices[i];
-      if (ac.currentTime > v.until) { v.g.disconnect(); voices.splice(i, 1); } else placeVoice(v);
-    }
-    const roofK = P.lvl === TOP ? 0.25 : 1;
-    audio.hum.gain.setTargetAtTime(0.012 * roofK, ac.currentTime, 0.4); wet.gain.setTargetAtTime(0.55 * roofK + 0.05, ac.currentTime, 0.4);
-  }
-  // going into the dark of a ramp
-  if (!found && started && !fadeEl.classList.contains('slow')) {
-    const deep = P.x > W ? (P.x - W - 4.5) / 4.6 : P.x < 0 && P.lvl > 1 ? (-P.x - 4.5) / 4.6 : 0;
-    fadeEl.style.opacity = clamp(deep, 0, 1);
-  }
-  const slope = P.x > W && P.lvl < TOP ? SLOPE : P.x < 0 && P.lvl > 1 ? -SLOPE : 0;
-  const cam = {
-    x: P.x, y: P.y + 1.62 + (reduced ? 0 : Math.sin(P.bob) * 0.028), z: P.z, yaw: P.yaw,
-    pitch: slope * Math.cos(P.yaw) * 0.6 - (cw > ch ? 0.05 : 0.13),
-  };
-  drawScene(cam, P.lvl, world.lists[P.lvl], 0, 0, 0, cw, ch, proj);
 }
+reset();
 requestAnimationFrame(frame);
 })();

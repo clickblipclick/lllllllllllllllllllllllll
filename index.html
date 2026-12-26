@@ -4,32 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
-<title>Level 3, I think</title>
+<title>Wait for it</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
-<body class="pre">
-<canvas id="v" aria-label="A multi-storey car park seen from eye height. Drag up to walk and sideways to turn, or use the arrow keys."></canvas>
-<div id="fade"></div>
-<div id="stick"><i></i></div>
-<div id="mem" aria-label="What you remember of where you parked"></div>
-<aside id="ticket">
-<b>SHOPPERS&rsquo; CAR PARK</b>
-<span id="tno"></span>
-<dl>
-<dt>IN</dt><dd id="tin"></dd>
-<dt>STAY</dt><dd id="tstay"></dd>
-<dt>PAY</dt><dd id="tpay"></dd>
-</dl>
-<i id="tnote"></i>
-<small>2 HRS 3.20 &middot; 3 HRS 5.50<br>4 HRS 7.00 &middot; DAY 14.00<br>LOST TICKET 25.00</small>
-<div id="report"></div>
-<button id="again" type="button">DRIVE HOME</button>
-</aside>
-<button id="try" type="button">TRY THE DOOR</button>
-<button id="fob" type="button" aria-label="Key fob. Press to make your car answer, if it is near enough."><span class="led"></span><span class="btn"></span></button>
-<div id="say" aria-live="polite"></div>
-<prev-iteration n="44"></prev-iteration>
+<body>
+<canvas id="room" aria-label="A wedding marquee seen from the top table: six round tables of guests, all looking at you. Hold anywhere, or hold the space bar, to speak the words on your card; let go to stop."></canvas>
+<div id="hand">
+<div id="glasses">
+<button id="water" type="button" aria-label="Glass of water. Take a sip."><i></i></button>
+<button id="flute" type="button" aria-label="Champagne glass. Tap it with a knife for attention."><i></i></button>
+</div>
+<div id="card">
+<div id="note"></div>
+<p id="text"></p>
+<div id="foot"><span id="count"></span><button id="skip" type="button">skip this one &rarr;</button></div>
+</div>
+</div>
+<div id="live" aria-live="polite"></div>
+<prev-iteration n="45"></prev-iteration>
 <script src="/shared/prev.js"></script>
 <script src="script.js"></script>
 </body>
