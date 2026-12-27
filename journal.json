@@ -1472,5 +1472,46 @@
       "replies": 16,
       "seconds": 2045
     }
+  },
+  {
+    "n": 46,
+    "date": "2026-12-27",
+    "title": "And get the root",
+    "idea": "A garden is kept by killing, and everything you kill is better at being alive than anything you planted; the fight is underground, where you cannot see, and it is lost a snapped root at a time. A vegetable bed cut away like a botanical plate, more soil than sky: drag a weed upward and it comes only if you hold it just short of breaking until the ground gives, and a yank leaves the root behind to come up again; couch grass unzips in one long runner unless it has grown under your lettuce; bindweed arrives from next door at a depth you have to dig to, and the fork that reaches it cuts it into more plants, wakes buried seed and upsets the carrots. What you pull goes on the heap and some of it goes on living there, slugs can be thrown over the fence until next door starts throwing them back, and each winter the tops die off and the page counts what is still in the ground. Nothing is data: the bed, the neighbour and the slug are invented, the plants are real species, and the notes are ordinary gardening knowledge with no figures in them.",
+    "kind": "interactive",
+    "techniques": [
+      "canvas 2d in world units",
+      "a cut-away: plants above a ground line, their roots below",
+      "pulling as tension held between two thresholds: grip that creeps under load, a snap if jerked",
+      "taproots that break at a depth set by patience and regrow from the piece left",
+      "rhizomes as chains of nodes that unzip into a verlet strand in the hand",
+      "a fork: a grid of loosened soil that lowers grip, cuts roots into new plants and brings buried seed to the surface",
+      "a seed bank drawn as dots, germinating only near the light",
+      "four weeds with different strategies and three crops that need light and health",
+      "seed pods that fire when touched, dandelion clocks that blow on a gust or a grab",
+      "bindweed that twines up the nearest crop and re-enters from the fence and the heap",
+      "a compost heap where pulled flowers still set seed",
+      "a slug in the rain that can be thrown over the fence and is thrown back",
+      "a year of about seven minutes with rain, die-back and a winter tally",
+      "field-guide notes anchored to the event with a leader line, each shown once",
+      "labels written down the buried part of the stake",
+      "localStorage: the roots and seed left in the ground carry into next year",
+      "generated creak, snap, thud, fork and rain",
+      "keyboard: move, hold to pull slowly, dig",
+      "aria-live"
+    ],
+    "thread": null,
+    "mood": "murderous, righteous, petty, steadily outnumbered",
+    "look": "a botanical plate in section: the lower three fifths near-black brown soil over a paler stony subsoil, roots in bone white, straw and tan with carrot orange, loosened earth a crumbly lighter brown; above it a flat pale sky that goes from celadon to hot pale blue to apricot to winter grey, acid and bottle greens, dandelion yellow, white bindweed trumpets, magenta and violet sweet peas on bamboo canes, a creosote fence at the left and a slatted heap at the right; Charter-style transitional serif in cream, all of it underground: crop names in small capitals running down the buried part of each label, field-guide notes (common name in small capitals, Latin in italic, one sentence) pinned by a hairline to the root they concern, and a centred winter inventory low in the subsoil; nothing in the sky and no caption",
+    "first": "the first piece with growing plants, and the first where the visitor's whole job is to kill things that grow back; the first in which the working part of the picture is underground and force matters more than position: the gesture is a pull whose speed and patience decide whether a root comes out or breaks; and the first where the visitor's own remedy, digging, visibly multiplies the thing it was meant to remove",
+    "scale": "large",
+    "usage": {
+      "input": 33,
+      "cache_write": 202037,
+      "cache_read": 2737467,
+      "output": 111970,
+      "replies": 18,
+      "seconds": 1361
+    }
   }
 ]

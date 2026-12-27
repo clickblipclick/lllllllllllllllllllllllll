@@ -1,742 +1,812 @@
-// Wait for it.
-// A wedding speech. The words are written; the only thing the visitor plays
-// is the silence before the last one, against a room whose laughter spreads
-// from table to table. Nothing is data: the couples, the guests and every
-// joke are invented. Nothing typed or done is sent anywhere.
-(() => {
 'use strict';
-const $ = id => document.getElementById(id);
-const cv = $('room'), g = cv.getContext('2d');
-const hand = $('hand'), card = $('card'), textEl = $('text'), noteEl = $('note'), countEl = $('count');
-const skipB = $('skip'), waterB = $('water'), fluteB = $('flute'), live = $('live');
+// And get the root.
+// A garden bed in section. Everything is invented: the bed, next door, the
+// slug. The plants are real species but nothing here is data; the notes are
+// common gardening knowledge with no figures in them.
+(() => {
+const cv = document.getElementById('bed'), ctx = cv.getContext('2d'), live = document.getElementById('say');
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const R = Math.random, rnd = (a, b) => a + R() * (b - a), pick = a => a[R() * a.length | 0];
-const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
-const lerp = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2;
+const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const hash = n => { n = Math.sin(n * 127.1 + 3.7) * 43758.5453; return n - Math.floor(n); };
+const FONT = 'Charter,"Bitstream Charter","Iowan Old Style",Cambria,Constantia,"DejaVu Serif",serif';
+const YEAR = 400, STRETCH = 10, CELL = 2.5, KEY = 'l46.bed';
+const pc = {};
+const rgb = h => { if (h[0] !== '#') { const m = /(\d+),(\d+),(\d+)/.exec(h); return [+m[1], +m[2], +m[3]]; } return pc[h] || (pc[h] = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]); };
+const mix = (a, b, t) => { const A = rgb(a), B = rgb(b); t = clamp(t, 0, 1); return `rgb(${A[0] + (B[0] - A[0]) * t | 0},${A[1] + (B[1] - A[1]) * t | 0},${A[2] + (B[2] - A[2]) * t | 0})`; };
 
-// ---------------------------------------------------------------- the speech
-const FRIENDS = [['Danny', 'he', 'him', 'his'], ['Ruth', 'she', 'her', 'her'], ['Callum', 'he', 'him', 'his'], ['Meera', 'she', 'her', 'her'], ['Joe', 'he', 'him', 'his'], ['Bex', 'she', 'her', 'her']];
-const PARTNERS = [['Priya', 'she', 'her', 'her'], ['Tom', 'he', 'him', 'his'], ['Aisling', 'she', 'her', 'her'], ['Marcus', 'he', 'him', 'his'], ['Noor', 'she', 'her', 'her'], ['Will', 'he', 'him', 'his']];
+const SP = {
+  dand: { name: 'Dandelion', latin: 'Taraxacum officinale' },
+  cress: { name: 'Hairy bittercress', latin: 'Cardamine hirsuta' },
+  couch: { name: 'Couch grass', latin: 'Elymus repens', gap: 4 },
+  bind: { name: 'Hedge bindweed', latin: 'Calystegia sepium', gap: 5 },
+  lett: { name: 'Lettuce', latin: 'Lactuca sativa', crop: 1 },
+  carr: { name: 'Carrot', latin: 'Daucus carota', crop: 1 },
+  pea: { name: 'Sweet pea', latin: 'Lathyrus odoratus', crop: 1 },
+  slug: { name: 'Grey field slug', latin: 'Deroceras reticulatum' },
+  bee: { name: 'Buff-tailed bumblebee', latin: 'Bombus terrestris' },
+};
 
-const OPEN = { k: 'joke', tags: ['dry'], s: [0, .9],
-  t: "Good evening. For those who don't know me, I have been {A}'s best friend for nineteen years. / For those who do, I can only apologise.",
-  note: 'hold to speak. let go to stop. at each / WAIT — then go on' };
-const JOKES = [
-  { tags: ['dry', 'rude'], s: [0, .95], t: "{A} asked me to keep this short, clean, and under five minutes. / So I have had to lose most of {his} twenties." },
-  { tags: ['family', 'silly'], s: [0, .8, .75], t: "People ask how we met. / We were both hiding from the same PE teacher. / One of us is still hiding." },
-  { tags: ['dry'], s: [0, .8, .95], t: "{He} once drove four hours to help me move a sofa. / It was {his} sofa. / I still have it." },
-  { tags: ['family', 'dry'], s: [0, 1.1], t: "When {A} first told me about {B}, {he} said: I've met someone, and I think it's serious. / I said: does {B} know?" },
-  { tags: ['family'], s: [0, .85, .75], t: "{A} cooked for {B} on their third date. / And {B} still came back for a fourth. / We think it was the wi-fi." },
-  { tags: ['family'], s: [0, 1], t: "I'd like to thank the caterers. {A} did offer to do the food {him}self. / But several of you have medical conditions." },
-  { tags: ['pun', 'silly'], s: [0, .7, .95], groan: 1, t: "They met, as you know, at a cheese counter. / It was love at first Brie. / {He} just camembert to be without {bhim}." },
-  { tags: ['family'], s: [0, .9, .8], t: "{B}, some advice. When {A} says {he} is five minutes away, / {he} has not left the house. / {He} has not found {his} shoes." },
-  { tags: ['family', 'silly'], s: [0, .7, .95], nan: 1, t: "{A}'s nan told me earlier that I had better be funny. / No pressure, Jean. / She has brought a stopwatch." },
-  { tags: ['dry'], s: [0, .8, .9], t: "{He} is the most organised person I know. / There is a spreadsheet for today. / I am row forty, and I am running late." },
-  { tags: ['dry', 'family'], s: [0, .9, .65], t: "I asked {A} what I should say about {B}. {He} thought for a long time, and then {he} said: / don't mess this up. / So. No pressure." }
-];
-const RISKY = [
-  { tags: ['rude'], s: [0, 0, 1.3], risk: .6, t: "I did promise not to mention the weekend in Prague. / So I will only say this: / the goat has made a full recovery." },
-  { tags: ['rude'], s: [0, 1.25, .6], risk: .7, ex: 1, t: "{A} has had some terrible haircuts, some terrible cars, and some terrible partners. / Hello, Claire. / But today {he} finally got one right." }
-];
-const SINCERE = [
-  { k: 'sincere', s: [0, .8, 1], note: 'slowly. let it land.', t: "But here is the thing about {A}. When my dad was ill, {he} turned up every Thursday, for a year. / {He} never mentioned it. / {He} still hasn't." },
-  { k: 'sincere', s: [0, .8, 1], note: 'look at them. slowly.', t: "And {B}. I have never seen {him} as happy as {he} is when you walk into a room. / We have all noticed. / Thank you for that." }
-];
-const TOAST = { k: 'toast', s: [0, 0, 1], note: 'glass!', t: "So would you all please stand, / raise your glasses, / to {A} and {B}." };
-const NOTES = ['the wait is the joke. not too long.', "don't talk over them — let it fall first", 'breathe. water is allowed.', 'look up.', 'nearly there.'];
+const bindLo = () => Math.max(24, DEPTH * 0.34), bindHi = () => Math.max(bindLo() + 4, Math.min(DEPTH * 0.58, DEPTH - 9));
+let W = 0, H = 0, DPR = 1, S = 1, GY = 0, WW = 0, DEPTH = 0, FENCE = 7, HEAPW = 20, bedL = 0, bedR = 0;
+let soilImg = null, LG = new Float32Array(1), lcols = 1, lrows = 1;
+let year = 1, T = 20, phase = 'grow', wT = 0, clock = 0, winterText = null;
+let plants = [], rhs = [], seeds = [], slots = [], heap = [], heapBase = 0, basket = [], caps = [], parts = [], fliers = [], tossed = [], slugs = [], worms = [];
+let wind = 0, rain = 0, wet = 0, nextRain = 55, rainLeft = 0, thrown = 0, peaFlowered = false, germT = 0, srcT = 20, slugT = 0, heapBind = 0;
+let hold = null, said = {}, bee = null, kx = -1, kbOn = false, kbShift = false;
 
-let A, B, cards, weddings = 0;
-try { weddings = +localStorage.getItem('l45.weddings') || 0; } catch (e) {}
-
-function fill(t) {
-  const cap = s => s[0].toUpperCase() + s.slice(1);
-  return t.replace(/\{(\w+)\}/g, (m, k) => ({ A: A[0], B: B[0], he: A[1], him: A[2], his: A[3], He: cap(A[1]), His: cap(A[3]), bhim: B[2] })[k]);
+// ---------------------------------------------------------------- layout
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  S = Math.min(H / 122, W / 92); GY = Math.round(H * 0.39); WW = W / S; DEPTH = (H - GY) / S;
+  FENCE = 7; HEAPW = WW < 150 ? 15 : 20; bedL = FENCE + 1.5; bedR = WW - HEAPW - 1.5;
+  lcols = Math.ceil(WW / CELL) + 1; lrows = Math.ceil(DEPTH / CELL) + 1; LG = new Float32Array(lcols * lrows);
+  makeSoil();
+  for (const c of caps) c.box = null;
 }
-function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = R() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function writeSpeech() {
-  A = FRIENDS[(weddings + (R() * 2 | 0)) % FRIENDS.length]; B = PARTNERS[(weddings * 5 + (R() * 3 | 0)) % PARTNERS.length];
-  const js = shuffle(JOKES.slice()).slice(0, 6).map(j => Object.assign({ k: 'joke' }, j));
-  const risky = Object.assign({ k: 'joke', note: 'only if they are warm. if not: skip' }, pick(RISKY));
-  const seq = [OPEN, js[0], js[1], js[2], SINCERE[0], js[3], risky, js[4], js[5], SINCERE[1], TOAST];
-  let ni = 0;
-  cards = seq.map(c => {
-    const o = Object.assign({}, c);
-    o.note = c.note || NOTES[ni++ % NOTES.length];
-    o.segs = fill(c.t).split(' / ').map(s => s.split(' '));
-    return o;
-  });
-  // two interruptions, somewhere in the middle
-  const spots = shuffle([1, 2, 3, 5, 7, 8]).slice(0, 2), kinds = shuffle(['crash', 'phone', 'baby']);
-  spots.forEach((ci, i) => { cards[ci].event = kinds[i]; cards[ci].eventAt = 2 + (R() * 3 | 0); });
+function makeSoil() {
+  const c = document.createElement('canvas'); c.width = cv.width; c.height = Math.max(1, cv.height - Math.round(GY * DPR));
+  const g = c.getContext('2d'); g.scale(DPR, DPR);
+  const h = H - GY, sub = Math.min(h * 0.74, 66 * S);
+  const gr = g.createLinearGradient(0, 0, 0, h);
+  gr.addColorStop(0, '#1c1410'); gr.addColorStop(clamp(sub / h - 0.03, 0.05, 0.9), '#2a1d16'); gr.addColorStop(clamp(sub / h + 0.05, 0.1, 0.95), '#4a3323'); gr.addColorStop(1, '#3d2a1d');
+  g.fillStyle = gr; g.fillRect(0, 0, W, h);
+  let s = 7; const r = () => hash(s++);
+  for (let i = 0, n = W * h / 260; i < n; i++) {
+    const x = r() * W, y = r() * h, d = r();
+    g.fillStyle = d < 0.5 ? 'rgba(0,0,0,.28)' : d < 0.85 ? 'rgba(150,110,80,.22)' : 'rgba(230,210,180,.2)';
+    g.fillRect(x, y, 1 + r() * 1.6, 1 + r() * 1.2);
+  }
+  for (let i = 0, n = W / 26; i < n; i++) {
+    const x = r() * W, y = sub - 20 + r() * (h - sub + 30), a = 3 + r() * 9;
+    g.fillStyle = ['#6b594b', '#57483d', '#7a6a5c', '#4c3d33'][i % 4];
+    g.beginPath(); g.ellipse(x, y, a * 1.5, a, r() * 3, 0, TAU); g.fill();
+  }
+  // things other people left: a china shard, and a label for something that got away
+  const jx = W * 0.62, jy = Math.min(h - 40, sub + 22);
+  g.save(); g.translate(jx, jy); g.rotate(0.5); g.fillStyle = '#e9ecef'; g.beginPath(); g.moveTo(-7, -4); g.lineTo(6, -5); g.lineTo(8, 3); g.lineTo(-4, 5); g.closePath(); g.fill();
+  g.strokeStyle = '#3b63b8'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-5, -1); g.quadraticCurveTo(0, -4, 6, 0); g.moveTo(-3, 2); g.quadraticCurveTo(1, 0, 5, 2.5); g.stroke(); g.restore();
+  const lx = W * 0.27, ly = Math.min(h - 46, sub + 6);
+  g.save(); g.translate(lx, ly); g.rotate(-1.15); g.fillStyle = 'rgba(226,220,200,.55)'; g.beginPath(); g.moveTo(0, -5); g.lineTo(38, -5); g.lineTo(46, 0); g.lineTo(38, 5); g.lineTo(0, 5); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(40,30,25,.7)'; g.font = `italic 9px ${FONT}`; g.textBaseline = 'middle'; g.fillText('mint', 6, 0.5); g.restore();
+  soilImg = c;
 }
-
-// ---------------------------------------------------------------- the guests
-const SKIN = ['#f1c9a5', '#e6b48c', '#c98d62', '#9c6a45', '#6f4a32', '#f6d7bd'];
-const HAIR = ['#2b2530', '#5a3a22', '#8b5a2b', '#c9a24b', '#d8d4cf', '#a33b2a', '#3b2f2a'];
-const FROCK = ['#1f7a6b', '#c2337a', '#2f5fb3', '#e3a51f', '#e2664a', '#8d6fc4', '#d9828a', '#3f6652', '#b3434d', '#f0c4c0'];
-const SUIT = ['#2b2530', '#2c3a55', '#4a4650', '#5b6a78', '#3a3340'];
-const TABLES = [
-  // 0: the family of the friend
-  [{ n: 'Mum', th: .5, soppy: 1.5, frock: 1 }, { n: 'Dad', th: .97, dur: 1.1, suit: 1, stone: 1 }, { n: 'Nan', th: .55, prude: .5, soppy: 1.3, old: 1, frock: 1 },
-   { n: 'Pat', th: .18, dur: 3.8, shrill: 1, frock: 1, hat: 1 }, { n: 'Ray', th: .62, suit: 1, heckler: 1, bored: .9 }, { th: .5 }],
-  // 1: the friends
-  [{ th: .34, rude: 1.4, loud: 1 }, { n: 'Gaz', th: .26, rude: 1.5, loud: 1, dur: 2.8, suit: 1 }, { th: .36, rude: 1.3 }, { th: .4, rude: 1.3, frock: 1 }, { th: .38, rude: 1.4, suit: 1 }, { th: .42, rude: 1.2, frock: 1 }],
-  // 2: the other family
-  [{ th: .58, prude: .5, soppy: 1.4, frock: 1, hat: 1 }, { th: .66, prude: .4, suit: 1 }, { th: .5, frock: 1 }, { th: .55, prude: .3, suit: 1 }, { th: .6, prude: .6, old: 1, frock: 1 }, { th: .48 }],
-  // 3: work
-  [{ th: .56, dry: 1.3, bored: .9, suit: 1, phone: 1 }, { th: .58, dry: 1.3, bored: .8 }, { th: .52, dry: 1.2, frock: 1 }, { th: .6, dry: 1.3, bored: 1, suit: 1 }, { th: .55, frock: 1 }, { th: .6, dry: 1.2, bored: .8 }],
-  // 4: the children
-  [{ th: .3, kid: 1, bored: 1.6, silly: 1.6 }, { th: .28, kid: 1, bored: 1.8, silly: 1.6 }, { th: .85, teen: 1, bored: 2.5 }, { th: .32, kid: 1, bored: 1.5, silly: 1.5 }, { th: .3, kid: 1, bored: 1.7, silly: 1.6 }, { th: .55, parent: 1, soppy: 1.3, frock: 1 }],
-  // 5: everyone else
-  [{ n: 'Claire', th: .7, exg: 1, frock: 1 }, { th: .6, suit: 1 }, { th: .52, pun: 1.6, prude: .8, vicar: 1 }, { th: .5, old: 1, soppy: 1.3, frock: 1 }, { th: .56, old: 1, suit: 1 }, { th: .5, frock: 1 }]
-];
-let guests = [], tables = [], byName = {};
-function seatGuests() {
-  guests = []; byName = {};
-  TABLES.forEach((specs, ti) => specs.forEach((s, j) => {
-    const o = Object.assign({ th: .5, dur: rnd(1.3, 2.2), bored: .5, prude: .15, rude: 1, dry: 1, family: 1.1, pun: 1, silly: 1, soppy: 1 }, s);
-    o.th += rnd(-.04, .04); o.ti = ti; o.j = j;
-    o.w = o.kid ? .45 : rnd(.24, .4); o.att = .2; o.l = 0; o.lT = 0; o.lD = 1; o.lI = 0; o.lWait = -1; o.res = 0;
-    o.moved = 0; o.frost = 0; o.lean = 0; o.stand = 0; o.standAt = -1; o.gone = 0; o.ph = R() * TAU; o.laughed = false;
-    o.skin = pick(SKIN); o.hair = o.old ? '#d8d4cf' : pick(HAIR); o.style = o.kid ? 3 + (R() * 2 | 0) : R() * 5 | 0;
-    o.col = o.vicar ? '#2b2530' : o.suit ? pick(SUIT) : o.frock || o.kid ? pick(FROCK) : (R() < .5 ? pick(SUIT) : pick(FROCK));
-    o.tie = pick(FROCK); o.look = 0; o.pitch = o.kid ? rnd(480, 620) : o.frock ? rnd(300, 420) : rnd(140, 230);
-    if (o.shrill) o.pitch = 520;
-    if (o.n) byName[o.n] = o;
-    guests.push(o);
-  }));
-}
-
-// ---------------------------------------------------------------- state
-let phase = 'mingle';          // mingle, speech, toast, after
-let ci = -1, si = 0, wi = 0, wordT = 0, holding = false, talking = false, cardDone = true, flipT = 0, sipT = 0, sips = 4;
-let beat = null;               // { t } while standing at a / mark
-let pauseBefore = 0, heardSum = 0, heardN = 0, quietT = 0, runOn = 0;
-let nerves = .66, roll = 0, L = 0, attMean = .2, warmMean = .3, distract = 0, distractX = .5, tings = 0, heckles = 0;
-let pending = [], tags = [], timers = [], evalT = -1, evalInfo = null;
-let stats, T = 0, toastT = 0, bandT0 = -1, afterReady = false;
-let waiter = { bend: 0 }, babyOut = 0, babyCry = 0, phoneRing = 0;
-const later = (t, f) => timers.push({ t: T + t, f });
-
-function reset() {
-  writeSpeech(); seatGuests();
-  phase = 'mingle'; ci = -1; si = wi = 0; talking = false; cardDone = true; beat = null; sips = 4; sipT = 0;
-  nerves = .66; roll = 0; tings = 0; heckles = 0; pending = []; tags = []; timers = []; evalT = -1; toastT = 0; bandT0 = -1; afterReady = false;
-  babyOut = babyCry = phoneRing = 0; waiter.bend = 0; distract = 0;
-  stats = { punch: 0, pauseSum: 0, stepped: 0, flops: 0, hits: 0, skipped: 0 };
-  waterB.style.setProperty('--fill', '72%'); fluteB.classList.remove('up');
-  textEl.className = 'title'; textEl.textContent = A[0] + ' & ' + B[0];
-  noteEl.textContent = 'tap your glass for quiet. then begin.';
-  countEl.textContent = weddings ? 'your ' + ordinal(weddings + 1) + ' of these' : '';
-  skipB.hidden = true;
-  layout();
-}
-function ordinal(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
-
-// ---------------------------------------------------------------- the card
-function showCard() {
-  const c = cards[ci];
-  textEl.className = ''; textEl.textContent = '';
-  c.spans = c.segs.map((seg, s) => {
-    if (s) { const b = document.createElement('span'); b.className = 'beat'; b.textContent = '/'; textEl.append(b, ' '); c.beats = c.beats || []; c.beats[s] = b; }
-    return seg.map(w => { const e = document.createElement('span'); e.className = 'w'; e.textContent = w; textEl.append(e, ' '); return e; });
-  });
-  noteEl.textContent = c.note;
-  countEl.textContent = (ci + 1) + ' of ' + cards.length;
-  skipB.hidden = c.k === 'toast' || ci === 0;
-  live.textContent = c.segs.map(s => s.join(' ')).join(' (wait) ');
-  if (!RM) { card.classList.remove('flip'); void card.offsetWidth; card.classList.add('flip'); }
-  requestAnimationFrame(measure);
-}
-function nextCard() {
-  if (ci >= cards.length - 1) return;
-  ci++; si = 0; wi = 0; cardDone = false; beat = null; talking = false; pauseBefore = 0; heardSum = heardN = 0; runOn = 0;
-  flipT = RM ? .05 : .36; showCard();
-}
-function skipCard() {
-  if (phase !== 'speech' || talking || ci >= cards.length - 1 || ci < 1) return;
-  stats.skipped++; nextCard();
-}
+const looseAt = (x, y) => { const c = x / CELL | 0, r = y / CELL | 0; return c < 0 || r < 0 || c >= lcols || r >= lrows ? 0 : LG[r * lcols + c]; };
+function looseDepth(x) { let d = 0; while (d < DEPTH && looseAt(x, d + 0.1) > 0.45) d += CELL; return d; }
 
 // ---------------------------------------------------------------- sound
-let ac, master, rev, noiseBuf, clapBuf, murG, murF, laughG, applG, vOsc, vF1, vF2, vG, voices = 0;
+let AC = null, master, creakG, creakF, rainG, nbuf;
 function audio() {
-  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
-  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-  ac = new AC(); master = ac.createDynamicsCompressor(); master.threshold.value = -16; master.ratio.value = 5;
-  const out = ac.createGain(); out.gain.value = .9; master.connect(out); out.connect(ac.destination);
-  const sr = ac.sampleRate;
-  noiseBuf = ac.createBuffer(1, sr * 2, sr); const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = R() * 2 - 1;
-  clapBuf = ac.createBuffer(1, sr * 2, sr); const cd = clapBuf.getChannelData(0);
-  for (let k = 0; k < 150; k++) { const at = R() * (cd.length - 900) | 0, a = rnd(.3, 1); for (let i = 0; i < 800; i++) cd[at + i] += (R() * 2 - 1) * a * Math.exp(-i / 130); }
-  const ir = ac.createBuffer(2, sr * .8, sr);
-  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / d.length, 3) * (i < 400 ? i / 400 : 1); }
-  rev = ac.createConvolver(); rev.buffer = ir; const rg = ac.createGain(); rg.gain.value = .32; rev.connect(rg); rg.connect(master);
-  const loop = (buf, rate) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate || 1; s.start(); return s; };
-  // the room talking among itself
-  murF = ac.createBiquadFilter(); murF.type = 'bandpass'; murF.frequency.value = 520; murF.Q.value = .7;
-  const murLP = ac.createBiquadFilter(); murLP.type = 'lowpass'; murLP.frequency.value = 1500;
-  murG = ac.createGain(); murG.gain.value = 0; loop(noiseBuf, .8).connect(murF); murF.connect(murLP); murLP.connect(murG); murG.connect(master);
-  // the room laughing
-  const lf = ac.createBiquadFilter(); lf.type = 'bandpass'; lf.frequency.value = 1300; lf.Q.value = .6;
-  const trem = ac.createGain(); trem.gain.value = .7; const lfo = ac.createOscillator(); lfo.frequency.value = 5.3; const lg = ac.createGain(); lg.gain.value = .3; lfo.connect(lg); lg.connect(trem.gain); lfo.start();
-  laughG = ac.createGain(); laughG.gain.value = 0; loop(noiseBuf, 1.1).connect(lf); lf.connect(trem); trem.connect(laughG); laughG.connect(master);
-  // hands
-  const af = ac.createBiquadFilter(); af.type = 'bandpass'; af.frequency.value = 2300; af.Q.value = .5;
-  applG = ac.createGain(); applG.gain.value = 0; loop(clapBuf, 1).connect(af); loop(clapBuf, 1.37).connect(af); af.connect(applG); applG.connect(master);
-  // your own voice, through a rented PA
-  vOsc = ac.createOscillator(); vOsc.type = 'sawtooth'; vOsc.frequency.value = 150;
-  vF1 = ac.createBiquadFilter(); vF1.type = 'bandpass'; vF1.Q.value = 5; vF2 = ac.createBiquadFilter(); vF2.type = 'bandpass'; vF2.Q.value = 7;
-  vG = ac.createGain(); vG.gain.value = 0; vOsc.connect(vF1); vOsc.connect(vF2); vF1.connect(vG); vF2.connect(vG); vG.connect(master); vG.connect(rev); vOsc.start();
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+  AC = new A(); master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination);
+  nbuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const loop = () => { const s = AC.createBufferSource(); s.buffer = nbuf; s.loop = true; s.start(); return s; };
+  creakF = AC.createBiquadFilter(); creakF.type = 'bandpass'; creakF.Q.value = 9; creakG = AC.createGain(); creakG.gain.value = 0; loop().connect(creakF); creakF.connect(creakG); creakG.connect(master);
+  const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2600; rainG = AC.createGain(); rainG.gain.value = 0; loop().connect(hp); hp.connect(rainG); rainG.connect(master);
 }
-const VOW = [[720, 1150], [420, 1950], [310, 2250], [520, 900], [360, 820], [600, 1700]];
-function sayWord(w, dur, stress) {
-  if (!ac) return;
-  const syl = clamp(Math.round(w.replace(/[^a-z]/gi, '').length / 3), 1, 4), t0 = ac.currentTime + .01, d = dur / syl;
-  const base = 128 + nerves * 46 + (stress ? 14 : 0);
-  for (let k = 0; k < syl; k++) {
-    const t = t0 + k * d, v = pick(VOW), p = base * (1 + rnd(-.05, .07) + nerves * rnd(-.05, .05)) * (/[.?]$/.test(w) && k === syl - 1 ? .86 : 1);
-    vOsc.frequency.setTargetAtTime(p, t, .015); vF1.frequency.setValueAtTime(v[0], t); vF2.frequency.setValueAtTime(v[1], t);
-    vG.gain.cancelScheduledValues(t); vG.gain.setValueAtTime(.0001, t); vG.gain.linearRampToValueAtTime(stress ? 1.5 : 1.15, t + .025); vG.gain.linearRampToValueAtTime(.0001, t + d * .92);
+function burst(type, freq, dur, vol, q) {
+  if (!AC) return; const t = AC.currentTime, s = AC.createBufferSource(); s.buffer = nbuf; const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; if (q) f.Q.value = q;
+  const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+}
+function tone(f0, f1, dur, vol, type) {
+  if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine';
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+const snd = {
+  snap() { burst('highpass', 2400, 0.05, 0.6); tone(1700, 500, 0.05, 0.25, 'triangle'); },
+  pop() { tone(120, 42, 0.16, 0.7); burst('lowpass', 500, 0.12, 0.4); },
+  fork() { burst('lowpass', 900, 0.2, 0.55); setTimeout(() => burst('bandpass', 1500, 0.12, 0.25, 1), 70); },
+  tick() { burst('highpass', 5000, 0.02, 0.18); },
+  zip() { burst('bandpass', 1900 + Math.random() * 900, 0.03, 0.2, 3); },
+  flick() { tone(280, 950, 0.14, 0.16); },
+  thup() { tone(170, 70, 0.09, 0.35); },
+};
+
+// ---------------------------------------------------------------- making things
+function newTap(sp, x, o) {
+  return Object.assign({ sp, x, age: 0, size: 0, len: 2.5, maxLen: sp === 'dand' ? rnd(28, clamp(DEPTH * 0.6, 34, 60)) : sp === 'carr' ? 16 : sp === 'pea' ? 11 : sp === 'lett' ? 6 : 3.2,
+    top: 0, rise: 0, neck: 0, d0: 0, seed: rnd(100), slid: 0, loosen: 0, health: 1, flT: rnd(0, 26), vig: 1, bites: 0, bolt: 0, shake: 0, tw: 0, fired: false, mat: 0, dead: 0, gone: false }, o);
+}
+const newSh = () => ({ rise: 0, stem: 0, wait: 0, seed: rnd(100), sup: null, dir: Math.random() < 0.5 ? -1 : 1 });
+const newRh = (sp, nodes) => ({ sp, nodes, tL: rnd(8), tR: rnd(8), seed: rnd(100), gone: false });
+const nd = (x, y, o) => Object.assign({ x, y, shoot: 0, sh: null, out: false }, o);
+const rootX = (p, d) => { const q = d + p.d0; return p.x + Math.sin(q * 0.21 + p.seed) * 1.1 + Math.sin(q * 0.07 + p.seed * 2) * 1.6 * q / 40; };
+function ensureShoot(P) { if (P.sp === 'bind' && !P.nodes.some(n => n.sh)) { const n = P.nodes[P.nodes.length >> 1]; n.sh = newSh(); n.sh.wait = rnd(3, 7); } }
+
+function sow() {
+  plants = plants.filter(p => !SP[p.sp].crop);
+  for (const s of slots) { const p = newTap(s.kind, s.x, { size: 0.03 }); s.plant = p; plants.push(p); }
+}
+function fresh() {
+  const bw = bedR - bedL;
+  for (let i = 0, n = Math.round(bw * 1.5); i < n; i++) seeds.push({ x: rnd(bedL, bedR), y: Math.random() < 0.24 ? rnd(2.8) : rnd(3, 46), sp: 'cress' });
+  for (let i = 0, n = Math.round(bw * 0.3); i < n; i++) seeds.push({ x: rnd(bedL, bedR), y: Math.random() < 0.2 ? rnd(2.8) : rnd(3, 40), sp: 'dand' });
+  const nD = Math.max(2, Math.round(bw / 55) + 1);
+  for (let i = 0; i < nD; i++) {
+    const s = slots[Math.min(slots.length - 1, Math.round((i + 0.6) * slots.length / nD))];
+    const p = newTap('dand', (s ? s.x : bedL + bw / 2) + (i % 2 ? 6.5 : -6.5), { size: 0.9, vig: 2 }); p.len = p.maxLen * rnd(0.75, 1); p.flT = 26 + i * 9; plants.push(p);
   }
+  for (let i = 0, n = Math.round((bedR - bedL) / 22); i < n; i++) plants.push(newTap('cress', rnd(bedL + 12, bedR - 4), { age: rnd(8, 34) }));
+  const cx = bedR - rnd(10, 22), cn = [];
+  for (let i = 0; i < 5; i++) cn.push(nd(cx + (i - 2) * 4, rnd(5, 8), { shoot: 1 }));
+  rhs.push(newRh('couch', cn));
+  const by = rnd(bindLo() + 3, bindHi() - 2);
+  const b = newRh('bind', [nd(FENCE - 2, by), nd(FENCE + 3, by + 2), nd(FENCE + 8, by - 3), nd(FENCE + 13, by + 1)]); b.nodes[3].sh = newSh(); b.nodes[3].sh.rise = 0.6; rhs.push(b);
 }
-function blip(o) { // one short pitched or noisy sound
-  if (!ac) return;
-  const t = ac.currentTime + (o.at || 0), gn = ac.createGain(), d = o.d || .1;
-  let src;
-  if (o.noise) { src = ac.createBufferSource(); src.buffer = noiseBuf; src.playbackRate.value = o.rate || 1; }
-  else { src = ac.createOscillator(); src.type = o.type || 'triangle'; src.frequency.setValueAtTime(o.f, t); if (o.f2) src.frequency.exponentialRampToValueAtTime(o.f2, t + d); }
-  let node = src;
-  if (o.bp) { const f = ac.createBiquadFilter(); f.type = o.ft || 'bandpass'; f.frequency.value = o.bp; f.Q.value = o.q || 1.5; node.connect(f); node = f; }
-  gn.gain.setValueAtTime(.0001, t); gn.gain.linearRampToValueAtTime(o.a || .2, t + (o.att || .012)); gn.gain.exponentialRampToValueAtTime(.0001, t + d);
-  node.connect(gn);
-  if (o.pan != null && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(o.pan, -1, 1); gn.connect(p); p.connect(master); if (o.rev) p.connect(rev); }
-  else { gn.connect(master); if (o.rev) gn.connect(rev); }
-  src.start(t, o.noise ? R() : 0); src.stop(t + d + .05);
+function layoutSlots() {
+  slots = []; const kinds = ['lett', 'carr', 'pea', 'lett', 'carr', 'lett', 'pea', 'carr'];
+  const a = bedL + 15, b = bedR - 7, n = Math.max(2, Math.floor((b - a) / 13) + 1), gap = (b - a) / (n - 1);
+  for (let i = 0; i < n; i++) slots.push({ x: a + i * gap, kind: kinds[i % kinds.length], plant: null });
 }
-function haha(p, intensity) { // one person, audibly
-  if (!ac || voices > 5) return;
-  voices++; const n = 3 + (intensity * 7 | 0) + (p.shrill ? 5 : 0), gap = p.shrill ? .13 : .17;
-  for (let k = 0; k < n; k++) blip({ at: k * gap + rnd(0, .02), f: p.pitch * (1.5 - k * .035), f2: p.pitch * (1.1 - k * .03), type: 'sawtooth', bp: p.shrill ? 1500 : 950, q: 2.2, d: .11, a: (p.loud || p.shrill ? .2 : .12) * (1 - k / (n + 3)), pan: p.pan });
-  setTimeout(() => voices--, n * gap * 1000);
+function save() {
+  try {
+    const taps = plants.filter(p => p.sp === 'dand' && !p.gone && (p.top > 0 || p.size > 0.3)).map(p => [+p.x.toFixed(1), +p.len.toFixed(1), +p.top.toFixed(1), +p.seed.toFixed(2), +p.d0.toFixed(1), +p.maxLen.toFixed(1), +p.rise.toFixed(1), +p.size.toFixed(2)]);
+    const rh = rhs.filter(P => !P.gone && P !== (hold && hold.P)).map(P => [P.sp, P.nodes.map(n => [+n.x.toFixed(1), +n.y.toFixed(1), n.sh ? 1 : 0])]);
+    localStorage.setItem(KEY, JSON.stringify({ v: 1, y: year, t: phase === 'winter' ? YEAR - 1 : Math.floor(T), th: thrown, sc: seeds.filter(s => s.sp === 'cress').length, sd: seeds.filter(s => s.sp === 'dand').length, taps, rh, hb: heapBase + heap.length * 0.25 }));
+  } catch (e) { /* private mode: the bed starts again */ }
 }
-function chorus(f1, f2, d, n, a, bp) { for (let k = 0; k < n; k++) blip({ at: rnd(0, .25), f: f1 * rnd(.8, 1.6), f2: f2 * rnd(.8, 1.5), type: 'sawtooth', bp: bp || 700, q: 1.2, d: d * rnd(.8, 1.2), a: a, att: .12, pan: rnd(-.8, .8) }); }
-const groan = n => chorus(210, 130, .9, n, .05, 600);
-const aww = n => chorus(330, 250, 1.1, n, .035, 900);
-const cough = pan => { blip({ noise: 1, bp: 700, q: 1, d: .09, a: .22, pan }); blip({ at: .16, noise: 1, bp: 600, q: 1, d: .12, a: .18, pan }); };
-function ting(at, pan) { [2140, 3420, 5270].forEach((f, i) => blip({ at: at || 0, f, type: 'sine', d: 1.1 - i * .3, a: .14 / (i + 1), pan: pan || 0, rev: 1 })); }
-function crashSound() {
-  for (let k = 0; k < 9; k++) { blip({ at: k * rnd(.05, .12), noise: 1, bp: rnd(1800, 5200), q: 3, d: rnd(.15, .5), a: .3, pan: .85 }); blip({ at: k * .09, f: rnd(900, 3800), type: 'square', d: rnd(.2, .7), a: .035, pan: .85 }); }
-  blip({ noise: 1, bp: 300, q: .7, d: .35, a: .5, pan: .85 });
+function load() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { d = null; }
+  if (!d || d.v !== 1 || !Array.isArray(d.taps) || !Array.isArray(d.rh)) return false;
+  year = Math.max(1, d.y | 0); T = clamp(+d.t || 0, 0, YEAR - 2); thrown = d.th | 0; heapBase = clamp(+d.hb || 0, 0, 14);
+  for (const a of d.taps) { if (!(a[0] > bedL && a[0] < bedR)) continue; const p = newTap('dand', a[0], { len: a[1], top: Math.min(a[2], DEPTH - 8), seed: a[3], d0: a[4], maxLen: a[5], rise: a[6] || 0, size: a[7] || 0, vig: 2 }); plants.push(p); }
+  for (const a of d.rh) { if (!SP[a[0]] || !SP[a[0]].gap) continue; const ns = a[1].filter(n => n[0] < bedR + 6).map(n => nd(n[0], Math.min(n[1], DEPTH - 6), { shoot: a[0] === 'couch' ? 1 : 0, sh: n[2] ? newSh() : null })); if (ns.length) rhs.push(newRh(a[0], ns)); }
+  const bw = bedR - bedL;
+  for (let i = 0, n = Math.min(d.sc | 0, bw * 5); i < n; i++) seeds.push({ x: rnd(bedL, bedR), y: Math.random() < 0.2 ? rnd(2.8) : rnd(3, 46), sp: 'cress' });
+  for (let i = 0, n = Math.min(d.sd | 0, bw * 2); i < n; i++) seeds.push({ x: rnd(bedL, bedR), y: Math.random() < 0.2 ? rnd(2.8) : rnd(3, 40), sp: 'dand' });
+  return true;
 }
-function ringSound(pan) { for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) blip({ at: r * 1.05 + k * .075, f: k % 2 ? 1760 : 1320, type: 'square', bp: 2000, q: 1, d: .07, a: .06, pan }); }
-function wail(pan) { for (let k = 0; k < 2; k++) { blip({ at: k * .75, f: 520, f2: 430, type: 'sawtooth', bp: 1300, q: 2, d: .6, a: .12, att: .08, pan }); blip({ at: k * .75 + .05, f: 1050, f2: 880, type: 'sine', d: .5, a: .03, pan }); } }
-function scrape(n) { for (let k = 0; k < n; k++) blip({ at: rnd(0, 1.4), noise: 1, rate: .5, bp: rnd(150, 400), q: 2, d: rnd(.15, .35), a: .16, att: .05, pan: rnd(-.9, .9) }); }
-function whoop(pan) { blip({ f: 500, f2: 1300, type: 'triangle', d: .35, a: .1, att: .05, pan }); }
-function band() { // four chords, a kick, a bass: enough for a dance floor
-  if (!ac) return;
-  bandT0 = ac.currentTime + .3; const spb = 60 / 118, chords = [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14]], root = 110 * Math.pow(2, 3 / 12);
-  const mix = ac.createGain(); mix.gain.setValueAtTime(.0001, bandT0); mix.gain.linearRampToValueAtTime(.7, bandT0 + 3); mix.gain.setValueAtTime(.7, bandT0 + spb * 56); mix.gain.linearRampToValueAtTime(.0001, bandT0 + spb * 64);
-  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; mix.connect(lp); lp.connect(master); lp.connect(rev);
-  const note = (t, f, d, type, a) => { const o = ac.createOscillator(), e = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (type === 'sine') o.frequency.exponentialRampToValueAtTime(45, t + d); e.gain.setValueAtTime(a, t); e.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(e); e.connect(mix); o.start(t); o.stop(t + d + .02); };
-  for (let b = 0; b < 64; b++) {
-    const t = bandT0 + b * spb, ch = chords[(b >> 2) % 4];
-    note(t, 150, .22, 'sine', .9);
-    note(t, root / 2 * Math.pow(2, ch[0] / 12), spb * .45, 'sawtooth', .22); note(t + spb / 2, root * Math.pow(2, ch[0] / 12), spb * .4, 'sawtooth', .16);
-    if (b % 2) ch.forEach(n => note(t, root * 2 * Math.pow(2, n / 12), spb * .5, 'triangle', .1));
-    if (b % 4 === 3) note(t + spb * .5, root * 4 * Math.pow(2, ch[2] / 12), spb * .4, 'triangle', .07);
-  }
+function init() {
+  resize(); layoutSlots();
+  if (!load()) fresh();
+  sow();
+  const f = T / YEAR; for (const s of slots) s.plant.size = clamp(0.03 + (T - 0) / 190, 0.03, 0.8) * (f > 0.5 ? 0.8 : 1);
+  for (let i = 0; i < 3; i++) worms.push({ x: rnd(bedL, bedR), y: rnd(10, Math.min(50, DEPTH - 10)), dir: i % 2 ? 1 : -1, sp: 0.5, ph: rnd(9) });
 }
 
-// ---------------------------------------------------------------- what the room does
-function say(p, text, dur) { if (!p || p.gone) return; tags = tags.filter(t => t.p !== p); tags.push({ p, text, t0: T, d: dur || 2.4 }); live.textContent = (p.n || 'A guest') + ': ' + text; }
-function laugh(p, intensity, delay) {
-  if (p.gone || p.lWait >= 0 || (p.l > .2 && p.lT < p.lD * .5)) return;
-  p.lWait = delay || 0; p.lI = clamp(intensity, .25, 1); p.laughed = true;
+// ---------------------------------------------------------------- notes
+function say(key, x, y, sp, note) {
+  if (said[key]) return; said[key] = 1; const s = SP[sp];
+  caps.push({ x, y, t: 0, name: s.name, latin: s.latin, note, box: null });
+  if (caps.length > 3) caps.shift();
+  live.textContent = `${s.name}, ${s.latin}. ${note}`;
 }
-function startLaugh(p) {
-  p.lT = 0; p.lD = p.dur * (.55 + p.lI) * (1 + roll * .12); p.lWait = -1; p.frost *= .5;
-  if (p.loud || p.shrill || p.kid || R() < .3) haha(p, p.lI);
-}
-function taste(p, c) { let m = 0; for (const t of c.tags) m += p[t] || 1; return m / c.tags.length; }
-function windowMax() { return .75 + 1.5 * attMean; }
 
-function land(c, s, pause, heard) {
-  const str = c.s[s];
-  if (c.k === 'toast') { if (s === 0) standUp(); else if (s === 2) finale(); return; }
-  if (!str) return;
-  stats.punch++; stats.pauseSum += Math.min(pause, 4);
-  guests.forEach(p => p.laughed = false);
-  if (c.k === 'sincere') {
-    const q = pause < .35 ? .3 : pause < 1.1 ? lerp(.3, 1, (pause - .35) / .75) : pause < 4.5 ? 1 : .6;
-    let n = 0;
-    guests.forEach(p => {
-      if (p.gone) return;
-      const stim = str * q * heard * p.soppy + .45 * p.w - .35 * (1 - p.att) + rnd(-.1, .1);
-      if (stim > (p.kid || p.teen ? .95 : .62)) { p.moved = Math.max(p.moved, 2.5 + stim * 2); p.w = clamp(p.w + .1 * stim); p.att = clamp(p.att + .2); n++; }
-      else if (q > .8) p.att = clamp(p.att + .08);
-    });
-    if (n > 12) { later(.5, () => aww(Math.min(9, n / 3 | 0))); nerves -= .06; stats.hits++; }
-    else if (n < 4) { later(1.1, () => cough(rnd(-.8, .8))); nerves += .05; }
-    if (n > 8 && byName.Mum.moved && s === c.s.length - 1) later(1.4, () => say(byName.Mum, 'oh, bless.', 2));
-    return;
+// ---------------------------------------------------------------- the fork
+function fork(x, y) {
+  x = clamp(x, bedL, bedR); const d0 = looseDepth(x), depth = Math.min(Math.max(y + 2, 12), d0 + 20, DEPTH - 2);
+  const was = (nx, ny) => looseAt(nx, ny) < 0.4;
+  let woke = 0, cut = null;
+  for (const P of rhs) {
+    if (P === (hold && hold.P)) continue;
+    for (let k = 1; k < P.nodes.length; k++) { const n = P.nodes[k]; if (Math.abs(n.x - x) < 5 && n.y < depth && was(n.x, n.y) && Math.random() < (P.sp === 'bind' ? 0.3 : 0.22)) { const rest = P.nodes.splice(k); const Q = newRh(P.sp, rest); rhs.push(Q); ensureShoot(P); ensureShoot(Q); cut = { x: n.x, y: n.y, sp: P.sp }; break; } }
   }
-  const M = windowMax();
-  const q = pause < .12 ? .06 : pause < .45 ? lerp(.15, 1, (pause - .12) / .33) : pause <= M ? 1 : Math.max(.15, 1 - (pause - M) / 1.3 * .85);
-  const eff = str * q * heard * (1 + .12 * roll);
-  const risk = c.risk || 0;
-  guests.forEach(p => {
-    if (p.gone) return;
-    let stim = eff * taste(p, c) + .36 * p.w - .42 * (1 - p.att) + rnd(-.11, .11);
-    if (risk) {
-      stim -= risk * p.prude * (1.25 - warmMean) * 2.2;
-      if (c.ex && p.exg) stim = -1;
-      if (stim < p.th - .3 && (p.prude > .3 || p.exg)) { p.frost = Math.min(1.5, p.frost + (p.exg ? 1.5 : .7)); p.w = clamp(p.w - .1); }
+  for (const p of plants) {
+    if (p.gone || p.dead) continue;
+    if (SP[p.sp].crop) { if (Math.abs(p.x - x) < 7) { p.health -= 0.16; p.shake = 1; } continue; }
+    if (p.sp !== 'dand' || p === (hold && hold.p)) continue;
+    const dc = depth - p.top - 1; if (dc > 4 && dc < p.len - 3 && Math.abs(rootX(p, dc) - x) < 2.2 && was(rootX(p, dc), depth - 1) && Math.random() < 0.3) {
+      const q = newTap('dand', p.x, { seed: p.seed, d0: p.d0 + dc, top: p.top + dc, len: p.len - dc, maxLen: p.maxLen, vig: 3 }); p.len = dc; p.maxLen = dc; plants.push(q); cut = { x: rootX(p, dc), y: p.top + dc, sp: 'dand' };
     }
-    if (c.nan && p.n === 'Nan') stim = s === 1 ? -1 : stim + .3;
-    p.res = stim;
-    if (stim > p.th) laugh(p, stim - p.th + .35, rnd(0, .3));
-  });
-  pending.push({ t: 0, c, s });
-  evalT = 1.7; evalInfo = { c, s, q, pause, heard, last: s === c.s.length - 1 };
-  if (c.groan && q > .5 && heard > .5) later(.25, () => groan(4 + (warmMean * 6 | 0)));
-  if (c.ex && s === 1) { byName.Claire.look = 0; later(.9, () => say(byName.Claire, 'charming.', 2.2)); }
-  if (c.nan && s === 1) later(.5, () => say(byName.Nan, 'hmph.', 1.4));
+  }
+  for (let r = 0; r * CELL < depth; r++) for (let c = Math.floor((x - 5) / CELL); c <= (x + 5) / CELL; c++) { if (c < 0 || c >= lcols || r >= lrows) continue; const e = 1 - Math.abs((c + 0.5) * CELL - x) / 7; LG[r * lcols + c] = Math.max(LG[r * lcols + c], clamp(e * 1.6, 0, 1)); }
+  for (const s of seeds) if (Math.abs(s.x - x) < 5 && s.y < depth) { const o = s.y; s.y = rnd(depth); s.x += rnd(-1, 1); if (o >= 3 && s.y < 3) woke++; }
+  for (const w of worms) if (Math.abs(w.x - x) < 9 && w.y < depth + 4) { w.sp = 7; w.dir = w.x < x ? -1 : 1; }
+  for (let i = 0; i < (RM ? 4 : 12); i++) parts.push({ k: 'crumb', x: x + rnd(-4, 4), y: -0.3, vx: rnd(-9, 9), vy: rnd(-22, -8), t: 0, life: rnd(0.5, 1) });
+  parts.push({ k: 'tines', x, y: depth, t: 0, life: 0.35 });
+  snd.fork();
+  if (cut) { parts.push({ k: 'cut', x: cut.x, y: cut.y, t: 0, life: 0.8 }); snd.snap(); if (cut.sp === 'bind') say('bindcut', cut.x, cut.y, 'bind', 'Each piece the fork cuts off is a new plant.'); else if (cut.sp === 'dand') say('dandcut', cut.x, cut.y, 'dand', 'Cut in two with the fork. Now there are two.'); else say('couchcut', cut.x, cut.y, 'couch', 'Chopped. Every length with a joint in it will grow.'); }
+  else if (woke > 1) say('seedbank', x, 6, 'cress', 'Buried seed keeps for years. Digging brings it up to the light.');
 }
-function evaluate() {
-  const e = evalInfo, here = guests.filter(p => !p.gone), n = here.filter(p => p.laughed).length, frac = n / here.length;
-  if (frac < .22) {
-    stats.flops++; nerves += .14; roll = 0;
-    here.forEach(p => { if (!p.laughed) { p.att = clamp(p.att - .07 * (1 + p.bored)); p.w = clamp(p.w - .03); } else { p.lD *= .5; } });
-    later(.5, () => cough(rnd(-.9, .9)));
-    if (n <= 2 && byName.Pat.laughed && R() < .7) later(1.2, () => say(byName.Pat, 'ha! …no?', 1.8));
-    if (e.pause < .12 && stats.flops === 1) noteEl.textContent = 'you ran straight through it. WAIT at the /';
-    else if (e.heard < .5 && stats.flops < 3) noteEl.textContent = 'they did not hear that. let the noise fall first.';
+
+// ---------------------------------------------------------------- seeds in the air
+function fireCress(p) {
+  if (p.fired) return; p.fired = true;
+  for (let i = 0; i < 9; i++) fliers.push({ k: 'seed', x: p.x, y: -4, vx: rnd(-22, 22), vy: rnd(-26, -10) });
+  snd.tick(); setTimeout(snd.tick, 60); setTimeout(snd.tick, 130);
+}
+const dandHead = p => ({ x: rootX(p, 0) + Math.sin(p.seed * 3) * 2.2, y: -(7 + 4 * p.size) - p.slid });
+const flState = p => p.sp !== 'dand' || p.size < 0.72 || p.top > 0 || phase === 'winter' ? 0 : p.flT < 28 ? 0 : p.flT < 33 ? 1 : p.flT < 48 ? 2 : p.flT < 52 ? 3 : 4;
+function blowClock(x, y) { for (let i = 0; i < 9; i++) fliers.push({ k: 'pap', x: x + rnd(-1, 1), y: y + rnd(-1, 1), vx: rnd(-3, 3) + wind * 0.3, vy: rnd(-5, -1), ph: rnd(9) }); }
+
+// ---------------------------------------------------------------- picking and holding
+function pick(pt) {
+  let best = null, bs = 1e9; const pm = Math.max(3, 20 / S);
+  for (const P of rhs) {
+    if (P.gone) continue;
+    for (let k = 0; k < P.nodes.length; k++) {
+      const n = P.nodes[k];
+      if (P.sp === 'couch') { if (n.shoot > 0.3 && Math.abs(pt.x - n.x) < Math.max(2.4, pm * 0.7) && pt.y > -11) { const sc = Math.abs(pt.x - n.x) / 3 + 0.1; if (sc < bs) { bs = sc; best = { k: 'rh', P, i: k }; } } }
+      else if (n.sh && n.sh.stem > 1.5) {
+        const sh = n.sh; let hit = Math.abs(pt.x - n.x) < 3 && pt.y > -5;
+        if (sh.sup) hit = hit || (Math.abs(pt.x - sh.sup.x) < 3.4 && pt.y > -(sh.stem + 2)); else { const e = n.x + sh.dir * sh.stem * 0.9; hit = hit || (pt.x > Math.min(n.x, e) - 1 && pt.x < Math.max(n.x, e) + 1 && pt.y > -5); }
+        if (hit && bs > -0.5) { bs = -0.5; best = { k: 'bind', P, i: k }; }
+      }
+    }
+  }
+  for (const p of plants) {
+    if (p.gone || p.top > 0 || p.dead > 6) continue;
+    const hw = p.sp === 'dand' ? 3 + 5 * p.size : p.sp === 'lett' ? 2 + 5 * p.size : 3, hh = p.sp === 'dand' ? 7 + 7 * p.size : p.sp === 'lett' ? 8 + p.bolt * 14 : p.sp === 'carr' ? 3 + 9 * p.size : p.sp === 'pea' ? 10 : 6;
+    const dx = Math.abs(pt.x - rootX(p, 0)); if (dx < Math.max(hw, pm) && pt.y > -hh - 3 - p.slid) { const sc = dx / Math.max(hw, pm); if (sc < bs) { bs = sc; best = { k: 'tap', p }; } }
+  }
+  return best;
+}
+function slugAt(pt) { for (const s of slugs) if ((s.st === 'crawl' || s.st === 'eat') && Math.abs(pt.x - s.x) < Math.max(4, 22 / S) && pt.y > -7 && pt.y < 3) return s; return null; }
+function flick(s) {
+  s.st = 'fly'; s.vx = -(s.x + 8) / 0.9; s.vy = -75; s.y = -1; thrown++; snd.flick();
+  say('slug', s.x, 5, 'slug', 'Over the fence. It knows the way back.');
+}
+function startHold(g, pt, id) {
+  if (g.k === 'tap') {
+    const p = g.p; p.shake = 0.6; hold = { k: 'tap', p, id, hx: pt.x, hy: pt.y, gy: pt.y + p.slid, Tn: 0, over: 0, piece: null };
+    if (flState(p) === 4) { const h = dandHead(p); blowClock(h.x, h.y); p.flT = 0; say('clock', p.x, 8, 'dand', 'Each seed has its own parachute. You have just helped.'); }
+    if (p.sp === 'cress' && p.age > 40 && !p.fired) { fireCress(p); say('pods', p.x, 6, 'cress', 'A ripe pod fires at a touch. It wanted pulling a week ago.'); }
+  } else if (g.k === 'bind') {
+    const n = g.P.nodes[g.i];
+    if (looseAt(n.x, n.y) > 0.4 && looseAt(n.x, n.y * 0.5) > 0.4 && looseAt(n.x, 1.5) > 0.4) beginRh(g.P, g.i, pt, id);
+    else hold = { k: 'stem', P: g.P, n, id, hx: pt.x, hy: pt.y, gy: pt.y, gx: pt.x, piece: null };
+  } else beginRh(g.P, g.i, pt, id);
+}
+function beginRh(P, i, pt, id) {
+  const n = P.nodes[i]; n.out = true;
+  hold = { k: 'rh', P, i, L: i, R: i, cutL: false, cutR: false, id, hx: pt.x, hy: pt.y, gy: pt.y, gx: pt.x, cd: 0, snapped: false, pts: [{ x: n.x, y: n.y, px: n.x, py: n.y }], n0: P.nodes.length };
+}
+function makePiece(sp, len, o) {
+  const n = Math.max(2, Math.ceil(len / 2.5) + 1), pts = [];
+  for (let i = 0; i < n; i++) pts.push({ x: hold.hx, y: hold.hy + 3 + i * len / (n - 1), px: hold.hx, py: hold.hy + 3 + i * len / (n - 1) });
+  return Object.assign({ sp, len, pts, gap: len / (n - 1) }, o);
+}
+function snapTap() {
+  const h = hold, p = h.p; snd.snap();
+  const isRoot = p.sp === 'dand' || p.sp === 'carr';
+  const d = isRoot ? p.slid + (p.len - p.slid) * clamp(0.14 + p.loosen * 0.95 + rnd(0.1), 0.12, 0.88) : 0.8;
+  h.piece = makePiece(p.sp, d, { size: p.size, seed: p.seed, d0: p.d0, fl: flState(p), bolt: p.bolt, ok: false, w0: rootW(p) });
+  const wy = Math.max(1.5, d - p.slid);
+  parts.push({ k: 'cut', x: rootX(p, d), y: wy, t: 0, life: 0.8 });
+  if (p.sp === 'dand') {
+    if (p.len - d < 1.5) p.gone = true;
+    else { p.top = wy; p.d0 += d; p.len -= d; p.size = 0; p.slid = 0; p.loosen = 0; p.rise = 0; p.neck = 0; p.vig = 3; p.flT = 0; }
+    say('dandsnap', p.x, wy + 2, 'dand', 'Any piece of root left in the ground makes a new plant.');
   } else {
-    stats.hits++; nerves -= .04 + .13 * frac; roll = Math.min(3, roll + (frac > .5 ? 1 : .4));
-    here.forEach(p => p.att = clamp(p.att + .12 + .2 * frac));
-    if (frac > .7 && byName.Gaz.l > .3 && R() < .5) later(.4, () => whoop(byName.Gaz.pan));
-    if (e.c.risk && e.last && frac > .4) { // it has to be repeated for Nan
-      const nan = byName.Nan, nb = guests.find(p => p.ti === 0 && p.j === 3);
-      later(1.5, () => say(nan, 'what was that?', 1.6));
-      later(2.7, () => say(nb, e.c.ex ? '…Claire. She is over there.' : '…a goat, Jean.', 1.8));
-      later(4.1, () => { nan.frost = 0; nan.lI = 1; nan.lWait = 0; nan.w = clamp(nan.w + .2); guests.forEach(p => { if (!p.gone && p.res + .25 > p.th && R() < .6) laugh(p, .4, rnd(.2, .7)); }); });
+    p.gone = true;
+    if (p.sp === 'carr') { parts.push({ k: 'stub', x: rootX(p, d), y: wy, len: p.len - d, w: rootW(p) * (1 - d / p.len), t: 0, life: 40, seed: p.seed, d0: p.d0 + d, px: p.x }); say('carrsnap', p.x, wy + 4, 'carr', 'The other half is still down there.'); }
+    else if (SP[p.sp].crop) say('yours', p.x, 7, p.sp, 'That one was yours.');
+  }
+  h.k = 'piece';
+}
+function freeTap() {
+  const h = hold, p = h.p; snd.pop(); p.gone = true;
+  const ripe = p.sp === 'lett' ? p.size > 0.92 && p.bolt < 0.3 : p.sp === 'carr' ? p.size > 0.88 : false;
+  h.piece = makePiece(p.sp, p.len, { size: p.size, seed: p.seed, d0: p.d0, fl: flState(p), bolt: p.bolt, ok: ripe, w0: rootW(p), neck: p.neck });
+  for (let i = 0; i < 6; i++) parts.push({ k: 'crumb', x: p.x + rnd(-2, 2), y: -0.5, vx: rnd(-8, 8), vy: rnd(-16, -5), t: 0, life: rnd(0.4, 0.8) });
+  if (p.sp === 'dand' && p.len > 20) say('dandwhole', p.x, 9, 'dand', 'The whole root, to the tip. This is rare.');
+  if (SP[p.sp].crop && !ripe) say('yours', p.x, 7, p.sp, 'That one was yours.');
+  if (bee && bee.at === p && p.sp === 'dand') say('bee', p.x, 10, 'bee', 'It was on that.');
+  h.k = 'piece';
+}
+function splitLeft() { const h = hold; if (h.cutL) return; h.cutL = true; if (h.L > 0) { const rest = h.P.nodes.splice(0, h.L); const Q = newRh(h.P.sp, rest); rhs.push(Q); ensureShoot(Q); h.i -= h.L; h.R -= h.L; h.L = 0; } }
+function splitRight() { const h = hold; if (h.cutR) return; h.cutR = true; if (h.R < h.P.nodes.length - 1) { const rest = h.P.nodes.splice(h.R + 1); const Q = newRh(h.P.sp, rest); rhs.push(Q); ensureShoot(Q); } }
+function release() {
+  const h = hold; if (!h) return; hold = null; if (creakG) creakG.gain.value = 0;
+  if (h.k === 'piece') { const pc = h.piece; toss(pc.sp, pc.pts[0].x, pc.pts[0].y, pc.ok, pc.fl, pc.len, pc.size); }
+  else if (h.k === 'rh') {
+    hold = h; const whole = !h.snapped && h.L === 0 && h.R === h.P.nodes.length - 1 && !h.cutL && !h.cutR; splitLeft(); splitRight(); hold = null;
+    h.P.gone = true; const n = h.P.nodes.length;
+    toss(h.P.sp, h.hx, h.hy, false, 0, n * SP[h.P.sp].gap, 1);
+    if (h.P.sp === 'couch') { if (whole && n > 3) say('couchwhole', h.gx, 10, 'couch', 'All of it, for once.'); else if (n > 3) say('couchsnap', h.gx, 12, 'couch', 'It was all one plant. Some of it still is.'); }
+  }
+}
+function toss(sp, x, y, ok, fl, len, size) {
+  const toBasket = ok, tx = toBasket ? bedL + 6 + rnd(-2, 2) : bedR + 3 + rnd(0, HEAPW - 4), ty = -3;
+  tossed.push({ sp, x0: x, y0: y, tx, ty, t: 0, ok, fl, len, size, seed: rnd(100) });
+}
+
+// ---------------------------------------------------------------- pulling
+function rootW(p) { return p.sp === 'dand' ? 0.4 + 0.55 * Math.min(1, p.len / 34) : p.sp === 'carr' ? 0.3 + 1.4 * p.size : 0.2; }
+function grip(p) {
+  const li = p.len - p.slid; const b = p.sp === 'dand' ? 0.25 + li / 26 : p.sp === 'carr' ? 0.22 + li / 30 : p.sp === 'pea' ? 0.3 : p.sp === 'lett' ? 0.2 : 0.1;
+  let lo = 0; for (let k = 1; k <= 4; k++) { const d = li * k / 4; lo += looseAt(rootX(p, d + p.slid), d); } lo /= 4;
+  return b * (1 - p.loosen) * (1 - 0.75 * lo) * (1 - 0.4 * wet);
+}
+function strand(pts, gap, pin, ax, bx, dt) {
+  // verlet: pts[pin.i] is held at pin; ax / bx are optional anchors for the two ends
+  const g = 60 * dt * dt;
+  for (const q of pts) { const vx = (q.x - q.px) * 0.94, vy = (q.y - q.py) * 0.94; q.px = q.x; q.py = q.y; q.x += vx; q.y += vy + g; }
+  for (let it = 0; it < 5; it++) {
+    pts[pin.i].x = pin.x; pts[pin.i].y = pin.y;
+    for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.001, f = (d - gap) / d * 0.5; a.x += dx * f; a.y += dy * f; b.x -= dx * f; b.y -= dy * f; }
+    if (ax) { const a = pts[0], dx = ax.x - a.x, dy = ax.y - a.y, d = Math.hypot(dx, dy); if (d > gap) { a.x += dx * (d - gap) / d; a.y += dy * (d - gap) / d; } }
+    if (bx) { const a = pts[pts.length - 1], dx = bx.x - a.x, dy = bx.y - a.y, d = Math.hypot(dx, dy); if (d > gap) { a.x += dx * (d - gap) / d; a.y += dy * (d - gap) / d; } }
+  }
+  pts[pin.i].x = pin.x; pts[pin.i].y = pin.y;
+}
+function updateHold(dt) {
+  const h = hold; if (!h) return;
+  if (kbOn && h.id === 'kb') h.hy -= (kbShift ? 60 : 4.5) * dt;
+  let creak = 0;
+  if (h.k === 'tap') {
+    const p = h.p; if (p.gone) { hold = null; return; }
+    const ext = Math.max(0, h.gy - h.hy), g = grip(p); let Tn = (ext - p.slid) / STRETCH;
+    if (Tn > g) { p.slid += (Tn - g) * 150 * dt; if ((ext - p.slid) / STRETCH < g) p.slid = ext - g * STRETCH; Tn = (ext - p.slid) / STRETCH; if (Math.random() < 0.3) parts.push({ k: 'crumb', x: p.x + rnd(-1.5, 1.5), y: -0.3, vx: rnd(-5, 5), vy: rnd(-9, -3), t: 0, life: 0.4 }); }
+    if (Tn > 0.3 && Tn > 0.5 * Math.min(g, 1)) p.loosen = Math.min(0.9, p.loosen + dt * 0.15 * Tn);
+    h.Tn = Tn; creak = Tn;
+    if (Tn >= 1) { h.over += dt * (Tn > 1.3 ? 12 : 1); if (h.over > 0.14) { snapTap(); return; } } else h.over = 0;
+    if (p.slid >= p.len - 0.4) freeTap();
+  } else if (h.k === 'stem') {
+    const ext = Math.hypot(h.hx - h.gx, h.hy - h.gy); creak = ext / 7;
+    if (ext > 6) {
+      const sh = h.n.sh, len = Math.max(3, sh.stem); snd.snap();
+      h.piece = makePiece('bind', len, { size: 1, seed: sh.seed, stemOnly: true, fl: 0, ok: false, w0: 0.2 });
+      sh.stem = 0; sh.wait = 7; sh.sup = null;
+      const cand = h.P.nodes.filter(n => !n.sh); if (cand.length && h.P.nodes.filter(n => n.sh).length < 4) cand[Math.random() * cand.length | 0].sh = newSh();
+      say('bindstem', h.n.x, Math.min(h.n.y - 6, 20), 'bind', 'The stem is the part it can spare. The rest is down here.');
+      h.k = 'piece';
     }
+  } else if (h.k === 'rh') {
+    const P = h.P, gap = SP[P.sp].gap, n0 = P.nodes[h.i];
+    const k = clamp(Math.max(0, h.gy - h.hy) / 6, 0, 1);
+    const pin = { i: h.i - h.L, x: lerp(n0.x, h.hx, k), y: Math.min(n0.y, h.hy + n0.y + (P.sp === 'couch' ? -n0.y + 2 : 0) + (h.gy < 0 ? -h.gy : 0)) };
+    h.cd -= dt;
+    const side = (dir) => {
+      const j = dir < 0 ? h.L - 1 : h.R + 1; if (j < 0 || j >= P.nodes.length) return null;
+      const a = P.nodes[j], need = Math.hypot(pin.x - a.x, pin.y - a.y), have = Math.abs(h.i - j) * gap;
+      if (need > have) {
+        let can = P.sp === 'couch' || looseAt(a.x, a.y) > 0.4, slow = false;
+        if (P.sp === 'couch') for (const s of slots) if (s.plant && !s.plant.gone && !s.plant.dead && Math.abs(s.x - a.x) < 3.5) { slow = true; if (h.cd <= 0) { s.plant.health -= 0.07; s.plant.shake = 1; } }
+        if (can && h.cd <= 0) {
+          a.out = true; if (a.sh) { a.sh.stem = 0; a.sh.sup = null; }
+          if (dir < 0) { h.pts.unshift({ x: a.x, y: a.y, px: a.x, py: a.y }); h.L = j; } else { h.pts.push({ x: a.x, y: a.y, px: a.x, py: a.y }); h.R = j; }
+          h.cd = slow ? 0.32 : 0.05; snd.zip(); if (!RM) parts.push({ k: 'crumb', x: a.x, y: Math.min(a.y, 0) - 0.3, vx: rnd(-5, 5), vy: rnd(-10, -3), t: 0, life: 0.4 });
+        } else if (need - have > (can ? 7 : 4.5)) {
+          snd.snap(); h.snapped = true; parts.push({ k: 'cut', x: a.x, y: a.y, t: 0, life: 0.8 });
+          if (dir < 0) splitLeft(); else splitRight();
+          if (P.sp === 'bind') say('bindsnap', a.x, a.y + 3, 'bind', 'It breaks wherever the soil still holds it, and it goes down further than you will.');
+          return null;
+        }
+        creak = Math.max(creak, (need - have) / 5);
+      }
+      return a;
+    };
+    const aL = h.cutL ? null : side(-1), aR = h.cutR ? null : side(1);
+    const pinNow = { i: h.i - h.L, x: pin.x, y: pin.y };
+    strand(h.pts, gap, pinNow, h.cutL || h.L === 0 ? null : aL || P.nodes[h.L - 1], h.cutR || h.R === P.nodes.length - 1 ? null : aR || P.nodes[h.R + 1], dt);
   }
-}
-function heckle(text) {
-  if (heckles >= 2) return; heckles++;
-  const r = byName.Ray; say(r, text, 2.2); nerves += .1;
-  blip({ f: 150, f2: 120, type: 'sawtooth', bp: 700, q: 2, d: .5, a: .16, att: .04, pan: r.pan });
-  guests.forEach(p => { if (p.ti !== 0 && R() < .25) laugh(p, .3, rnd(.3, .8)); });
-}
-function standUp() {
-  scrape(10);
-  guests.forEach(p => { if (!p.gone) p.cold = p.w < .12; p.standAt = p.cold ? -1 : T + .2 + (1 - p.w) * 2.2 + rnd(0, .5); p.att = 1; });
-}
-function finale() {
-  phase = 'toast'; toastT = 0; cardDone = true; skipB.hidden = true;
-  fluteB.classList.add('up');
-  const up = guests.filter(p => !p.gone && !p.cold).length, m = warmMean;
-  later(.7, () => { chorus(190, 170, .9, 4 + (m * 10 | 0), .05, 800); say(guests[7], 'to ' + A[0] + ' and ' + B[0] + '!', 2); if (m > .5) say(byName.Mum, A[0] + ' and ' + B[0] + '!', 2); });
-  later(1.5, () => { for (let k = 0; k < up * .7; k++) ting(rnd(0, 1.3), rnd(-.9, .9)); });
-  later(2.6, () => { applTarget = .12 + m * .75; if (m > .55) for (let k = 0; k < 5; k++) later(rnd(.3, 3), () => whoop(rnd(-.8, .8))); });
-  later(2.6 + 2.5 + m * 5, () => applTarget = 0);
-  later(5.2, () => {
-    const avg = stats.punch ? stats.pauseSum / stats.punch : 0;
-    const v = stats.skipped > 3 ? 'was that all of it?' : stats.stepped > 5 ? 'could not hear half of it.' : avg < .3 ? 'lovely. bit fast.' : stats.flops > stats.hits ? 'well. it is over now.' : avg > 1.8 ? 'I timed it. Long.' : m > .62 ? 'I timed it. Very good.' : 'that was nice, dear.';
-    say(byName.Nan, v, 4.5);
-  });
-  later(7, () => { const d = byName.Dad; if (m > .66) { d.lI = .6; d.lWait = 0; say(d, 'well done.', 3); } else if (m < .3) say(byName.Ray, 'is the bar open?', 3); });
-  later(8.5, () => {
-    if (m > .42) band();
-    phase = 'after'; weddings++; try { localStorage.setItem('l45.weddings', weddings); } catch (e) {}
-  });
-  later(13, () => {
-    afterReady = true; const nx = FRIENDS[weddings % FRIENDS.length][0];
-    textEl.className = 'title'; textEl.textContent = 'sit down.';
-    noteEl.textContent = 'next Saturday: ' + nx + "'s. tap for that one.";
-    countEl.textContent = stats.hits + ' landed, ' + stats.flops + ' did not' + (stats.skipped ? ', ' + stats.skipped + ' skipped' : '');
-    if (!RM) { card.classList.remove('flip'); void card.offsetWidth; card.classList.add('flip'); }
-  });
-}
-let applTarget = 0;
-
-function interruption(kind) {
-  if (kind === 'crash') { distract = 1; distractX = 1; waiter.bend = 1; crashSound(); later(1.6, () => { guests.forEach(p => { if (p.kid) laugh(p, .5, rnd(0, .4)); }); }); later(2.2, () => say(byName.Ray, 'sack the juggler!', 1.8)); }
-  else if (kind === 'phone') { const p = guests.find(q => q.phone); distract = 1.25; distractX = p.x / W; phoneRing = 3.3; ringSound(p.pan); later(2.6, () => say(p, 'sorry. sorry.', 1.6)); }
-  else { const p = guests.find(q => q.parent); distract = 1.5; distractX = p.x / W; babyCry = 4.6; wail(p.pan); later(1.5, () => wail(p.pan)); later(3, () => wail(p.pan + .3)); p.standAt = T + .5; babyOut = .001; }
+  if (hold && hold.k === 'piece') { const pc = hold.piece; strand(pc.pts, pc.gap, { i: 0, x: hold.hx, y: hold.hy + (pc.stemOnly ? 0 : 2 + 3 * pc.size) }, null, null, dt); }
+  if (creakG) { const v = clamp(creak - 0.4, 0, 1); creakG.gain.value = v * 0.35 * (0.6 + 0.4 * Math.random()); creakF.frequency.value = 170 + creak * 520; }
 }
 
-// ---------------------------------------------------------------- input
-function press() {
-  audio();
-  if (phase === 'mingle') { tapGlass(); return; }
-  if (phase === 'after') { if (afterReady) reset(); return; }
-  if (phase !== 'speech') return;
-  holding = true;
-  if (cardDone && flipT <= 0) nextCard();
-}
-function release() { holding = false; }
-function tapGlass() {
-  audio(); fluteB.classList.add('ting'); setTimeout(() => fluteB.classList.remove('ting'), 160);
-  if (phase === 'mingle') {
-    ting(0); ting(.28); ting(.56);
-    phase = 'speech'; guests.forEach(p => p.att = p.teen ? .3 : rnd(.7, .85)); quietT = -1.5;
-    later(1.1, () => { if (ci < 0) nextCard(); });
-    return;
-  }
-  if (phase !== 'speech') { ting(0); return; }
-  ting(0); ting(.25); tings++;
-  if (tings > 2) { heckle('sit down!'); return; }
-  guests.forEach(p => p.att = clamp(p.att + (tings === 1 ? .35 : .2))); quietT = -1;
-}
-function sip() {
-  audio(); if (phase !== 'speech' || sipT > 0 || sips <= 0 || talking) return;
-  sips--; sipT = 1.5; nerves = Math.max(.05, nerves - .17); waterB.classList.add('sip'); waterB.style.setProperty('--fill', (sips * 18) + '%');
-  later(1.2, () => { waterB.classList.remove('sip'); blip({ noise: 1, bp: 300, q: 1, d: .06, a: .2 }); });
-}
-const down = e => { if (e.button) return; e.preventDefault(); press(); };
-cv.addEventListener('pointerdown', down); card.addEventListener('pointerdown', e => { if (e.target === skipB) return; down(e); });
-addEventListener('pointerup', release); addEventListener('pointercancel', release); addEventListener('blur', release);
-addEventListener('contextmenu', e => e.preventDefault());
-skipB.addEventListener('click', e => { e.stopPropagation(); audio(); skipCard(); });
-waterB.addEventListener('click', sip); fluteB.addEventListener('click', tapGlass);
-addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.code === 'Space') { if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); e.preventDefault(); if (!e.repeat) press(); }
-  else if (e.key === 'ArrowRight') { audio(); skipCard(); }
-  else if (e.key === 'w' || e.key === 'W') sip();
-  else if (e.key === 'g' || e.key === 'G') tapGlass();
-});
-addEventListener('keyup', e => { if (e.code === 'Space') release(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { release(); if (ac) ac.suspend(); } else if (ac) ac.resume(); });
-
-// ---------------------------------------------------------------- update
-function beginWord() {
-  const c = cards[ci], w = c.segs[si][wi], el = c.spans[si][wi];
-  let d = (.15 + .036 * w.length) / (1 + .55 * nerves);
-  const last = wi === c.segs[si].length - 1;
-  sayWord(w, d, last && c.s[si] > 0);
-  if (/[,:;]$/.test(w)) d += .13; else if (/[.?!]$/.test(w)) d += .24;
-  if (c.k === 'sincere') d *= 1.15;
-  wordT = d; el.classList.add('now');
-  const h = clamp(1 - L * 2.2 - distract * .9);
-  heardSum += h; heardN++;
-  if (L > .18) stats.stepped += d;
-  if (c.event && si === 0 && wi === c.eventAt) { const k = c.event; c.event = null; later(d * .5, () => interruption(k)); }
-}
+// ---------------------------------------------------------------- growing
 function update(dt) {
-  T += dt;
-  for (let i = timers.length - 1; i >= 0; i--) if (timers[i].t <= T) { const f = timers[i].f; timers.splice(i, 1); f(); }
-  if (flipT > 0) flipT -= dt; if (sipT > 0) sipT -= dt;
-  distract = Math.max(0, distract - dt * .42); if (phoneRing > 0) phoneRing -= dt; if (babyCry > 0) babyCry -= dt;
-  waiter.bend = Math.max(0, waiter.bend - dt * .3);
-  if (babyOut > 0 && babyOut < 1) { babyOut = Math.min(1, babyOut + dt / 5); if (babyOut >= 1) guests.forEach(p => { if (p.parent) p.gone = 1; }); }
+  clock += dt;
+  const f = T / YEAR, grow = phase === 'winter' ? 0 : (f > 0.88 ? lerp(1, 0.25, (f - 0.88) / 0.12) : 1) * (1 + wet * 0.5), gdt = dt * grow;
+  if (phase === 'grow') { T += dt; if (T >= YEAR) startWinter(); } else { wT += dt; if (wT > 17) newYear(); }
+  wind = 6 * Math.sin(clock * 0.05) + 3.5 * Math.sin(clock * 0.13 + 1) + 1.5 * Math.sin(clock * 0.7);
+  // weather
+  if (phase === 'grow') { nextRain -= dt; if (nextRain <= 0) { rainLeft = rnd(12, 18); nextRain = rnd(70, 110); } }
+  if (rainLeft > 0) { rainLeft -= dt; rain = Math.min(1, rain + dt * 0.5); wet = Math.min(1, wet + dt * 0.2); } else { rain = Math.max(0, rain - dt * 0.5); wet = Math.max(0, wet - dt / 45); }
+  if (rainG) rainG.gain.value = rain * 0.05;
+  for (let i = 0; i < LG.length; i++) if (LG[i] > 0) LG[i] = Math.max(0, LG[i] - dt / 150);
 
-  // speaking
-  const c = cards && ci >= 0 ? cards[ci] : null;
-  if (phase === 'speech' && c && !cardDone) {
-    const can = holding && flipT <= 0 && sipT <= 0;
-    if (can && !talking) {
-      if (beat) { pauseBefore = beat.t; c.beats[si].classList.remove('at'); c.beats[si].classList.add('done'); beat = null; }
-      // coming in as the laugh falls, not after it has died: the room rolls
-      if (si === 0 && wi === 0 && L > .03 && L < .3) roll = Math.min(3, roll + .5);
-      talking = true; runOn = 0; quietT = 0; beginWord();
+  // crops: light and trouble
+  for (const s of slots) { const p = s.plant; if (p) p.tw = 0; }
+  for (const P of rhs) if (P.sp === 'bind') for (const n of P.nodes) if (n.sh && n.sh.sup && n.sh.sup.plant && n.sh.stem > 4) n.sh.sup.plant.tw++;
+
+  for (const p of plants) {
+    if (p.gone) continue; p.age += gdt; p.shake = Math.max(0, p.shake - dt * 2);
+    const held = hold && hold.p === p;
+    if (!held && p.slid > 0) p.slid = Math.max(0, p.slid - dt * 0.25);
+    if (!held) p.loosen = Math.max(0, p.loosen - dt * 0.01);
+    if (p.dead) { p.dead += dt; if (p.dead > 26) p.gone = true; continue; }
+    if (p.sp === 'dand') {
+      if (p.top > 0) { p.rise += 1.3 * gdt; if (p.rise >= p.top) { p.neck = p.top; p.len += p.top; p.d0 -= p.top; p.top = 0; p.rise = 0; p.size = 0.06; } }
+      else { p.size = Math.min(1, p.size + gdt / (p.vig > 1 ? 45 : 110)); p.len = Math.min(p.maxLen + p.neck, p.len + gdt * 0.16); p.flT += gdt * (f > 0.1 && f < 0.86 ? 1 : 0);
+        if (flState(p) === 4 && !held && (p.flT > 68 || Math.abs(wind) > 8.5)) { const h = dandHead(p); blowClock(h.x, h.y); p.flT = 0; } }
+    } else if (p.sp === 'cress') {
+      p.size = Math.min(1, p.age / 38); p.len = 1 + 2.2 * p.size;
+      if (p.age > 62 && !p.fired) fireCress(p);
+      if (p.age > 78) p.dead = 0.01;
+    } else {
+      let shade = 0, under = 0;
+      for (const q of plants) if (!q.gone && !q.dead && !SP[q.sp].crop && q.top === 0 && Math.abs(q.x - p.x) < 8) shade += q.size * (q.sp === 'dand' ? 0.3 : 0.07);
+      for (const P of rhs) if (P.sp === 'couch') for (const n of P.nodes) if (Math.abs(n.x - p.x) < 5) under++;
+      const light = Math.max(0.12, 1 - shade - under * 0.035 - p.tw * 0.22);
+      const rate = p.sp === 'lett' ? 150 : p.sp === 'carr' ? 195 : 160;
+      p.size = Math.min(1, p.size + gdt / rate * light * clamp(p.health, 0.2, 1));
+      p.len = p.sp === 'carr' ? 3 + 13 * p.size : p.sp === 'pea' ? 4 + 7 * p.size : 2 + 4 * p.size;
+      const stress = p.tw * 0.025 + under * 0.003 + (light < 0.4 ? 0.008 : 0);
+      p.health = Math.min(1, p.health + (stress > 0 ? -stress : 0.012) * dt);
+      if (p.sp === 'lett' && p.size >= 1) { p.mat += dt; if (p.mat > 85 || f > 0.8) p.bolt = Math.min(1, p.bolt + dt / 22); }
+      if (p.sp === 'pea' && p.size > 0.7 && p.health > 0.5 && f > 0.3 && f < 0.85) { p.fl = Math.min(1, (p.fl || 0) + dt / 10); if (p.fl > 0.9) peaFlowered = true; } else if (p.sp === 'pea') p.fl = Math.max(0, (p.fl || 0) - dt / 10);
+      if (p.health <= 0) { p.dead = 0.01; say('died' + p.sp, p.x, 8, p.sp, 'Cannot manage without you. Could not manage with you, either.'); }
     }
-    if (talking) {
-      wordT -= dt;
-      if (!holding) runOn++;
-      if (wordT <= 0) {
-        const seg = c.segs[si], el = c.spans[si][wi]; el.classList.remove('now'); el.classList.add('said');
-        const w = seg[wi]; wi++;
-        if (wi >= seg.length) {
-          land(c, si, pauseBefore, heardN ? heardSum / heardN : 1); heardSum = heardN = 0;
-          si++; wi = 0;
-          if (si >= c.segs.length) { cardDone = true; talking = false; quietT = 0; }
-          else if (!holding) { talking = false; beat = { t: 0 }; c.beats[si].classList.add('at'); quietT = 0; }
-          else { pauseBefore = 0; c.beats[si].classList.add('done'); beginWord(); }
-        } else {
-          // on letting go, you finish the phrase you are in: up to four words to the next stop
-          let stop = !holding;
-          if (stop) { const left = seg.length - wi; if (left <= 4 && !/[.,:;?!]$/.test(w)) stop = false; if (/[.,:;?!]$/.test(w)) stop = true; }
-          if (stop) { talking = false; quietT = 0; } else beginWord();
+  }
+  // runners
+  let nCouch = 0, nBind = 0; for (const P of rhs) if (!P.gone) { if (P.sp === 'couch') nCouch += P.nodes.length; else nBind += P.nodes.length; }
+  for (const P of rhs) {
+    if (P.gone || (hold && hold.P === P)) continue;
+    const couch = P.sp === 'couch', per = couch ? 18 : 13, gap = SP[P.sp].gap, cap = couch ? nCouch < (bedR - bedL) * 0.5 : nBind < (bedR - bedL) * 0.34;
+    P.tL += gdt; P.tR += gdt;
+    for (const end of [0, 1]) {
+      if ((end ? P.tR : P.tL) < per) continue; if (end) P.tR = rnd(-3, 0); else P.tL = rnd(-3, 0);
+      if (!cap || P.nodes.length > 30) continue;
+      const a = end ? P.nodes[P.nodes.length - 1] : P.nodes[0], dir = P.nodes.length > 1 ? Math.sign((end ? a.x - P.nodes[P.nodes.length - 2].x : a.x - P.nodes[1].x)) || (end ? 1 : -1) : (end ? 1 : -1);
+      const x = a.x + dir * gap * rnd(0.75, 1); if (x < bedL + 0.5 || x > bedR - 0.5) continue;
+      const y = couch ? clamp(a.y + rnd(-1.2, 1.2), 4, 9.5) : clamp(a.y + rnd(-5, 5), bindLo(), bindHi());
+      const n = nd(x, y); if (!couch && P.nodes.filter(q => q.sh).length < 3 && Math.random() < 0.45) n.sh = newSh();
+      if (end) P.nodes.push(n); else P.nodes.unshift(n);
+    }
+    for (const n of P.nodes) {
+      if (couch) n.shoot = Math.min(1, n.shoot + gdt / 9);
+      else if (n.sh) {
+        const sh = n.sh; if (sh.wait > 0) { sh.wait -= gdt; continue; }
+        if (sh.rise < 1) sh.rise = Math.min(1, sh.rise + 2.2 * gdt / n.y);
+        else {
+          if (!sh.sup || (sh.sup.plant && (sh.sup.plant.gone || sh.sup.plant.dead) && !sh.sup.cane)) { sh.sup = null; let bd = 10; for (const s of slots) { const ok = s.kind === 'pea' || (s.plant && !s.plant.gone && !s.plant.dead && s.plant.size > 0.3); const d = Math.abs(s.x - n.x); if (ok && d < bd) { bd = d; sh.sup = { x: s.x, plant: s.plant && !s.plant.gone ? s.plant : null, cane: s.kind === 'pea', h: s.kind === 'pea' ? 34 : s.kind === 'carr' ? 9 : 7 }; } } }
+          const max = sh.sup ? sh.sup.h + 5 : 13; sh.stem = Math.min(max, sh.stem + 1.5 * gdt);
         }
       }
     }
   }
-  if (beat) { beat.t += dt; if (!beat.creak && c && c.k !== 'sincere' && beat.t > windowMax() + .15) { beat.creak = 1; R() < .5 ? cough(rnd(-.9, .9)) : scrape(2); } }
-
-  // the room
-  const M = windowMax();
-  let sumL = 0, sumA = 0, sumW = 0, n = 0;
-  const upcoming = beat && c ? c : null;
-  const quiet = phase === 'speech' && !talking && L < .05 && distract < .3 && sipT <= 0 && flipT <= 0 && ci >= 0;
-  quietT = quiet ? quietT + dt : Math.min(quietT, 0);
-  for (const p of guests) {
-    if (p.gone) continue;
-    // laughing
-    if (p.lWait >= 0) { p.lWait -= dt; if (p.lWait < 0) startLaugh(p); }
-    if (p.lT < p.lD) {
-      p.lT += dt * (talking ? 2.6 : 1);
-      const u = p.lT / p.lD; p.l = p.lI * (u < .08 ? u / .08 : u < .55 ? 1 : Math.max(0, 1 - (u - .55) / .45));
-      if (!talking) p.w = clamp(p.w + dt * .075 * p.l);
-    } else p.l = Math.max(0, p.l - dt * 3);
-    p.res *= Math.exp(-dt / .9);
-    if (p.moved > 0) p.moved -= dt;
-    p.frost = Math.max(0, p.frost - dt * .03);
-    // attention
-    if (phase === 'speech') {
-      if (talking) p.att = clamp(p.att + dt * .035 * (p.teen ? .2 : 1), 0, .92);
-      if (upcoming && upcoming.k !== 'sincere' && beat.t > M) p.att = clamp(p.att - dt * .11 * (.6 + p.bored));
-      else if (!upcoming && quietT > 2.2) p.att = clamp(p.att - dt * .05 * (.5 + p.bored));
-      else if (upcoming && upcoming.k === 'sincere' && beat.t > 5) p.att = clamp(p.att - dt * .06);
-    } else if (phase === 'mingle') p.att = .2;
-    // leaning in at a pause
-    let lt = 0;
-    if (upcoming && p.att > .4) { const k = upcoming.k === 'sincere' ? 5 : M; lt = beat.t < k ? clamp(beat.t / .5) : Math.max(0, 1 - (beat.t - k) / .8); }
-    p.lean += (lt - p.lean) * Math.min(1, dt * 7);
-    p.look += ((distract > .3 ? (distractX * W > p.x ? 1 : -1) : 0) - p.look) * Math.min(1, dt * 6);
-    // standing
-    const st = p.standAt >= 0 && T > p.standAt ? 1 : 0; p.stand += (st - p.stand) * Math.min(1, dt * 5);
-    sumL += p.l; sumA += p.att; sumW += p.w; n++;
+  // next door, and the heap, send more
+  srcT -= gdt; if (srcT <= 0) { srcT = 45; let near = false; for (const P of rhs) if (P.sp === 'bind' && !P.gone) for (const n of P.nodes) if (n.x < bedL + 12) near = true;
+    if (!near && phase === 'grow') { const y = rnd(bindLo() + 2, bindHi()); const b = newRh('bind', [nd(FENCE - 2, y), nd(FENCE + 3, y + rnd(-2, 2))]); b.nodes[1].sh = newSh(); rhs.push(b); } }
+  if (heapBind > 0) { heapBind -= gdt; if (heapBind <= 0) { const b = newRh('bind', [nd(bedR + 2, 9), nd(bedR - 3, 15), nd(bedR - 8, 24)]); b.nodes[1].sh = newSh(); rhs.push(b); say('heapbind', bedR - 4, 16, 'bind', 'Never put it on the heap. It has rooted there and come back.'); } }
+  // seed bank
+  germT += dt * grow; if (germT > 1) { germT = 0; let nAnn = 0; for (const p of plants) if (p.sp === 'cress' && !p.gone) nAnn++;
+    if (f > 0.02 && f < 0.82) for (let i = seeds.length - 1; i >= 0; i--) { const s = seeds[i]; if (s.y >= 3 || Math.random() > (s.sp === 'cress' ? 0.022 : 0.012)) continue; if (s.sp === 'cress' && nAnn > (bedR - bedL) / 5.5) continue;
+      let crowd = false; for (const p of plants) if (!p.gone && Math.abs(p.x - s.x) < 2.4) { crowd = true; break; } if (crowd) continue;
+      seeds.splice(i, 1); plants.push(s.sp === 'cress' ? newTap('cress', s.x) : newTap('dand', s.x, { len: 2 })); if (s.sp === 'cress') nAnn++; }
+    while (seeds.length > 600) seeds.splice(Math.random() * seeds.length | 0, 1); }
+  // things in the air
+  for (const q of fliers) {
+    if (q.k === 'seed') { q.vy += 70 * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
+    else { q.vx = lerp(q.vx, wind * 0.9, dt * 1.5); q.vy = lerp(q.vy, 1.6 + Math.sin(q.ph + clock * 2.4) * 0.9, dt * 1.2); q.x += q.vx * dt; q.y += q.vy * dt; }
+    if (q.y >= 0) { q.gone = true; if (q.x > bedL && q.x < bedR) seeds.push({ x: q.x, y: rnd(1.6), sp: q.k === 'seed' ? 'cress' : 'dand' }); }
+    else if (q.x < -4 || q.x > WW + 4 || q.y < -GY / S - 6) q.gone = true;
   }
-  L = sumL / n; attMean = sumA / n; warmMean = sumW / n;
-
-  // laughter is caught from the people at your table, and a little from the room
-  for (let i = pending.length - 1; i >= 0; i--) {
-    const pd = pending[i]; pd.t += dt;
-    if (pd.t > 2) { pending.splice(i, 1); continue; }
-    if (R() < dt * 9) {
-      const tl = [0, 0, 0, 0, 0, 0]; guests.forEach(p => tl[p.ti] += p.l / 6);
-      guests.forEach(p => { if (!p.gone && p.l < .05 && p.lWait < 0 && p.res + .34 * tl[p.ti] + .2 * L > p.th && !talking) laugh(p, .35 + tl[p.ti] * .4, rnd(0, .25)); });
-    }
+  fliers = fliers.filter(q => !q.gone);
+  if (phase === 'grow' && f > 0.15 && f < 0.8 && wind > 5 && Math.random() < dt * 0.05) fliers.push({ k: 'pap', x: FENCE + 1, y: -Math.min(44, GY / S - 7) - rnd(0, 6), vx: wind, vy: 0, ph: rnd(9) });
+  // thrown things
+  for (const q of tossed) { q.t += dt / 0.65; if (q.t >= 1) { q.gone = true; if (q.ok) basket.push({ sp: q.sp, seed: q.seed }); else { heap.push({ sp: q.sp, t: 0, fl: q.fl, seed: q.seed, len: q.len, size: q.size }); snd.thup(); if (q.sp === 'bind' && q.len > 4 && heapBind <= 0 && !rhs.some(P => P.sp === 'bind' && P.nodes.some(n => n.x > bedR - 12))) heapBind = 50; if (heap.length > 46) { heap.shift(); heapBase = Math.min(14, heapBase + 0.3); } } } }
+  tossed = tossed.filter(q => !q.gone);
+  for (const q of heap) { q.t += dt; if (q.sp === 'dand' && q.fl >= 2 && q.fl < 5 && q.t > 14) { q.fl = 5; const pos = heapPos(heap.indexOf(q)); blowClock(pos.x, pos.y - 2); say('heapclock', bedR - 6, 8, 'dand', 'A flower pulled open will still finish making seed on the heap.'); } }
+  // slugs
+  slugT -= dt; if (wet > 0.5 && slugT <= 0 && slugs.length < (bedR - bedL > 120 ? 2 : 1) && phase === 'grow') { slugT = 14;
+    if (thrown >= 3 && Math.random() < 0.65) { const tx = rnd(bedL + 14, (bedL + bedR) / 2); slugs.push({ st: 'in', x: -2, y: -Math.min(48, GY / S - 4), vx: (tx + 2) / 1.0, vy: -20, target: null }); }
+    else { const left = Math.random() < 0.6; slugs.push({ st: 'crawl', x: left ? bedL : bedR, y: 0, target: null, home: left ? -1 : 1 }); } }
+  for (const s of slugs) {
+    if (s.st === 'fly' || s.st === 'in') { s.vy += 150 * dt; s.x += s.vx * dt; s.y += s.vy * dt; if (s.st === 'fly' && (s.x < -3 || s.y > 0)) s.gone = true; if (s.st === 'in' && s.y >= 0) { s.y = 0; s.st = 'crawl'; s.home = -1; snd.thup(); say('slugback', s.x, 6, 'slug', 'Next door has had the same idea.'); } continue; }
+    if (wet < 0.12) { s.x += s.home * 1.6 * dt; if (s.x < bedL - 1 || s.x > bedR + 1) s.gone = true; continue; }
+    if (!s.target || s.target.gone || s.target.dead) { s.target = null; let bd = 1e9; for (const sl of slots) { const p = sl.plant; if (!p || p.gone || p.dead) continue; const d = Math.abs(p.x - s.x) + (p.sp === 'lett' ? 0 : 40); if (d < bd) { bd = d; s.target = p; } } }
+    if (s.target) { const d = s.target.x + 2 - s.x; if (Math.abs(d) > 1) { s.x += Math.sign(d) * 1.5 * dt; s.st = 'crawl'; s.face = Math.sign(d); } else { s.st = 'eat'; s.target.health -= 0.04 * dt; s.target.bites = Math.min(6, s.target.bites + dt * 0.35); } }
   }
-  if (evalT > 0) { evalT -= dt; if (evalT <= 0) evaluate(); }
-
-  // consequences of silence
-  if (phase === 'speech') {
-    if (beat && c.k !== 'sincere' && beat.t > M + 2.4 && R() < dt * .6) heckle(pick(['get on with it!', 'take your time…']));
-    else if (!beat && quietT > 8 && R() < dt * .4) { heckle('we have a buffet to get to!'); quietT = 3; }
-    if (beat && c.k !== 'sincere' && beat.t > M) nerves += dt * .035;
-    if (quietT > 3.5 && R() < dt * .12) cough(rnd(-.9, .9));
-    if (attMean < .34 && R() < dt * .1) { const p = pick(guests); if (!p.gone && p.att < .3 && !p.kid) say(p, pick(['…and then the taxi never came', '…is there a pudding?', '…she looks lovely though', '…how long has it been?']), 2); }
+  slugs = slugs.filter(s => !s.gone);
+  // bee
+  const blooms = []; for (const p of plants) { if (p.gone || p.dead) continue; if (flState(p) === 2) { const h = dandHead(p); blooms.push({ x: h.x, y: h.y, p }); } else if (p.sp === 'pea' && p.fl > 0.6) blooms.push({ x: p.x + 1, y: -22 * p.size, p }); else if (p.sp === 'lett' && p.bolt > 0.8) blooms.push({ x: p.x, y: -20, p }); }
+  if (!bee && blooms.length && phase === 'grow' && rain < 0.1 && Math.random() < dt * 0.2) bee = { x: WW + 3, y: -30, at: null, sit: 0, to: null };
+  if (bee) {
+    if (rain > 0.3 || phase === 'winter' || (!blooms.length && !bee.to)) { bee.to = null; bee.at = null; bee.x += 22 * dt; bee.y -= 8 * dt; if (bee.x > WW + 4) bee = null; }
+    else if (bee.sit > 0) { bee.sit -= dt; if (!bee.at || bee.at.gone || flState(bee.at) !== 2 && bee.at.sp === 'dand') bee.sit = 0; if (bee.sit <= 0) { bee.at = null; bee.to = null; } }
+    else { if (!bee.to || !blooms.some(b => b.p === bee.to.p)) bee.to = blooms[Math.random() * blooms.length | 0] || null;
+      if (bee.to) { const b = blooms.find(q => q.p === bee.to.p) || bee.to, dx = b.x - bee.x, dy = b.y - 1 - bee.y, d = Math.hypot(dx, dy); if (d < 1) { bee.sit = rnd(2.5, 5); bee.at = b.p; } else { const v = Math.min(18, d * 3 + 3); bee.x += dx / d * v * dt; bee.y += dy / d * v * dt + (RM ? 0 : Math.sin(clock * 9) * 4 * dt); } } }
   }
-  nerves = clamp(nerves - dt * .004, .05, 1);
-
-  // mixing desk
-  if (ac) {
-    const t = ac.currentTime;
-    const mur = phase === 'mingle' ? .34 : phase === 'after' ? .22 : phase === 'toast' ? .1 : clamp((.62 - attMean) * 1.1, 0, .4);
-    murG.gain.setTargetAtTime(mur * (.8 + .2 * Math.sin(T * 3.1) * Math.sin(T * 1.3)), t, .25);
-    murF.frequency.setTargetAtTime(520 + 160 * Math.sin(T * .9), t, .2);
-    laughG.gain.setTargetAtTime(clamp(L * 1.5, 0, .85), t, .09);
-    applG.gain.setTargetAtTime(applTarget, t, applTarget ? .3 : .9);
-  }
+  for (const w of worms) { w.sp = Math.max(0.5, w.sp - dt * 3); w.x += w.dir * w.sp * dt; w.ph += w.sp * dt * 2.2; if (w.x < bedL + 4) w.dir = 1; if (w.x > bedR - 4) w.dir = -1; }
+  for (const q of parts) { q.t += dt; if (q.k === 'crumb') { q.vy += 80 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.y > 0 && q.vy > 0) q.t = q.life; } }
+  parts = parts.filter(q => q.t < q.life);
+  for (const c of caps) c.t += dt; caps = caps.filter(c => c.t < 10);
+  updateHold(dt);
+  plants = plants.filter(p => !p.gone); rhs = rhs.filter(P => !P.gone && P.nodes.length);
+}
+function startWinter() {
+  phase = 'winter'; wT = 0; if (hold) release();
+  const nL = basket.filter(b => b.sp === 'lett').length, nC = basket.filter(b => b.sp === 'carr').length, got = [];
+  if (nL) got.push(nL + (nL > 1 ? ' lettuces' : ' lettuce')); if (nC) got.push(nC + (nC > 1 ? ' carrots' : ' carrot'));
+  let roots = 0; for (const p of plants) if (p.sp === 'dand' && !p.gone) roots++; for (const P of rhs) if (!P.gone) roots++;
+  winterText = { head: `The bed in winter, year ${year}`, a: `Brought in: ${got.length ? got.join(' and ') : 'nothing'}.${peaFlowered ? ' The sweet peas flowered.' : ''}`,
+    b: `Left in the ground: ${roots} ${roots === 1 ? 'root' : 'roots'}, and seed for ${seeds.length} more.` };
+  live.textContent = `${winterText.head}. ${winterText.a} ${winterText.b}`;
+  save();
+}
+function newYear() {
+  year++; T = 0; phase = 'grow'; peaFlowered = false; basket = []; heapBase = Math.min(14, heapBase + heap.length * 0.12); heap = []; slugs = []; bee = null; winterText = null; nextRain = rnd(40, 70);
+  for (const p of plants) { if (p.sp === 'cress') p.gone = true; else if (p.sp === 'dand') { p.size = Math.min(p.size, 0.25); p.flT = rnd(0, 20); p.vig = 2; } }
+  for (const P of rhs) for (const n of P.nodes) { if (n.sh) { n.sh.stem = 0; n.sh.sup = null; n.sh.wait = rnd(2, 10); } }
+  sow(); save();
 }
 
 // ---------------------------------------------------------------- drawing
-let W = 0, H = 0, D = 1, wallY = 0, tableTop = 0;
-function measure() { const r = hand.getBoundingClientRect(); tableTop = r.top + 46; }
-function layout() {
-  D = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
-  cv.width = W * D; cv.height = H * D;
-  measure();
-  const wide = W / H > 1.05;
-  const room = Math.min(tableTop, H * .78); // the floor we have, above our own table
-  let rows;
-  if (wide) { wallY = room * .34; rows = [[room * .52, .62, [.18, .5, .82], [3, 4, 5]], [room * .8, 1, [.13, .5, .87], [0, 1, 2]]]; }
-  else { wallY = room * .27; rows = [[room * .43, .62, [.27, .73], [4, 5]], [room * .63, .8, [.25, .75], [3, 2]], [room * .86, 1, [.26, .74], [0, 1]]]; }
-  const base = wide ? Math.min(W / 8.4, room * .2) : Math.min(W / 4.6, room * .13);
-  tables = [];
-  rows.forEach(([y, sc, xs, ids]) => xs.forEach((fx, k) => { tables[ids[k]] = { x: W * fx, y, R: base * sc, sc }; }));
-  guests.forEach(p => {
-    const t = tables[p.ti], a = Math.PI * (1.04 + (p.j + .5) / 6 * .92);
-    p.r = t.R * (p.kid ? .16 : .185); p.x = t.x + Math.cos(a) * t.R * 1.1; p.y = t.y + Math.sin(a) * t.R * .46 - p.r * (p.kid ? 1.5 : 2.1);
-    p.depth = Math.sin(a); p.pan = clamp((p.x / W - .5) * 1.8, -1, 1);
-  });
+const world = () => ctx.setTransform(DPR * S, 0, 0, DPR * S, 0, GY * DPR);
+const screen = () => ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+function leaf(x0, y0, x1, y1, w, bow, teeth) {
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, cx = (x0 + x1) / 2 + nx * bow, cy = (y0 + y1) / 2 + ny * bow, n = teeth ? 10 : 6, pts = [];
+  for (let i = 1; i < n; i++) { const t = i / n, u = 1 - t; let hw = w * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.75)), 0.8); if (teeth && i % 2 === 0) hw *= 0.42; pts.push(u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1, hw); }
+  ctx.beginPath(); ctx.moveTo(x0, y0);
+  for (let i = 0; i < pts.length; i += 3) ctx.lineTo(pts[i] + nx * pts[i + 2], pts[i + 1] + ny * pts[i + 2]);
+  ctx.lineTo(x1, y1);
+  for (let i = pts.length - 3; i >= 0; i -= 3) ctx.lineTo(pts[i] - nx * pts[i + 2], pts[i + 1] - ny * pts[i + 2]);
+  ctx.closePath(); ctx.fill();
 }
-addEventListener('resize', layout);
+const line = (x0, y0, x1, y1) => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
+const dot = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
+let TK = 1, CK = 1, DB = 0, SKY = '#dfe8d6';
+const green = (c) => DB > 0 ? mix(c, '#b39a45', DB * 0.85) : c;
+const swayOf = (seed) => RM ? 0 : Math.sin(clock * 1.3 + seed) * 0.03 + wind * 0.008;
 
-function ell(x, y, rx, ry, col) { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, Math.abs(ry), 0, 0, TAU); g.fill(); }
-function drawTent() {
-  g.fillStyle = '#f6efe2'; g.fillRect(0, 0, W, H);
-  const ax = W / 2, ay = -H * .12;
-  // roof panels, alternately a shade deeper
-  for (let i = 0; i < 12; i++) {
-    const x0 = W * (i / 12 * 1.4 - .2), x1 = W * ((i + 1) / 12 * 1.4 - .2);
-    g.fillStyle = i % 2 ? '#f3ead9' : '#fbf6ec'; g.beginPath(); g.moveTo(ax, ay); g.lineTo(x0, wallY * .7); g.quadraticCurveTo((x0 + x1) / 2, wallY * .7 + 16, x1, wallY * .7); g.fill();
+function seedling(x, y, s) { if (phase === 'winter') { s *= TK; if (s < 0.05) return; } ctx.strokeStyle = '#6aa544'; ctx.lineWidth = 0.25; line(x, y, x, y - 1.6 * s); ctx.fillStyle = '#6aa544'; ctx.beginPath(); ctx.ellipse(x - 0.9 * s, y - 1.9 * s, 1 * s, 0.45 * s, -0.4, 0, TAU); ctx.ellipse(x + 0.9 * s, y - 1.9 * s, 1 * s, 0.45 * s, 0.4, 0, TAU); ctx.fill(); }
+function dandTop(o, x, y, k, hand, fl, hang) {
+  const sz = o.size * k; if (sz < 0.02) return;
+  if (!hand && !hang && o.vig === 1 && o.size < 0.12) { seedling(x, y, 0.6 + o.size * 5); return; }
+  const n = 4 + Math.floor(o.size * 6), sw = swayOf(o.seed);
+  for (let j = 0; j < n; j++) {
+    const h1 = hash(o.seed + j), h2 = hash(o.seed + j * 7.3), side = j % 2 ? 1 : -1, L = (3.5 + 6.5 * sz) * (0.65 + 0.5 * h2);
+    ctx.fillStyle = green(j % 3 ? '#3f8a2e' : '#57a23a');
+    if (hand) leaf(x, y, hand.x + side * h1 * 1.6, hand.y - h2 * 2.2, 0.7 + sz * 0.5, side * (0.6 + h1 * 1.6), true);
+    else { const a = side * (0.25 + 1.15 * h1) + sw * (1 + h2); leaf(x, y, x + Math.sin(a) * L, y - Math.cos(a) * L * 0.85 + Math.abs(Math.sin(a)) * 1.4, 0.7 + sz * 0.7, side * L * 0.16, true); }
   }
-  // back wall with windows on to the evening
-  g.fillStyle = '#efe5d1'; g.fillRect(0, wallY * .7, W, wallY * .32);
-  const nw = W > 700 ? 7 : 4, ww = W / nw;
-  for (let i = 0; i < nw; i++) {
-    const x = i * ww + ww * .2, w = ww * .6, y = wallY * .76, h = wallY * .22;
-    const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#f6d9a8'); gr.addColorStop(.6, '#f0c4c0'); gr.addColorStop(.61, '#6f9a78'); gr.addColorStop(1, '#3f6652');
-    g.fillStyle = gr; g.beginPath(); g.moveTo(x, y + h); g.lineTo(x, y + w * .3); g.quadraticCurveTo(x + w / 2, y - w * .2, x + w, y + w * .3); g.lineTo(x + w, y + h); g.fill();
-    g.strokeStyle = '#fbf6ec'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + w / 2, y); g.lineTo(x + w / 2, y + h); g.stroke();
+  if (fl && !hand) {
+    const hx = x + Math.sin(o.seed * 3) * 2.2 + sw * 20, hy = y - (7 + 4 * o.size);
+    ctx.strokeStyle = green('#8fae5a'); ctx.lineWidth = 0.35; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x, hy + 3, hx, hy); ctx.stroke();
+    if (fl === 1 || fl === 3) { ctx.fillStyle = '#5c9a3a'; ctx.beginPath(); ctx.ellipse(hx, hy, 0.7, 1.1, 0, 0, TAU); ctx.fill(); if (fl === 3) { ctx.fillStyle = '#eee'; dot(hx, hy - 1, 0.35); } }
+    else if (fl === 2) { ctx.fillStyle = '#f6c915'; dot(hx, hy, 1.7); ctx.fillStyle = '#e39a0c'; dot(hx, hy, 0.8); }
+    else if (fl === 4) { ctx.fillStyle = 'rgba(255,255,255,.55)'; dot(hx, hy, 2.3); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 0.12; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; line(hx, hy, hx + Math.cos(a) * 2.2, hy + Math.sin(a) * 2.2); } ctx.fillStyle = '#b9a98a'; dot(hx, hy, 0.45); }
   }
-  // floor
-  g.fillStyle = '#c3cbb0'; g.fillRect(0, wallY * 1.02, W, H);
-  g.fillStyle = '#b6c0a3'; for (let i = 0; i < 9; i++) { const y = wallY * 1.02 + Math.pow(i / 9, 1.8) * (H - wallY); g.fillRect(0, y, W, 1.5); }
-  g.fillStyle = '#d9c8a4'; g.fillRect(0, wallY * 1.0, W, wallY * .035);
-  // strings of lamps
-  const beatNow = bandT0 > 0 && ac ? (ac.currentTime - bandT0) / (60 / 118) : -1;
-  for (let s = 0; s < 4; s++) {
-    const x1 = W * [-.05, .3, .7, 1.05][s], y1 = wallY * .72;
-    g.strokeStyle = 'rgba(63,102,82,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(ax, ay + H * .14); g.quadraticCurveTo((ax + x1) / 2, y1 * .95, x1, y1); g.stroke();
-    for (let k = 1; k < 9; k++) {
-      const u = k / 9, mx = (ax + x1) / 2, my = y1 * .95, x = (1 - u) * (1 - u) * ax + 2 * u * (1 - u) * mx + u * u * x1, y = (1 - u) * (1 - u) * (ay + H * .14) + 2 * u * (1 - u) * my + u * u * y1;
-      const on = beatNow >= 0 && beatNow < 64 ? ['#e3a51f', '#d9828a', '#9db59a', '#f6efe2'][(k + s + (beatNow / 2 | 0)) % 4] : '#e9b949';
-      ell(x, y + 3, 3.2, 3.2, on);
+}
+function cressTop(o, x, y, k) {
+  if (o.age < 9) { seedling(x, y, 0.5 + o.age * 0.05); return; }
+  const sz = o.size * k; if (k < 0.03) return; ctx.fillStyle = o.dead ? '#a89a5a' : green('#5fa53f');
+  for (let j = 0; j < 7; j++) { const a = (j - 3) * 0.42, L = (1.2 + 1.8 * sz) * (0.7 + 0.4 * hash(o.seed + j)); ctx.beginPath(); ctx.ellipse(x + Math.sin(a) * L, y - 0.4 * k - Math.cos(a) * L * 0.35, 0.75 * k, 0.5 * k, a, 0, TAU); ctx.fill(); }
+  if (o.age > 20) { const m = Math.min(1, (o.age - 20) / 20); ctx.lineWidth = 0.18;
+    for (let j = 0; j < 3; j++) { const lx = x + (j - 1) * 1.1, top = y - (2 + 4.5 * m) * (0.8 + 0.3 * hash(o.seed + j * 3)) * k; ctx.strokeStyle = o.dead ? '#a89a5a' : '#7aa052'; line(x + (j - 1) * 0.3, y, lx, top);
+      if (o.age > 40 && !o.fired) { ctx.strokeStyle = '#8a5a7a'; for (let q = 0; q < 3; q++) line(lx, top + q * 0.9 + 0.6, lx + (q % 2 ? 0.9 : -0.9), top + q * 0.9 - 0.9); }
+      if (!o.dead && o.age < 62) { ctx.fillStyle = '#fff'; dot(lx, top, 0.4); } } }
+}
+function lettTop(o, x, y, k, hang) {
+  if (o.size < 0.14 && !hang) { seedling(x, y, 0.6 + o.size * 4); return; }
+  const r = 6.2 * o.size * k, n = 4 + Math.floor(o.size * 5), hl = o.dead ? 0 : clamp(o.health, 0, 1), sq = o.dead ? 0.35 : 0.6 + 0.4 * hl;
+  const tint = c => o.dead ? mix(c, '#8a6a3a', 0.85) : mix(c, '#c9b65a', (1 - hl) * 0.7 + DB * 0.4);
+  for (let j = 0; j < n; j++) { const a = (j - (n - 1) / 2) / n * 2.3, d = Math.abs(a); ctx.fillStyle = tint(j % 2 ? '#a9d27c' : '#8fc468'); ctx.save(); ctx.translate(x + Math.sin(a) * r * 0.62, y - Math.cos(a) * r * 0.5 * sq); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, 0, r * 0.5, r * (0.72 - d * 0.12) * sq, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+  ctx.fillStyle = tint('#d3e89b'); ctx.beginPath(); ctx.ellipse(x, y - r * 0.5 * sq, r * 0.42, r * 0.5 * sq, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = tint('#f0f6d0'); ctx.lineWidth = 0.2; line(x, y - 0.3, x, y - r * 0.8 * sq);
+  if (o.bites > 0.3 && !hang) { ctx.fillStyle = SKY; for (let j = 0; j < o.bites; j++) dot(x + (hash(o.seed + j) - 0.5) * r * 1.5, y - r * (0.25 + 0.6 * hash(o.seed + j * 5)) * sq, 0.55 + 0.4 * hash(j)); }
+  if (o.bolt > 0.02) { const h = 15 * o.bolt * k; ctx.strokeStyle = tint('#9bc071'); ctx.lineWidth = 0.6; line(x, y - r * 0.6, x, y - r * 0.6 - h); ctx.fillStyle = tint('#9bc071'); for (let j = 1; j < 5; j++) leaf(x, y - r * 0.6 - h * j / 5, x + (j % 2 ? 2.2 : -2.2), y - r * 0.6 - h * j / 5 - 1.4, 0.5, 0, false); if (o.bolt > 0.8) { ctx.fillStyle = '#f2df5a'; for (let j = 0; j < 4; j++) dot(x + (j - 1.5) * 0.9, y - r * 0.6 - h - 0.6 - (j % 2), 0.45); } }
+}
+function carrTop(o, x, y, k, hang) {
+  if (o.size < 0.12 && !hang) { seedling(x, y, 0.6 + o.size * 4); return; }
+  const h = (3 + 8 * o.size) * k, sw = swayOf(o.seed), c = o.dead ? '#8a6a3a' : mix(green('#3f8440'), '#b9a550', 1 - clamp(o.health, 0, 1));
+  ctx.strokeStyle = c; ctx.lineWidth = 0.22;
+  for (let j = 0; j < 6; j++) { const a = (j - 2.5) * 0.24 + sw * 2, ex = x + Math.sin(a) * h, ey = y - Math.cos(a) * h * (o.dead ? 0.3 : 1); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.sin(a) * h * 0.3, y - h * 0.6, ex, ey); ctx.stroke();
+    for (let q = 2; q < 6; q++) { const t = q / 6, mx = lerp(x, ex, t), my = lerp(y, ey, t) - h * 0.1 * Math.sin(t * 3); line(mx, my, mx + 1.1 * t, my - 0.6); line(mx, my, mx - 1.1 * t, my - 0.6); } }
+}
+function peaTop(o, x, y, k) {
+  if (o.size < 0.12) { seedling(x, y, 0.6 + o.size * 4); return; }
+  const h = 31 * o.size * k, c = o.dead ? '#8a6a3a' : mix(green('#6fa57e'), '#b9a550', 1 - clamp(o.health, 0, 1));
+  ctx.strokeStyle = c; ctx.lineWidth = 0.3; ctx.beginPath(); ctx.moveTo(x, y); for (let q = 1; q <= 16; q++) { const t = q / 16; ctx.lineTo(x + Math.sin(t * 9 + o.seed) * 1.3 + (t - 0.5) * 1.2, y - h * t * (o.dead ? 0.4 : 1)); } ctx.stroke();
+  ctx.fillStyle = c;
+  for (let q = 1; q < 10; q++) { const t = q / 10, lx = x + Math.sin(t * 9 + o.seed) * 1.3 + (t - 0.5) * 1.2, ly = y - h * t * (o.dead ? 0.4 : 1), s = q % 2 ? 1 : -1; if (h * t < 2) continue; ctx.beginPath(); ctx.ellipse(lx + s * 1.5, ly - 0.3, 1.25, 0.6, s * 0.5, 0, TAU); ctx.ellipse(lx + s * 1.3, ly + 0.8, 1.1, 0.5, -s * 0.4, 0, TAU); ctx.fill();
+    if (o.fl > 0.2 && q > 3 && q % 2 === 0) { const f = o.fl; ctx.fillStyle = q % 4 ? '#d2408f' : '#7c50c4'; ctx.beginPath(); ctx.ellipse(lx - s * 1.6, ly - 0.8, 1.3 * f, 1 * f, 0.3 * s, 0, TAU); ctx.fill(); ctx.fillStyle = q % 4 ? '#f3a6cf' : '#c2a6ee'; dot(lx - s * 1.6, ly - 0.5, 0.5 * f); ctx.fillStyle = c; } }
+}
+function bindStem(n, sh, k) {
+  const L = sh.stem * k; if (L < 0.3) return; const pts = [];
+  for (let h = 0; h <= L; h += 0.8) { if (sh.sup) { const m = Math.min(1, h / 5), up = Math.min(h, sh.sup.h), over = h - up; pts.push(lerp(n.x, sh.sup.x, m) + Math.sin(h * 0.9 + sh.seed) * 1.5 * m + over * 0.7 * sh.dir, -up * 0.97 + over * 0.5 - 0.2); } else pts.push(n.x + sh.dir * h * 0.9, -0.9 - Math.sin(h * 0.55) * 0.9 * Math.min(1, h / 3)); }
+  ctx.strokeStyle = green('#2e7d4f'); ctx.lineWidth = 0.3; ctx.beginPath(); ctx.moveTo(n.x, 0); for (let i = 0; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.stroke();
+  const fl = T / YEAR > 0.32 && T / YEAR < 0.84 && phase === 'grow';
+  for (let i = 4, j = 0; i < pts.length; i += 6, j++) { const s = j % 2 ? 1 : -1, x = pts[i], y = pts[i + 1]; ctx.fillStyle = green('#2e7d4f'); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s * 0.5, y - 1.1); ctx.lineTo(x + s * 2.7, y - 0.2); ctx.lineTo(x + s * 0.7, y + 1.1); ctx.closePath(); ctx.fill();
+    if (fl && j % 3 === 2 && L > 9) { ctx.fillStyle = '#fffdf6'; ctx.beginPath(); ctx.moveTo(x - s * 0.4, y); ctx.lineTo(x - s * 2.6, y - 1.5); ctx.quadraticCurveTo(x - s * 3.3, y, x - s * 2.6, y + 1.5); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#f3b8cf'; ctx.lineWidth = 0.15; line(x - s * 0.6, y, x - s * 2.8, y); ctx.strokeStyle = green('#2e7d4f'); } }
+}
+function couchBlades(x, y, s, seed, down) {
+  ctx.strokeStyle = green('#86a644'); ctx.lineWidth = 0.32; const sw = swayOf(seed) * 12;
+  for (let j = 0; j < 3; j++) { const a = (j - 1) * 0.5 + (hash(seed + j) - 0.5) * 0.3, L = (4 + 4.5 * hash(seed + j * 3)) * s; ctx.beginPath(); ctx.moveTo(x, y); if (down) ctx.quadraticCurveTo(x + a * 2, y + L * 0.3, x + a * L * 0.8, y + L * 0.8); else ctx.quadraticCurveTo(x + a * 1.2, y - L * 0.6, x + a * L * 0.7 + sw, y - L); ctx.stroke(); }
+}
+function taperPath(P, w0, wEnd, neckN) {
+  // P = flat [x,y,...] down the root; filled polygon tapering from w0
+  const n = P.length / 2; if (n < 2) return; const L = [], R = [];
+  for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); let dx = P[b * 2] - P[a * 2], dy = P[b * 2 + 1] - P[a * 2 + 1]; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d; const t = i / (n - 1); let w = wEnd + (w0 - wEnd) * Math.pow(1 - t, 0.75); if (i < neckN) w = 0.16; L.push(P[i * 2] - dy * w, P[i * 2 + 1] + dx * w); R.push(P[i * 2] + dy * w, P[i * 2 + 1] - dx * w); }
+  ctx.beginPath(); ctx.moveTo(L[0], L[1]); for (let i = 2; i < L.length; i += 2) ctx.lineTo(L[i], L[i + 1]); for (let i = R.length - 2; i >= 0; i -= 2) ctx.lineTo(R[i], R[i + 1]); ctx.closePath(); ctx.fill();
+}
+function drawTapRoot(p) {
+  const taut = hold && hold.p === p ? clamp(hold.Tn, 0, 1) : 0, oy = p.top - p.slid - taut * 0.8;
+  if (p.sp === 'dand' || p.sp === 'carr') {
+    const P = []; for (let d = 0; d <= p.len; d += 1.5) P.push(rootX(p, d), oy + d); P.push(rootX(p, p.len), oy + p.len);
+    ctx.fillStyle = p.sp === 'carr' ? (p.dead ? '#8a5a2a' : '#ee8422') : mix('#cfae80', '#fff0d0', taut * 0.7); taperPath(P, rootW(p), 0.08, Math.round(p.neck / 1.5));
+    if (p.sp === 'dand') { ctx.strokeStyle = 'rgba(207,174,128,.7)'; ctx.lineWidth = 0.14; for (let d = 5 + p.neck; d < p.len - 2; d += 5.5) { const s = hash(p.seed + d) < 0.5 ? -1 : 1, x = rootX(p, d); line(x, oy + d, x + s * (1.5 + 2 * hash(d + p.seed)), oy + d + 1.2); } }
+    else { ctx.strokeStyle = 'rgba(255,200,140,.5)'; ctx.lineWidth = 0.12; for (let d = 2; d < p.len - 2; d += 2.5) { const x = rootX(p, d); line(x - 0.5, oy + d, x + 0.4, oy + d); } }
+    if (p.top > 0) { ctx.strokeStyle = '#eef0c8'; ctx.lineWidth = 0.35; const x = rootX(p, 0); ctx.beginPath(); ctx.moveTo(x, p.top); ctx.quadraticCurveTo(x + Math.sin(p.seed) * 1.5, p.top - p.rise / 2, x, p.top - p.rise); ctx.stroke(); if (p.rise > 0.5) { ctx.fillStyle = '#cfe08a'; dot(x, p.top - p.rise, 0.4); } }
+  } else {
+    ctx.strokeStyle = p.dead ? 'rgba(150,120,90,.6)' : 'rgba(236,226,200,.75)'; ctx.lineWidth = 0.13; const n = p.sp === 'lett' ? 7 : p.sp === 'pea' ? 5 : 3, x = rootX(p, 0);
+    for (let j = 0; j < n; j++) { const a = (j - (n - 1) / 2) / n * (p.sp === 'pea' ? 0.9 : 1.6), L = p.len * (0.7 + 0.4 * hash(p.seed + j)); ctx.beginPath(); ctx.moveTo(x, oy); ctx.quadraticCurveTo(x + Math.sin(a) * L * 0.8, oy + L * 0.4, x + Math.sin(a) * L * 0.7 + (hash(j + p.seed) - 0.5), oy + Math.cos(a) * L); ctx.stroke(); }
+  }
+  if (p.loosen > 0.05 && p.top === 0) { const hx = rootX(p, 0), hv = p.loosen; ctx.fillStyle = '#2a1d16'; ctx.beginPath(); ctx.moveTo(hx - 2.5 - hv * 3, 0.1); ctx.quadraticCurveTo(hx, -hv * 2.6, hx + 2.5 + hv * 3, 0.1); ctx.closePath(); ctx.fill(); ctx.strokeStyle = `rgba(0,0,0,${p.loosen * 0.9})`; ctx.lineWidth = 0.2; const x = rootX(p, 0); for (let j = 0; j < 5; j++) { const a = (j - 2) * 0.5; line(x + Math.sin(a) * 1, 0.2, x + Math.sin(a) * (2 + p.loosen * 3), 0.6 + Math.cos(a) * (1 + p.loosen * 2.5)); } }
+}
+function drawRh(P) {
+  const couch = P.sp === 'couch', h = hold && hold.k === 'rh' && hold.P === P ? hold : null, n = P.nodes.length, pos = k => h && k >= h.L && k <= h.R ? h.pts[k - h.L] : P.nodes[k];
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.strokeStyle = couch ? '#e3d79c' : '#f8f2e2'; ctx.lineWidth = couch ? 0.42 : 0.8;
+  ctx.beginPath(); for (let k = 0; k < n; k++) { const q = pos(k); if (k) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); } if (n === 1) ctx.lineTo(pos(0).x + 0.6, pos(0).y); ctx.stroke();
+  // growing tips
+  for (const e of [0, n - 1]) { if (n < 2) break; const a = pos(e), b = pos(e ? n - 2 : 1), d = Math.hypot(a.x - b.x, a.y - b.y) || 1; ctx.lineWidth = couch ? 0.25 : 0.4; line(a.x, a.y, a.x + (a.x - b.x) / d * 1.6, a.y + (a.y - b.y) / d * 1.6); }
+  for (let k = 0; k < n; k++) { const q = pos(k), nn = P.nodes[k], out = h && k >= h.L && k <= h.R;
+    if (couch) { ctx.fillStyle = '#b9a460'; dot(q.x, q.y, 0.32); ctx.strokeStyle = 'rgba(227,215,156,.55)'; ctx.lineWidth = 0.1; line(q.x, q.y, q.x - 0.6, q.y + 1.1); line(q.x, q.y, q.x + 0.5, q.y + 1.2);
+      if (out) couchBlades(q.x, q.y, nn.shoot, P.seed + nn.x, true); else if (nn.shoot > 0) { ctx.strokeStyle = '#d9d2a0'; ctx.lineWidth = 0.22; line(q.x, q.y, q.x, 0); } }
+    else { ctx.fillStyle = '#d8ccb0'; dot(q.x, q.y, 0.5);
+      if (nn.sh && !out && nn.sh.rise > 0 && nn.sh.wait <= 0) { ctx.strokeStyle = '#f1ecd4'; ctx.lineWidth = 0.35; const top = q.y * (1 - nn.sh.rise); ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.bezierCurveTo(q.x + Math.sin(nn.sh.seed) * 2, lerp(q.y, top, 0.33), q.x - Math.sin(nn.sh.seed) * 2, lerp(q.y, top, 0.66), q.x, top); ctx.stroke(); if (nn.sh.rise < 1) { ctx.fillStyle = '#d9e89a'; dot(q.x, top, 0.45); } } }
+  }
+  if (h) { const q = h.pts[h.i - h.L]; ctx.strokeStyle = couch ? '#d9d2a0' : '#f1ecd4'; ctx.lineWidth = 0.3; line(q.x, q.y, h.hx, h.hy); }
+}
+function drawPiece(pc, hx, hy) {
+  const P = []; for (const q of pc.pts) P.push(q.x, q.y); const c = pc.pts[0];
+  if (pc.sp === 'bind') { ctx.strokeStyle = '#2e7d4f'; ctx.lineWidth = 0.3; ctx.beginPath(); ctx.moveTo(P[0], P[1]); for (let i = 2; i < P.length; i += 2) ctx.lineTo(P[i], P[i + 1]); ctx.stroke(); ctx.fillStyle = '#2e7d4f'; for (let i = 2; i < P.length; i += 2) { const s = (i / 2) % 2 ? 1 : -1; ctx.beginPath(); ctx.moveTo(P[i], P[i + 1]); ctx.lineTo(P[i] + s * 2.4, P[i + 1] + 0.8); ctx.lineTo(P[i] + s * 0.6, P[i + 1] + 1.6); ctx.closePath(); ctx.fill(); } return; }
+  if (pc.sp === 'dand' || pc.sp === 'carr') { ctx.fillStyle = pc.sp === 'carr' ? '#ee8422' : '#cfae80'; taperPath(P, pc.w0, pc.len > 6 ? 0.1 : pc.w0 * 0.6, Math.round((pc.neck || 0) / pc.gap)); }
+  else { ctx.strokeStyle = 'rgba(236,226,200,.8)'; ctx.lineWidth = 0.13; for (let j = -1; j <= 1; j++) line(c.x, c.y, c.x + j * 0.9, c.y + 2.5); }
+  const hand = { x: hx, y: hy };
+  if (pc.sp === 'dand') dandTop(pc, c.x, c.y, 1, hand, 0, true);
+  else if (pc.sp === 'cress') cressTop({ age: 30, size: pc.size, seed: pc.seed, fired: true }, c.x, c.y, 1);
+  else if (pc.sp === 'lett') lettTop({ size: pc.size, seed: pc.seed, health: 1, bites: 0, bolt: pc.bolt }, c.x, c.y, 1, true);
+  else if (pc.sp === 'carr') carrTop({ size: pc.size, seed: pc.seed, health: 1 }, c.x, c.y, 1, true);
+  else if (pc.sp === 'pea') { ctx.strokeStyle = '#6fa57e'; ctx.lineWidth = 0.3; line(c.x, c.y, hx, hy - 4); }
+}
+function heapPos(i) { const w = HEAPW - 5, per = Math.max(3, Math.floor(w / 2.2)), lv = Math.floor(i / per); return { x: bedR + 3.5 + ((i % per) + hash(i) * 0.8) * (w / per), y: -1.2 - heapBase - lv * 1.5 - hash(i * 3) }; }
+function scribble(sp, x, y, seed, age, fl, big) {
+  const br = clamp(age / 50, 0, 1), s = big ? 1 : 0.8; ctx.lineWidth = 0.3;
+  if (sp === 'dand') { ctx.fillStyle = mix('#3f8a2e', '#7a6238', br); for (let j = 0; j < 4; j++) leaf(x, y, x + (hash(seed + j) - 0.5) * 7 * s, y - 0.4 - hash(seed + j * 2) * 1.6, 0.6, 0.3, true); ctx.strokeStyle = '#cfae80'; ctx.lineWidth = 0.45; line(x, y, x + (hash(seed) - 0.5) * 5, y + 0.9); if (fl >= 2 && fl < 5) { ctx.fillStyle = age > 9 ? 'rgba(255,255,255,.75)' : '#f6c915'; dot(x + 1, y - 1.5, age > 9 ? 1.5 : 1.1); } }
+  else if (sp === 'couch') { ctx.strokeStyle = mix('#e3d79c', '#8a7448', br); ctx.beginPath(); ctx.moveTo(x - 3 * s, y); ctx.bezierCurveTo(x - 1, y - 2, x + 1, y + 1, x + 3.4 * s, y - 0.6); ctx.stroke(); ctx.strokeStyle = mix('#86a644', '#7a6238', br); line(x - 1, y - 0.5, x - 2, y - 2.2); line(x + 1.4, y - 0.2, x + 2.6, y - 1.8); }
+  else if (sp === 'bind') { ctx.strokeStyle = mix('#f8f2e2', '#9a8660', br * 0.6); ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(x - 3 * s, y - 0.5); ctx.bezierCurveTo(x - 1, y + 1, x + 1, y - 2, x + 3 * s, y); ctx.stroke(); ctx.fillStyle = mix('#2e7d4f', '#7a6238', br); leaf(x, y - 0.6, x + 2, y - 1.8, 0.6, 0, false); }
+  else if (sp === 'lett') { ctx.fillStyle = mix('#a9d27c', '#7a6238', br); ctx.beginPath(); ctx.ellipse(x, y - 1, 2.2 * s, 1.5 * s, 0, 0, TAU); ctx.fill(); ctx.fillStyle = mix('#d3e89b', '#7a6238', br); ctx.beginPath(); ctx.ellipse(x, y - 1.1, 1.1 * s, 0.9 * s, 0, 0, TAU); ctx.fill(); }
+  else if (sp === 'carr') { ctx.fillStyle = mix('#ee8422', '#7a6238', br); ctx.beginPath(); ctx.moveTo(x - 2.6, y - 0.9); ctx.lineTo(x - 2.4, y + 0.3); ctx.lineTo(x + 3, y - 0.1); ctx.closePath(); ctx.fill(); ctx.strokeStyle = mix('#3f8440', '#7a6238', br); ctx.lineWidth = 0.25; line(x - 2.5, y - 0.3, x - 4.6, y - 1.2); line(x - 2.5, y - 0.3, x - 4.4, y + 0.1); }
+  else { ctx.fillStyle = mix(sp === 'pea' ? '#6fa57e' : '#5fa53f', '#7a6238', br); for (let j = 0; j < 4; j++) { ctx.beginPath(); ctx.ellipse(x + (j - 1.5) * 0.9, y - 0.5 - (j % 2) * 0.5, 0.8, 0.45, j, 0, TAU); ctx.fill(); } }
+}
+
+function draw() {
+  const f = T / YEAR;
+  TK = phase === 'winter' ? 1 - clamp(wT / 3, 0, 1) : clamp(T / 12, 0, 1); DB = phase === 'winter' ? 1 : clamp((f - 0.84) / 0.16, 0, 1); CK = phase === 'winter' ? TK : 1;
+  const stops = [[0, '#dce7d3'], [0.3, '#cfe8e2'], [0.55, '#b9e2ee'], [0.82, '#efcba6'], [1, '#d6d9dc']]; let sky = stops[4][1];
+  if (phase !== 'winter') for (let i = 0; i < 4; i++) if (f >= stops[i][0] && f <= stops[i + 1][0]) { sky = mix(stops[i][1], stops[i + 1][1], (f - stops[i][0]) / (stops[i + 1][0] - stops[i][0])); break; }
+  if (phase !== 'winter' && f < 0.03) sky = mix('#d6d9dc', '#dce7d3', f / 0.03);
+  const m = /(\d+),(\d+),(\d+)/.exec(sky), rr = rain * 0.55; SKY = m ? `rgb(${lerp(+m[1], 150, rr) | 0},${lerp(+m[2], 162, rr) | 0},${lerp(+m[3], 168, rr) | 0})` : mix(sky, '#96a2a8', rr);
+  screen(); ctx.fillStyle = SKY; ctx.fillRect(0, 0, W, GY + 2);
+  world();
+  // the fence, and what next door lets over it
+  const top = -Math.min(44, GY / S - 7); ctx.fillStyle = '#5a3423'; ctx.fillRect(-1, top, FENCE + 1, -top); ctx.strokeStyle = '#472718'; ctx.lineWidth = 0.25; for (let x = 2.3; x < FENCE; x += 2.3) line(x, top, x, 0); ctx.fillStyle = '#6b4230'; ctx.fillRect(-1, top - 1.2, FENCE + 1.6, 1.4);
+  if (TK > 0.05) { ctx.fillStyle = green('#2e7d4f'); for (let j = 0; j < 7; j++) { const x = 0.5 + j * 1.1, y = top - 1 + hash(j) * 4 + (j > 4 ? 2 + j : 0) * 0.6; leaf(x, y, x + 2.6 * TK, y - 1 + j * 0.25, 0.9 * TK, 0.3, false); } if (f > 0.32 && f < 0.84 && phase === 'grow') { ctx.fillStyle = '#fffdf6'; dot(3, top - 2.4, 1.3); dot(6.6, top + 2, 1.1); ctx.fillStyle = '#f3b8cf'; dot(3, top - 2.4, 0.35); dot(6.6, top + 2, 0.3); } }
+  // heap bay
+  ctx.fillStyle = '#6e5235'; ctx.fillRect(bedR + 3, -1 - heapBase, HEAPW - 3, heapBase + 1);
+  heap.forEach((q, i) => { const p = heapPos(i); scribble(q.sp, p.x, p.y, q.seed, q.t, q.fl, false); });
+  ctx.fillStyle = '#9a7648'; ctx.fillRect(bedR + 1.6, -22, 1.5, 22); ctx.fillStyle = 'rgba(154,118,72,.9)'; for (let j = 0; j < 4; j++) ctx.fillRect(bedR + 1.6, -4 - j * 5.2, HEAPW + 2, 2.2);
+  // trug
+  ctx.fillStyle = '#a5743f'; ctx.beginPath(); ctx.moveTo(bedL + 0.6, -3.4); ctx.quadraticCurveTo(bedL + 6, 2.2, bedL + 11.4, -3.4); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#7d532a'; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.moveTo(bedL + 1.6, -3.4); ctx.quadraticCurveTo(bedL + 6, -11, bedL + 10.4, -3.4); ctx.stroke();
+  basket.forEach((q, i) => scribble(q.sp, bedL + 3.4 + (i % 3) * 2.6, -3.6 - Math.floor(i / 3) * 1.6, q.seed, 0, 0, true));
+  // canes and labels
+  for (const s of slots) { if (s.kind === 'pea') { ctx.strokeStyle = '#c7a35a'; ctx.lineWidth = 0.45; line(s.x - 3.4, 0, s.x + 0.6, -36); line(s.x + 3.4, 0, s.x - 0.6, -36); ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 0.3; line(s.x - 1, -33.5, s.x + 1, -33.5); }
+    ctx.save(); ctx.translate(s.x - 5.2, 0); ctx.rotate(-0.07); ctx.fillStyle = '#f3f0e2'; ctx.fillRect(-1, -4.6, 2, 5); ctx.restore(); }
+  // tops
+  for (const P of rhs) { if (P.gone) continue; const h = hold && hold.k === 'rh' && hold.P === P ? hold : null; for (let k = 0; k < P.nodes.length; k++) { const n = P.nodes[k]; if (h && k >= h.L && k <= h.R) continue; if (P.sp === 'couch') { if (n.shoot > 0.02) couchBlades(n.x, 0, n.shoot * TK, P.seed + n.x, false); } else if (n.sh) bindStem(n, n.sh, TK); } }
+  for (const p of plants) {
+    if (p.gone || p.top > 0) continue;
+    const held = hold && hold.k === 'tap' && hold.p === p, taut = held ? clamp(hold.Tn, 0, 1.2) : 0;
+    const tr = held && !RM && taut > 0.7 ? (Math.random() - 0.5) * (taut - 0.7) * 1.2 : 0, sh = p.shake && !RM ? Math.sin(clock * 40) * p.shake * 0.4 : 0;
+    const x = rootX(p, 0) + tr + sh, y = -p.slid - taut * 0.8;
+    if (p.sp === 'dand') dandTop(p, x, y, TK, held ? { x: hold.hx, y: Math.min(hold.hy, y - 3) } : null, flState(p), false);
+    else if (p.sp === 'cress') cressTop(p, x, y, TK);
+    else if (p.sp === 'lett') { if (held) { ctx.save(); ctx.translate(x, y); ctx.scale(1 - taut * 0.25, 1 + taut * 0.25); lettTop(p, 0, 0, 1, false); ctx.restore(); } else lettTop(p, x, y, CK, false); }
+    else if (p.sp === 'carr') carrTop(p, x, y, CK, false);
+    else peaTop(p, x, y, CK);
+  }
+  for (const s of slugs) { ctx.save(); ctx.translate(s.x, s.y); const fc = s.face || 1; if (s.st === 'fly' || s.st === 'in') ctx.rotate(clock * 9); ctx.fillStyle = '#75613f'; ctx.beginPath(); ctx.ellipse(0, -0.9, 2.5, 0.95, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#93805a'; ctx.beginPath(); ctx.ellipse(fc * 0.7, -1.3, 1.1, 0.6, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#75613f'; ctx.lineWidth = 0.2; line(fc * 2.2, -1.2, fc * 3, -2.3); line(fc * 2, -1.3, fc * 2.4, -2.5); ctx.restore(); }
+  if (bee) { ctx.save(); ctx.translate(bee.x, bee.y); ctx.fillStyle = 'rgba(255,255,255,.7)'; const wf = bee.sit > 0 || RM ? 0.5 : Math.abs(Math.sin(clock * 50)); ctx.beginPath(); ctx.ellipse(-0.2, -0.8, 0.9, 0.5 * wf + 0.15, -0.5, 0, TAU); ctx.fill(); ctx.fillStyle = '#231b12'; ctx.beginPath(); ctx.ellipse(0, 0, 1.15, 0.75, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#f2b61c'; ctx.fillRect(-0.45, -0.72, 0.5, 1.44); ctx.fillStyle = '#efe6cf'; ctx.beginPath(); ctx.ellipse(-0.95, 0, 0.35, 0.5, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+  // soil
+  screen(); ctx.drawImage(soilImg, 0, GY, W, H - GY);
+  if (wet > 0.01) { ctx.fillStyle = `rgba(6,8,14,${wet * 0.28})`; ctx.fillRect(0, GY, W, H - GY); }
+  world();
+  ctx.fillStyle = '#3a2a22'; ctx.fillRect(-1, 0, FENCE + 0.6, 7);
+  for (let r = 0; r < lrows; r++) for (let c = 0; c < lcols; c++) { const v = LG[r * lcols + c]; if (v < 0.03) continue; const x = c * CELL, y = r * CELL; ctx.fillStyle = `rgba(122,86,58,${v * 0.42})`; ctx.fillRect(x, y, CELL + 0.05, CELL + 0.05); ctx.fillStyle = `rgba(20,12,8,${v * 0.6})`; const h1 = hash(c * 31 + r * 17), h2 = hash(c * 13 + r * 71); ctx.fillRect(x + h1 * 1.8, y + h2 * 1.8, 0.7, 0.5); ctx.fillStyle = `rgba(190,150,110,${v * 0.5})`; ctx.fillRect(x + h2 * 1.8, y + h1 * 1.8, 0.5, 0.4); }
+  ctx.fillStyle = 'rgba(96,70,48,.9)'; ctx.fillRect(FENCE, -0.25, WW, 0.5);
+  for (const s of seeds) { ctx.fillStyle = s.sp === 'cress' ? 'rgba(214,170,110,.8)' : 'rgba(235,225,200,.75)'; ctx.fillRect(s.x, s.y, s.sp === 'cress' ? 0.32 : 0.22, s.sp === 'cress' ? 0.32 : 0.6); }
+  ctx.strokeStyle = '#cf8f86'; ctx.lineWidth = 0.55; ctx.lineCap = 'round'; for (const w of worms) { ctx.beginPath(); for (let i = 0; i <= 8; i++) { const x = w.x - w.dir * i * 0.8, y = w.y + Math.sin(w.ph - i * 0.8) * 0.7; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); }
+  for (const q of parts) if (q.k === 'stub') { ctx.globalAlpha = 1 - q.t / q.life; const P = []; for (let d = 0; d <= q.len; d += 1.5) P.push(q.px + Math.sin((d + q.d0) * 0.21 + q.seed) * 1.1, q.y + d); if (P.length >= 4) { ctx.fillStyle = mix('#ee8422', '#6a4a2a', q.t / q.life); taperPath(P, q.w, 0.08, 0); } ctx.globalAlpha = 1; }
+  for (const p of plants) if (!p.gone) drawTapRoot(p);
+  for (const P of rhs) if (!P.gone) drawRh(P);
+  // what is on the labels, written down the part that is in the ground
+  screen(); const fs = clamp(S * 2.9, 10.5, 14); ctx.font = `small-caps ${fs}px ${FONT}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  for (const s of slots) { ctx.save(); ctx.translate((s.x - 5.2) * S, GY + 5); ctx.rotate(Math.PI / 2 - 0.07); const dead = !s.plant || s.plant.gone || s.plant.dead; ctx.fillStyle = `rgba(243,240,226,${dead ? 0.38 : 0.78})`; const nm = SP[s.kind].name.toLowerCase(); ctx.fillText(nm, 0, 0); if (dead && phase === 'grow') { ctx.strokeStyle = 'rgba(243,240,226,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-2, 0.5); ctx.lineTo(ctx.measureText(nm).width + 2, 0.5); ctx.stroke(); } ctx.restore(); }
+  world();
+  // in the hand
+  if (hold && hold.k === 'piece') drawPiece(hold.piece, hold.hx, hold.hy);
+  if (hold && hold.k === 'stem') { const n = hold.n; ctx.strokeStyle = '#2e7d4f'; ctx.lineWidth = 0.35; line(n.x, 0, hold.hx, hold.hy); }
+  for (const q of tossed) { const t = q.t, x = lerp(q.x0, q.tx, t), y = lerp(q.y0, q.ty, t) - Math.sin(t * Math.PI) * 22; scribble(q.sp, x, y, q.seed, 0, q.fl, true); }
+  for (const q of fliers) { if (q.k === 'seed') { ctx.fillStyle = '#b98a50'; ctx.fillRect(q.x, q.y, 0.4, 0.4); } else { ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 0.12; line(q.x, q.y, q.x, q.y - 1.3); line(q.x - 0.7, q.y - 1.6, q.x + 0.7, q.y - 1.6); line(q.x - 0.5, q.y - 1.9, q.x, q.y - 1.3); line(q.x + 0.5, q.y - 1.9, q.x, q.y - 1.3); ctx.fillStyle = '#7a6a50'; ctx.fillRect(q.x - 0.12, q.y, 0.24, 0.5); } }
+  for (const q of parts) {
+    const a = 1 - q.t / q.life;
+    if (q.k === 'crumb') { ctx.fillStyle = `rgba(58,40,28,${a})`; ctx.fillRect(q.x, q.y, 0.7, 0.6); }
+    else if (q.k === 'cut') { ctx.strokeStyle = `rgba(255,250,235,${a})`; ctx.lineWidth = 0.25; const r = 1 + q.t * 3; for (let j = 0; j < 6; j++) { const an = j / 6 * TAU + 0.3; line(q.x + Math.cos(an) * r, q.y + Math.sin(an) * r, q.x + Math.cos(an) * (r + 1.2), q.y + Math.sin(an) * (r + 1.2)); } }
+    else if (q.k === 'tines') { ctx.strokeStyle = `rgba(190,196,204,${a})`; ctx.lineWidth = 0.4; const dn = q.y * Math.min(1, q.t / 0.12); for (let j = -1.5; j <= 1.5; j++) line(q.x + j * 2.2, -3, q.x + j * 2.2, dn); ctx.lineWidth = 0.7; line(q.x - 3.3, -3, q.x + 3.3, -3); line(q.x, -3, q.x, -12); }
+  }
+  if (rain > 0.02) { ctx.strokeStyle = `rgba(245,250,255,${0.55 * rain})`; ctx.lineWidth = 0.14; const n = (RM ? 30 : 110) * rain * WW / 150, top2 = -GY / S; ctx.beginPath(); for (let i = 0; i < n; i++) { const hx = hash(i * 1.7), sp = 70 + 50 * hash(i * 3.1), t = RM ? hash(i * 9.1) : (clock * sp / (-top2) + hash(i * 5.3)) % 1, x = hx * (WW + 20) - 10 + wind * 0.4 * t, y = top2 + t * (-top2); ctx.moveTo(x, y); ctx.lineTo(x + wind * 0.06, y + 3.2); } ctx.stroke(); }
+  if (kbOn && kx >= 0) { ctx.fillStyle = '#f1e8d2'; ctx.beginPath(); ctx.moveTo(kx, 1); ctx.lineTo(kx - 1.6, 4); ctx.lineTo(kx + 1.6, 4); ctx.closePath(); ctx.fill(); }
+  screen(); drawText();
+}
+function wrap(text, maxW) { const out = []; let cur = ''; for (const w of text.split(' ')) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW && cur) { out.push(cur); cur = w; } else cur = t; } if (cur) out.push(cur); return out; }
+function drawText() {
+  const fs = clamp(S * 3.3, 13.5, 17), lh = fs * 1.36; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  for (const c of caps) {
+    if (!c.box) {
+      const maxW = Math.min(280, W - 40); ctx.font = `${fs}px ${FONT}`; const lines = wrap(c.note, maxW); let w = 0; for (const l of lines) w = Math.max(w, ctx.measureText(l).width);
+      ctx.font = `small-caps ${fs * 1.06}px ${FONT}`; const wn = ctx.measureText(c.name).width; ctx.font = `italic ${fs * 0.92}px ${FONT}`; const wl = ctx.measureText(c.latin).width;
+      const two = wn + 10 + wl > maxW; w = Math.max(w, two ? Math.max(wn, wl) : wn + 10 + wl);
+      const h = lh * (lines.length + (two ? 2 : 1)) + 4, ex = c.x * S, ey = GY + clamp(c.y, 2, DEPTH - 4) * S;
+      let bx = clamp(ex + 16, 12, W - w - 12), by = clamp(ey + 6, GY + 14, H - h - 66);
+      for (let pass = 0; pass < 3; pass++) for (const o of caps) if (o !== c && o.box && bx < o.box.x + o.box.w + 12 && bx + w + 12 > o.box.x && by < o.box.y + o.box.h + 10 && by + h + 10 > o.box.y) by = o.box.y + o.box.h + 12 + h > H - 66 ? Math.max(GY + 14, o.box.y - h - 12) : o.box.y + o.box.h + 12;
+      c.box = { x: bx, y: by, w, h, lines, two, wn, ex, ey };
     }
+    const b = c.box, a = clamp(c.t / 0.4, 0, 1) * clamp((10 - c.t) / 1.4, 0, 1);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(24,16,12,.74)'; ctx.fillRect(b.x - 9, b.y - 6, b.w + 18, b.h + 10);
+    ctx.strokeStyle = 'rgba(241,232,210,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(b.ex, b.ey); ctx.lineTo(b.x - 9, b.y + 6); ctx.stroke(); ctx.beginPath(); ctx.moveTo(b.x - 9, b.y - 6); ctx.lineTo(b.x - 9, b.y + b.h + 4); ctx.stroke();
+    ctx.fillStyle = '#f1e8d2'; ctx.beginPath(); ctx.arc(b.ex, b.ey, 2.2, 0, TAU); ctx.fill();
+    let y = b.y + lh * 0.82; ctx.font = `small-caps ${fs * 1.06}px ${FONT}`; ctx.fillText(c.name, b.x, y);
+    ctx.font = `italic ${fs * 0.92}px ${FONT}`; ctx.fillStyle = 'rgba(241,232,210,.72)'; if (b.two) { y += lh; ctx.fillText(c.latin, b.x, y); } else ctx.fillText(c.latin, b.x + b.wn + 10, y);
+    ctx.font = `${fs}px ${FONT}`; ctx.fillStyle = '#f1e8d2'; for (const l of b.lines) { y += lh; ctx.fillText(l, b.x, y); }
+    ctx.globalAlpha = 1;
   }
-  // bunting with their names on it
-  const txt = (A[0] + ' & ' + B[0]).toUpperCase(), n = txt.length, bw = Math.min(W * .86, n * 44), pw = bw / n, bx = (W - bw) / 2, by = wallY * .42;
-  g.strokeStyle = '#3f6652'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(bx - 10, by - 4); g.quadraticCurveTo(W / 2, by + pw * .5, bx + bw + 10, by - 4); g.stroke();
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + (pw * .56) + 'px "American Typewriter","Courier New",monospace';
-  for (let i = 0; i < n; i++) {
-    const u = (i + .5) / n, x = bx + u * bw, y = by - 4 + 4 * u * (1 - u) * pw * .27 * 2;
-    if (txt[i] === ' ') continue;
-    g.fillStyle = ['#f0c4c0', '#9db59a', '#fffdf6'][i % 3]; g.beginPath(); g.moveTo(x - pw * .44, y); g.lineTo(x + pw * .44, y); g.lineTo(x + pw * .44, y + pw * .8); g.lineTo(x, y + pw * 1.08); g.lineTo(x - pw * .44, y + pw * .8); g.fill();
-    g.fillStyle = '#2b2530'; g.fillText(txt[i], x, y + pw * .46);
+  if (winterText && phase === 'winter') {
+    const a = clamp((wT - 2.5) / 1.2, 0, 1) * clamp((16.4 - wT) / 1.2, 0, 1); if (a <= 0) return;
+    const big = clamp(Math.min(W / 22, S * 5.2), 17, 28), maxW = Math.min(W - 48, 640); ctx.globalAlpha = a; ctx.textAlign = 'center';
+    ctx.font = `${big}px ${FONT}`; const la = wrap(winterText.a, maxW), lb = wrap(winterText.b, maxW), n = la.length + lb.length, bh = big * 1.3 * n + big * 2.3;
+    let y = GY + Math.max(26, (H - GY - 70 - bh) * 0.82);
+    ctx.fillStyle = 'rgba(24,16,12,.66)'; ctx.fillRect(W / 2 - maxW / 2 - 16, y - 8, maxW + 32, bh + 4);
+    ctx.fillStyle = 'rgba(241,232,210,.75)'; ctx.font = `small-caps ${big * 0.72}px ${FONT}`; y += big; ctx.fillText(winterText.head, W / 2, y); y += big * 0.5;
+    ctx.fillStyle = '#f1e8d2'; ctx.font = `${big}px ${FONT}`; for (const l of la) { y += big * 1.3; ctx.fillText(l, W / 2, y); }
+    ctx.font = `italic ${big}px ${FONT}`; for (const l of lb) { y += big * 1.3; ctx.fillText(l, W / 2, y); }
+    ctx.globalAlpha = 1; ctx.textAlign = 'left';
   }
-}
-function drawWaiter() {
-  const s = tables[2] ? tables[tables.length > 4 ? 5 : 2].sc : 1, r = Math.max(7, W * .011 + 5), x = W - r * 2.4, y = wallY * 1.02 + r * 2.2 + waiter.bend * r * 2.4;
-  g.fillStyle = '#2b2530'; g.beginPath(); g.moveTo(x - r * 1.4, y + r * 5); g.lineTo(x - r * 1.2, y + r * 1.2); g.quadraticCurveTo(x, y + r * .5, x + r * 1.2, y + r * 1.2); g.lineTo(x + r * 1.4, y + r * 5); g.fill();
-  g.fillStyle = '#fffdf6'; g.beginPath(); g.moveTo(x - r * .35, y + r * .9); g.lineTo(x + r * .35, y + r * .9); g.lineTo(x, y + r * 2.6); g.fill();
-  ell(x, y, r, r, '#e6b48c'); ell(x, y - r * .45, r * 1.02, r * .7, '#3b2f2a'); ell(x, y + r * .1, r * .96, r * .75, '#e6b48c');
-  g.fillStyle = '#2b2530'; ell(x - r * .32, y + r * .05, r * .1, r * (waiter.bend > .2 ? .16 : .1), '#2b2530'); ell(x + r * .32, y + r * .05, r * .1, r * (waiter.bend > .2 ? .16 : .1), '#2b2530');
-  if (waiter.bend > .2) ell(x, y + r * .5, r * .2, r * .22, '#2b2530');
-  // the tray, or where it went
-  if (waiter.bend > 0 || T < 0) { for (let k = 0; k < 5; k++) ell(x - r * (1.5 + k * 1.3), wallY * 1.02 + r * (7.6 + (k % 2) * .7), r * .8, r * .28, k % 2 ? '#fffdf6' : '#e9e2d0'); }
-  else { g.fillStyle = '#b9b1a6'; g.fillRect(x - r * 3.2, y + r * 1.7, r * 2.2, r * .22); ell(x - r * 2.1, y + r * 1.5, r * .8, r * .25, '#fffdf6'); }
-}
-function drawGuest(p, t) {
-  if (p.gone) return;
-  let x = p.x, y = p.y, r = p.r * (1 + .07 * p.lean);
-  const k = RM ? .3 : 1;
-  if (p.parent && babyOut > 0) { x = lerp(p.x, W + r * 3, clamp((babyOut - .12) / .88)); y -= Math.abs(Math.sin(babyOut * 40)) * r * .12; }
-  y += r * .16 * p.lean - p.stand * r * 1.7;
-  const bored = phase === 'speech' && p.att < .36 && p.l < .1, phoneOut = bored && (p.teen || p.dry > 1 || p.phone) || (p.phone && phoneRing > 0) || (p.teen && phase !== 'toast');
-  const whisper = (phase === 'mingle' || (bored && !phoneOut)) ? (p.j % 2 ? -1 : 1) : 0;
-  let dance = 0;
-  if (bandT0 > 0 && ac) { const b = (ac.currentTime - bandT0) / (60 / 118); if (b > 0 && b < 64 && p.w > .25) dance = Math.abs(Math.sin(b * Math.PI + p.ph * .2)) * p.w * k; }
-  const bob = (Math.abs(Math.sin(t * 10.5 + p.ph)) * .26 * p.l + dance * .5) * r * k;
-  const tilt = (Math.sin(t * 9 + p.ph) * .07 * p.l - .12 * p.l) * k + whisper * .16 + p.look * .1 + (phoneOut ? .0 : 0);
-  // shoulders
-  const sh = r * (p.kid ? 1.25 : 1.6), by = y + r * .85 - bob * .5;
-  g.fillStyle = p.col; g.beginPath(); g.moveTo(x - sh, by + r * 4); g.lineTo(x - sh, by + r * .7); g.quadraticCurveTo(x - sh, by, x - sh * .45, by); g.lineTo(x + sh * .45, by); g.quadraticCurveTo(x + sh, by, x + sh, by + r * .7); g.lineTo(x + sh, by + r * 4); g.fill();
-  if (p.suit) { g.fillStyle = '#fffdf6'; g.beginPath(); g.moveTo(x - r * .4, by); g.lineTo(x + r * .4, by); g.lineTo(x, by + r * 1.5); g.fill(); g.fillStyle = p.tie; g.fillRect(x - r * .1, by + r * .1, r * .2, r * 1.1); }
-  if (p.vicar) { g.fillStyle = '#fffdf6'; g.fillRect(x - r * .3, by, r * .6, r * .22); }
-  if (p.frost > .4 && !p.stand) { g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = r * .22; g.beginPath(); g.moveTo(x - sh * .7, by + r * 1.5); g.lineTo(x + sh * .7, by + r * 1.25); g.stroke(); }
-  if (p.parent && babyOut < 1) { ell(x + sh * .75, by + r * .5, r * .5, r * .5, '#f6d7bd'); if (babyCry > 0) ell(x + sh * .75, by + r * .62, r * .2, r * .22, '#7a2b33'); }
-  // raised glass
-  if (p.stand > .5 && phase !== 'speech' || (p.stand > .5 && si >= 2)) {
-    const up = p.stand, gx = x + sh * 1.05, gy = by - r * .9 * up;
-    g.strokeStyle = p.col; g.lineWidth = r * .42; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + sh * .8, by + r * .7); g.lineTo(gx, gy + r * .5); g.stroke();
-    ell(gx, gy + r * .45, r * .24, r * .24, p.skin); g.fillStyle = '#e6c26a'; g.fillRect(gx - r * .14, gy - r * .35, r * .28, r * .6);
-  }
-  // head
-  g.save(); g.translate(x, y - bob); g.rotate(tilt + (phoneOut ? .0 : 0)); if (phoneOut) g.translate(0, r * .22);
-  if (p.style === 1 || p.style === 3) ell(0, r * .15, r * 1.16, r * 1.25, p.hair);        // long hair behind
-  ell(0, 0, r, r * 1.06, p.skin);
-  g.fillStyle = p.hair;
-  if (p.style === 0) { g.beginPath(); g.ellipse(0, -r * .32, r * 1.03, r * .8, 0, Math.PI, TAU); g.fill(); }
-  else if (p.style === 1) { g.beginPath(); g.ellipse(0, -r * .28, r * 1.06, r * .86, 0, Math.PI * .95, TAU * 1.01); g.fill(); }
-  else if (p.style === 2) { g.beginPath(); g.ellipse(-r * .9, -r * .1, r * .22, r * .35, 0, 0, TAU); g.ellipse(r * .9, -r * .1, r * .22, r * .35, 0, 0, TAU); g.fill(); } // bald, with sides
-  else if (p.style === 3) { g.beginPath(); g.ellipse(0, -r * .5, r * 1.02, r * .62, 0, Math.PI, TAU); g.fill(); g.fillRect(-r * 1.02, -r * .52, r * 2.04, r * .3); }
-  else { g.beginPath(); g.ellipse(0, -r * .55, r * .95, r * .75, 0, 0, TAU); g.fill(); ell(0, r * .12, r * .92, r * .86, p.skin); }
-  if (p.hat) { ell(r * .5, -r * .95, r * .55, r * .3, p.tie); ell(r * .7, -r * 1.2, r * .12, r * .34, p.tie); }
-  if (p.kid && phase !== 'mingle' && p.j % 2 === 0) { g.fillStyle = p.tie; g.beginPath(); g.moveTo(-r * .6, -r * .9); g.lineTo(0, -r * 2.1); g.lineTo(r * .6, -r * .9); g.fill(); }
-  // face
-  const ink = '#2b2530', ex = r * .36, ey = -r * .02, lx = p.look * r * .12 + whisper * r * .12;
-  g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = Math.max(1, r * .11); g.lineCap = 'round';
-  if (p.l > .45) { for (const s of [-1, 1]) { g.beginPath(); g.arc(s * ex, ey + r * .08, r * .16, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); } }
-  else if (phoneOut) { for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * ex - r * .13, ey + r * .1); g.lineTo(s * ex + r * .13, ey + r * .1); g.stroke(); } }
-  else { const er = r * (.1 + .03 * p.lean); ell(-ex + lx, ey, er, er * (1 + .5 * p.lean), ink); ell(ex + lx, ey, er, er * (1 + .5 * p.lean), ink); }
-  if (p.frost > .4 || (p.stone && p.l < .1 && phase === 'speech')) { g.beginPath(); g.moveTo(-ex - r * .2, ey - r * .34); g.lineTo(-ex + r * .18, ey - r * .22); g.moveTo(ex + r * .2, ey - r * .34); g.lineTo(ex - r * .18, ey - r * .22); g.stroke(); }
-  if (p.old) { g.strokeStyle = 'rgba(43,37,48,.55)'; g.lineWidth = Math.max(1, r * .07); g.beginPath(); g.arc(-ex, ey, r * .25, 0, TAU); g.moveTo(ex + r * .25, ey); g.arc(ex, ey, r * .25, 0, TAU); g.stroke(); g.strokeStyle = ink; g.lineWidth = Math.max(1, r * .11); }
-  const my = r * .48;
-  if (p.l > .12) { ell(0, my, r * (.2 + .2 * p.l), r * (.1 + .3 * p.l), '#7a2b33'); if (p.l > .5) { g.fillStyle = '#fffdf6'; g.fillRect(-r * .22, my - r * .32 * p.l, r * .44, r * .1); } }
-  else if (p.moved > 0) { g.beginPath(); g.arc(0, my - r * .05, r * .2, Math.PI * .15, Math.PI * .85); g.stroke(); if (p.soppy > 1.2) ell(ex + r * .05, ey + r * .3 + ((p.moved * 1.3) % 1) * r * .3, r * .08, r * .12, '#7eb2c4'); }
-  else if (p.frost > .4) { g.beginPath(); g.arc(0, my + r * .22, r * .26, Math.PI * 1.2, Math.PI * 1.8); g.stroke(); }
-  else if (whisper && !phoneOut) { ell(whisper * r * .1, my, r * .12, r * (.07 + .06 * Math.abs(Math.sin(t * 7 + p.ph))), ink); }
-  else if (p.lean > .5) { ell(0, my, r * .1, r * .08, ink); }
-  else { const sm = clamp((p.w - .3) * 1.6 + (phase === 'after' ? .4 : 0), -.12, 1) * (bored ? 0 : 1); g.beginPath(); if (sm > .05) g.arc(0, my - r * .3 * sm, r * (.24 + .1 * sm), Math.PI * (.5 - .32 * sm - .06), Math.PI * (.5 + .32 * sm + .06)); else { g.moveTo(-r * .2, my); g.lineTo(r * .2, my); } g.stroke(); }
-  g.restore();
-  if (phoneOut) { g.fillStyle = '#bfe3f2'; g.fillRect(x - r * .3, by + r * .6, r * .6, r * .9); g.fillStyle = 'rgba(191,227,242,.28)'; g.beginPath(); g.moveTo(x - r * .3, by + r * .6); g.lineTo(x + r * .3, by + r * .6); g.lineTo(x + r * .8, y - bob); g.lineTo(x - r * .8, y - bob); g.fill(); }
-}
-function drawTable(t, i) {
-  const { x, y, R: r } = t, ry = r * .4;
-  g.fillStyle = 'rgba(43,37,48,.14)'; g.beginPath(); g.ellipse(x, y + r * .62, r * 1.05, ry * .8, 0, 0, TAU); g.fill();
-  g.fillStyle = '#eab7b5'; g.beginPath(); g.ellipse(x, y + r * .5, r * .93, ry * .9, 0, 0, Math.PI); g.lineTo(x - r, y); g.lineTo(x + r, y); g.fill();
-  g.strokeStyle = 'rgba(179,67,77,.25)'; g.lineWidth = 1; for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(x + k * r * .28, y + ry * Math.sqrt(1 - k * k * .0784) * .98); g.lineTo(x + k * r * .26, y + r * .5 + ry * .9 * Math.sqrt(1 - k * k * .0784)); g.stroke(); }
-  ell(x, y, r, ry, '#fffdf6');
-  // flowers in a jar, a table number, glasses
-  ell(x, y - ry * .05, r * .13, ry * .16, '#b6d3d6'); g.fillStyle = '#b6d3d6'; g.fillRect(x - r * .1, y - r * .2, r * .2, r * .2);
-  [[-.09, -.24, '#9db59a'], [.08, -.26, '#9db59a'], [0, -.33, '#d9828a'], [-.12, -.31, '#f0c4c0'], [.12, -.33, '#e3a51f'], [.02, -.22, '#3f6652']].forEach(f => ell(x + f[0] * r, y + f[1] * r, r * .075, r * .075, f[2]));
-  for (let k = 0; k < 6; k++) { const a = Math.PI * (.1 + k * .16), gx = x - Math.cos(a) * r * .68, gy = y + Math.sin(a) * ry * .55 - ry * .1; g.fillStyle = 'rgba(230,194,106,.9)'; g.fillRect(gx - r * .025, gy - r * .12, r * .05, r * .12); ell(gx + r * .12, gy, r * .1, ry * .1, '#efe6d2'); }
-}
-function drawSetting(ty) { // what is in front of you: the order of the day, and a dinner you did not eat
-  if (W < 1000 || H - ty < 150) return;
-  const x = W * .5 - 420, y = ty + 44, d = new Date();
-  g.save(); g.translate(x, y); g.rotate(-.05);
-  g.fillStyle = 'rgba(43,37,48,.12)'; g.fillRect(3, 5, 150, 104); g.fillStyle = '#f0c4c0'; g.fillRect(0, 0, 150, 104); g.fillStyle = '#fffdf6'; g.fillRect(6, 6, 138, 92);
-  g.fillStyle = '#2b2530'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '700 13px "American Typewriter","Courier New",monospace'; g.fillText(A[0] + ' & ' + B[0], 75, 26);
-  g.font = 'italic 11px Georgia,serif'; g.fillStyle = '#6a6470'; g.fillText(d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), 75, 44);
-  g.font = '10px "American Typewriter","Courier New",monospace'; g.fillStyle = '#2b2530';
-  ['dinner', 'SPEECHES', 'cake · dancing'].forEach((l, i) => { g.fillStyle = i === 1 ? '#b3434d' : '#8a8390'; g.fillText(l, 75, 62 + i * 13); });
-  g.restore();
-  const px = W * .5 + 370, py = ty + 92;
-  ell(px + 3, py + 5, 62, 30, 'rgba(43,37,48,.1)'); ell(px, py, 62, 30, '#fffdf6'); g.strokeStyle = '#e2dac6'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(px, py, 62, 30, 0, 0, TAU); g.stroke(); g.beginPath(); g.ellipse(px, py, 42, 19, 0, 0, TAU); g.stroke();
-  ell(px - 8, py - 2, 22, 9, '#d9c8a4'); ell(px + 14, py + 4, 9, 5, '#9db59a'); ell(px + 4, py + 7, 6, 3, '#e2664a');
-  g.strokeStyle = '#b9b1a6'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(px - 84, py - 14); g.lineTo(px - 74, py + 22); g.moveTo(px + 78, py - 16); g.lineTo(px + 86, py + 22); g.stroke();
-}
-function drawTags() {
-  g.textBaseline = 'middle'; g.textAlign = 'left';
-  const fs = Math.max(12, Math.min(15, W * .017 + 6)); g.font = 'italic ' + fs + 'px Georgia,"Times New Roman",serif';
-  for (let i = tags.length - 1; i >= 0; i--) {
-    const tg = tags[i], age = T - tg.t0; if (age > tg.d || tg.p.gone) { tags.splice(i, 1); continue; }
-    const a = clamp(age / .15) * clamp((tg.d - age) / .3), w = g.measureText(tg.text).width + 16, h = fs + 10;
-    const px = tg.p.x, py = tg.p.y - tg.p.r * 1.5 - tg.p.stand * tg.p.r * 1.7; let x = clamp(px - w / 2, 6, W - w - 6), y = Math.max(6, py - h - 8);
-    g.globalAlpha = a; g.fillStyle = '#2b2530'; g.beginPath(); g.moveTo(px - 5, y + h - 1); g.lineTo(px, y + h + 7); g.lineTo(px + 5, y + h - 1); g.fill();
-    g.beginPath(); g.roundRect(x, y, w, h, 4); g.fill(); g.fillStyle = '#fffdf6'; g.fillText(tg.text, x + 8, y + h / 2 + 1); g.globalAlpha = 1;
-  }
-}
-function draw(t) {
-  g.setTransform(D, 0, 0, D, 0, 0);
-  drawTent(); drawWaiter();
-  const order = tables.map((tb, i) => i).sort((a, b) => tables[a].y - tables[b].y);
-  for (const i of order) {
-    const gs = guests.filter(p => p.ti === i).sort((a, b) => a.depth - b.depth);
-    for (const p of gs) if (!(p.parent && babyOut > .12)) drawGuest(p, t);
-    drawTable(tables[i], i);
-  }
-  for (const p of guests) if (p.parent && babyOut > .12) drawGuest(p, t);
-  // our own table, and its cloth
-  const ty = tableTop;
-  g.fillStyle = 'rgba(43,37,48,.16)'; g.beginPath(); g.ellipse(W / 2, ty + 4, W * .78, 26, 0, Math.PI, TAU); g.fill();
-  g.fillStyle = '#fffdf6'; g.beginPath(); g.ellipse(W / 2, ty + 16, W * .8, 30, 0, Math.PI, TAU); g.fill(); g.fillRect(0, ty + 15, W, H);
-  g.fillStyle = '#f3ead9'; g.fillRect(0, ty + 15 + (H - ty) * .7, W, H);
-  drawSetting(ty);
-  drawTags();
-  // the edges close in when it is going badly
-  const v = clamp((nerves - .3) * 1.1) * (phase === 'speech' ? 1 : .2);
-  if (v > .02) { const gr = g.createRadialGradient(W / 2, H * .45, Math.min(W, H) * .3, W / 2, H * .45, Math.max(W, H) * .75); gr.addColorStop(0, 'rgba(43,37,48,0)'); gr.addColorStop(1, 'rgba(43,37,48,' + (v * .62).toFixed(3) + ')'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
-  // the card in a hand that is not steady
-  if (!RM) { const a = nerves * nerves * 4.2; hand.style.transform = 'translate(' + ((Math.sin(t * 31) + Math.sin(t * 47.3)) * a * .5).toFixed(2) + 'px,' + ((Math.sin(t * 37.7) + Math.cos(t * 23.1)) * a * .5).toFixed(2) + 'px) rotate(' + (Math.sin(t * 19.3) * a * .12).toFixed(3) + 'deg)'; }
 }
 
-let lastT = 0;
-function frame(ms) {
-  const t = ms / 1000, dt = Math.min(.05, t - lastT || .016); lastT = t;
-  update(dt); draw(t);
+// ---------------------------------------------------------------- input
+const toWorld = e => ({ x: e.clientX / S, y: (e.clientY - GY) / S });
+cv.addEventListener('pointerdown', e => {
+  if (e.button > 0) return; audio(); kbOn = false; const pt = toWorld(e); e.preventDefault();
+  if (phase === 'winter') return;
+  const sl = slugAt(pt); if (sl) { flick(sl); return; }
+  if (pt.y > 2.5) { if (pt.x > FENCE && pt.x < bedR + 1) fork(pt.x, pt.y); return; }
+  if (hold) return;
+  const g = pick(pt); if (g) { startHold(g, pt, e.pointerId); try { cv.setPointerCapture(e.pointerId); } catch (er) { /* fine */ } cv.style.cursor = 'grabbing'; }
+});
+cv.addEventListener('pointermove', e => {
+  const pt = toWorld(e);
+  if (hold && hold.id === e.pointerId) { hold.hx = pt.x; hold.hy = pt.y; }
+  else if (!hold && e.pointerType === 'mouse') cv.style.cursor = pt.y > 2.5 ? (pt.x > FENCE && pt.x < bedR + 1 ? 'crosshair' : 'default') : slugAt(pt) || pick(pt) ? 'grab' : 'default';
+});
+const up = e => { if (hold && hold.id === e.pointerId) { release(); cv.style.cursor = 'default'; } };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return; const k = e.key;
+  if (k === 'Shift') { kbShift = true; return; }
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', ' ', 'Enter'].includes(k)) return;
+  e.preventDefault(); audio(); kbOn = true; if (kx < 0) kx = (bedL + bedR) / 2;
+  if (k === 'ArrowLeft') kx = Math.max(bedL, kx - 2); else if (k === 'ArrowRight') kx = Math.min(bedR, kx + 2);
+  else if (phase === 'winter') return;
+  else if (k === 'ArrowDown') fork(kx, looseDepth(kx) + 10);
+  else if (!e.repeat && !hold) { const pt = { x: kx, y: -2 }, sl = slugAt(pt); if (sl) { flick(sl); return; } const g = pick(pt); if (g) startHold(g, pt, 'kb'); }
+});
+addEventListener('keyup', e => { if (e.key === 'Shift') kbShift = false; if ((e.key === ' ' || e.key === 'Enter') && hold && hold.id === 'kb') release(); });
+addEventListener('resize', () => { resize(); layoutSlotsKeep(); });
+function layoutSlotsKeep() { const old = slots; layoutSlots(); for (let i = 0; i < slots.length; i++) { if (old[i] && old[i].kind === slots[i].kind && old[i].plant) { slots[i].plant = old[i].plant; old[i].plant.x = slots[i].x; old[i].plant = null; } else { const p = newTap(slots[i].kind, slots[i].x, { size: clamp(T / 190, 0.03, 0.7) }); slots[i].plant = p; plants.push(p); } } for (const o of old) if (o.plant) o.plant.gone = true;
+  for (const p of plants) if (p.x > bedR || p.x < bedL) p.gone = true; seeds = seeds.filter(s => s.x < bedR); }
+addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); last = 0; });
+
+let last = 0;
+function frame(now) {
   requestAnimationFrame(frame);
+  if (document.hidden) return;
+  const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016; last = now;
+  update(dt); draw();
 }
-reset();
-requestAnimationFrame(frame);
+init(); requestAnimationFrame(frame);
+// for the curious, and for checking
+window.__bed = { get state() { return { year, T, phase, plants, rhs, seeds, slots, hold, heap, basket, wet }; }, skip(t) { T = t; }, rain() { rainLeft = 14; }, step(n, dt) { for (let i = 0; i < n; i++) update(dt || 0.05); } };
 })();
