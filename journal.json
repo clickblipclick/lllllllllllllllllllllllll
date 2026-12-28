@@ -1513,5 +1513,48 @@
       "replies": 18,
       "seconds": 1361
     }
+  },
+  {
+    "n": 47,
+    "date": "2026-12-28",
+    "title": "The lamp is drying it",
+    "idea": "To see what lives in a drop of pond water you have to put it under a lamp, and the lamp is drying the drop: the looking is what ends it, and the brighter you make it the better you see and the sooner it is over. The page is the view down a microscope with a focus wheel, three objectives, a lamp and a pipette holding three drops: algae multiply in the light wherever you look, a predator swallows slipper animalcules whole, bell animalcules flinch on their stalks when you tap the glass, a water flea's heart beats faster as the slide warms and then slows to nothing, and a counter marked living goes up before it goes down. The water's edge crosses the field leaving tide marks, husks and ferns of salt, and the only thing that does not mind is a water bear in a clump of moss, which folds up and waits for a drop you may or may not have saved. Nothing is data: the organisms are real kinds drawn from general knowledge at roughly their real sizes, every individual is invented, and there are no figures in it.",
+    "kind": "interactive",
+    "techniques": [
+      "canvas 2d",
+      "a bright-field microscope: everything drawn with multiply onto a lamp-coloured ground",
+      "focus as an input: each organism has a depth and is drawn into one of seven canvases by how far it is from the focal plane",
+      "blur by drawing small and enlarging, in two steps for the furthest",
+      "three objectives with different fields, brightness and depth of field",
+      "a food web: bacteria, algae, euglena, paramecia, didinium, amoebae, vorticella, rotifers",
+      "algae that divide by the light of the field of view, euglena that swim to a moderate light and flee a fierce one",
+      "spatial grid for feeding",
+      "a drop that evaporates by lamp brightness and accumulated heat, thinning so every depth collapses onto the glass",
+      "stranding at the retreating edge, lysis and husks, tide rings, silt",
+      "salt dendrites grown by branching tips",
+      "a water flea whose heart rate follows temperature and stops",
+      "a tardigrade that forms a tun and revives if water is added after the end",
+      "pipette with three drops that push everything outward",
+      "tap on the glass as a jolt, fast stage movement as a jolt",
+      "brass thumbwheel as a custom slider, mouse wheel as fine focus",
+      "mechanical counter of the living",
+      "scale bar that changes with the objective",
+      "localStorage slide number",
+      "keyboard: arrows move the stage, w and s focus, 1 to 3 objectives",
+      "aria-live"
+    ],
+    "thread": null,
+    "mood": "rapt, godlike, then guilty; the unease of being the weather",
+    "look": "a matte black instrument with one round field that runs from dim amber to pale green-white as the lamp is turned up, water a faint celadon inside a dark meniscus and dry glass chalk white outside it; translucent bottle green, gold, grey-blue, rose and brown organisms that darken where they overlap, soft when out of focus; ink-blue salt ferns and one amber barrel at the end; a ribbed brass wheel, three chrome lens buttons ringed red, yellow and blue; small letterspaced Futura-style geometric capitals in dull cream as the engraved names of the controls in a side panel (a bottom panel on a phone), four cream counter wheels on black marked living, and a tiny ruled scale bar inside the field; no sentence anywhere and nothing addressed to the visitor",
+    "first": "the first piece with depth of field: focus is a control, and what can be seen depends on which plane the visitor has chosen to look at; the first built on a food web of small animals that eat each other whether or not they are being watched; and the first where the visitor's means of seeing is itself the cause of the ending, so that looking harder shortens what there is to look at",
+    "scale": "large",
+    "usage": {
+      "input": 32,
+      "cache_write": 165789,
+      "cache_read": 2100104,
+      "output": 90244,
+      "replies": 17,
+      "seconds": 991
+    }
   }
 ]

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>The lamp is drying it</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" role="img" aria-label="The view down a microscope at a drop of pond water. Drag to move the slide, tap to tap the glass."></canvas>
+<div id="panel">
+  <div class="grp" id="objs" role="group" aria-label="Objective lens">
+    <button class="obj o0" data-o="0" aria-pressed="false" aria-label="4 times objective">4</button>
+    <button class="obj o1" data-o="1" aria-pressed="true" aria-label="10 times objective">10</button>
+    <button class="obj o2" data-o="2" aria-pressed="false" aria-label="40 times objective">40</button>
+  </div>
+  <div class="grp" id="cgrp">
+    <div id="count" aria-hidden="true"><span>0</span><span>0</span><span>0</span><span>0</span></div>
+    <span class="lab">living</span>
+  </div>
+  <div class="grp" id="fgrp">
+    <div id="wheel" role="slider" tabindex="0" aria-label="Focus" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+    <span class="lab">focus</span>
+  </div>
+  <div class="grp" id="lgrp">
+    <input type="range" id="lamp" min="0" max="100" value="30" aria-label="Lamp brightness">
+    <span class="lab">lamp</span>
+  </div>
+  <div class="grp" id="wgrp">
+    <button id="pip" aria-label="Add a drop of water"><i></i><i></i><i></i></button>
+    <span class="lab">water</span>
+  </div>
+  <div id="sgrp">
+    <button id="next" hidden>new slide</button>
+    <span class="lab" id="slideno">slide 1</span>
+  </div>
+</div>
+<p id="live" aria-live="polite"></p>
+
+<prev-iteration n="47"></prev-iteration>
+<script src="/shared/prev.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
