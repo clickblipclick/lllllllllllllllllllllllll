@@ -1,0 +1,107 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* an arcade carpet */
+body {
+  background-color: #1b1233;
+  background-image:
+    radial-gradient(circle at 20px 30px, #19d3c5 0 5px, transparent 6px),
+    radial-gradient(circle at 110px 70px, #ff3d7f 0 7px, transparent 8px),
+    radial-gradient(circle at 60px 130px, #ffd23f 0 4px, transparent 5px),
+    radial-gradient(circle at 150px 150px, #7b5cff 0 9px, transparent 10px),
+    linear-gradient(60deg, transparent 47%, #2b1d55 47% 53%, transparent 53%),
+    linear-gradient(-60deg, transparent 47%, #2b1d55 47% 53%, transparent 53%);
+  background-size: 180px 180px, 180px 180px, 180px 180px, 180px 180px, 90px 156px, 90px 156px;
+}
+#cab {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  background: #0b0812;
+  box-shadow: 0 0 0 3px #0b0812, 0 0 60px rgba(0, 0, 0, .7);
+}
+canvas { display: block; }
+#live {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; margin: 0;
+}
+
+/* the card on the cabinet */
+#card {
+  position: fixed;
+  top: 50%;
+  width: 210px;
+  box-sizing: border-box;
+  padding: 14px 16px 12px;
+  background: #fff6d6;
+  color: #15102a;
+  border: 3px solid #15102a;
+  border-radius: 10px;
+  box-shadow: 6px 6px 0 #ff3d7f;
+  transform: translateY(-50%) rotate(-2deg);
+  font: italic 700 13px/1.35 "Arial Rounded MT Bold", "Trebuchet MS", "Segoe UI", sans-serif;
+}
+#card h2 {
+  margin: 0 0 8px; font-size: 19px; line-height: 1.05; text-transform: uppercase;
+  color: #e0245e; letter-spacing: .02em;
+}
+#card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
+#card dt { color: #2338c9; white-space: nowrap; }
+#card dd { margin: 0; }
+#card p { margin: 10px 0 0; font-size: 10.5px; font-weight: 400; opacity: .8; }
+
+/* the cutting */
+#clip {
+  position: fixed;
+  z-index: 5;
+  box-sizing: border-box;
+  width: min(330px, 88vw);
+  max-height: 84vh;
+  overflow: auto;
+  touch-action: pan-y;
+  -webkit-user-select: text;
+  user-select: text;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-1deg);
+  padding: 16px 18px 14px;
+  background: #ece7d8;
+  color: #1a1a1a;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .6), 0 0 0 1px rgba(0, 0, 0, .25);
+  font: 14.5px/1.36 "Times New Roman", Times, "Nimbus Roman", serif;
+  text-align: left;
+  hyphens: auto;
+  opacity: 0;
+  transition: opacity .6s ease;
+}
+#clip.in { opacity: 1; }
+#clip.side { left: auto; top: 50%; transform: translateY(-50%) rotate(1.4deg); }
+#clip.old { background: #9d998e; color: #2a2a2a; }
+#clip.old button { visibility: hidden; }
+#clip .kick {
+  font: 700 10px/1 Arial, Helvetica, sans-serif; letter-spacing: .18em; text-transform: uppercase;
+  border-top: 3px solid #1a1a1a; border-bottom: 1px solid #1a1a1a; padding: 5px 0 4px; margin: 0 0 10px;
+}
+#clip h1 { font: 700 27px/1 "Times New Roman", Times, serif; margin: 0 0 4px; letter-spacing: -.01em; }
+#clip .dek { font-style: italic; margin: 0 0 9px; font-size: 15px; }
+#clip p { margin: 0; text-indent: 1.1em; }
+#clip p.first { text-indent: 0; }
+#clip p.ball { text-indent: 0; margin-top: 9px; font-style: italic; font-size: 13px; }
+#clip .also { margin: 11px 0 0; padding: 7px 0 0; border-top: 1px solid #1a1a1a; font-size: 12px; text-indent: 0; }
+#clip .also b { font: 700 9.5px/1.6 Arial, Helvetica, sans-serif; letter-spacing: .14em; text-transform: uppercase; display: block; }
+#clip button {
+  display: block; width: 100%; margin: 12px 0 0; padding: 9px 6px;
+  font: 700 11px/1.2 Arial, Helvetica, sans-serif; letter-spacing: .14em; text-transform: uppercase;
+  color: #ece7d8; background: #1a1a1a; border: 0; border-radius: 0; cursor: pointer;
+}
+#clip button:focus-visible { outline: 3px solid #e0245e; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { #clip { transition: none; } }

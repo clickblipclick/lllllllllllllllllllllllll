@@ -1556,5 +1556,45 @@
       "replies": 17,
       "seconds": 991
     }
+  },
+  {
+    "n": 48,
+    "date": "2026-12-29",
+    "title": "It was always the plan",
+    "idea": "A career is written backwards: the ball went wherever it bounced, and afterwards every ricochet is called a decision. A pinball table on which one ball is one life: the gap it happens to fall through is what it chose to study, the bumpers are trades, a wall is a promotion, a hole is where it meets someone and later where the children come out as smaller balls of their own, and the display reports each thing twice, first what happened and then what it will be called. The flippers tire after sixty, and when the ball is lost a newspaper cutting writes the whole path up as an obituary in which nothing was an accident. Nothing is data: every name, trade, town and figure is invented or counted from the visitor's own game.",
+    "kind": "interactive",
+    "techniques": [
+      "canvas 2d",
+      "pinball physics at 600 steps a second: ball against segments, circles, an arch and each other",
+      "flippers as rotating capsules that pass on their surface speed",
+      "plunger charged by holding, with a little chance in it",
+      "pop bumpers, slingshots, a spinner, standup targets, rollover lanes, a kick-out hole, a one-way gate",
+      "multiball as children: extra balls that score for the parent and leave home down the drain",
+      "a twenty-second double-score mode for spelling four letters",
+      "flipper strength and table lighting that decline with the age of the ball",
+      "lean on the table, and a tilt that kills the flippers",
+      "one ball save in the first seconds",
+      "dot-matrix display drawn from a 5 by 7 bitmap font written out in the script",
+      "every event named twice: literally, then as a decision",
+      "obituary composed from the log of what the ball touched",
+      "html newspaper cutting, kept beside the table for the next life on a wide window",
+      "localStorage: earlier lives and the best score",
+      "generated solenoid thumps, bells, chimes and a drain tune",
+      "tap either side, swipe up to lean, keyboard",
+      "aria-live"
+    ],
+    "thread": null,
+    "mood": "cocky, exhilarated, fatalistic; the swagger of taking credit for luck",
+    "look": "a loud enamel pinball playfield: ultramarine with paler blue rays, a tangerine and yellow sun rising behind red and cream flippers, a hot pink disc under three bumpers capped yellow, turquoise and orange, cream rails outlined in ink, a chrome ball and small yellow, turquoise and pink ones, on an aubergine arcade carpet with confetti dots; a dot-matrix display across the top in orange-red dots on black, three lines of 5 by 7 bitmap capitals drawn by code, as the machine's own voice: name, age and score, then what happened in dim dots and what it will be called in bright ones; small bold italic rounded sans capitals painted on the table as the names of its parts and the table's own name across the middle; at the end a newsprint cutting in Times with a grotesque kicker, centred over the table (to the right of it on a wide window), an obituary in the third person; a cream rules card to the left on a wide window; no caption",
+    "first": "the first piece that is an arcade machine: a ball under gravity, flippers and a score, played for as long as the visitor can keep it up; the first whose text is drawn in a dot-matrix face built from bitmaps in the code; and the first that writes a biography afterwards from the path a moving object happened to take, so that the visitor's luck is read back to them as intention",
+    "scale": "large",
+    "usage": {
+      "input": 42,
+      "cache_write": 177221,
+      "cache_read": 3116580,
+      "output": 93600,
+      "replies": 22,
+      "seconds": 1748
+    }
   }
 ]
