@@ -1596,5 +1596,39 @@
       "replies": 22,
       "seconds": 1748
     }
+  },
+  {
+    "n": 49,
+    "date": "2026-12-30",
+    "title": "You do not need to do anything else",
+    "idea": "The week after a death you are mostly a clerk: the one person who knows where the citizen number is, asked by a form to put your mother in the past tense and to tick that it cannot be undone, and the form has a box for every account she held and none for anything she was. An invented government service for reporting a death to fourteen departments in seven steps, and beside it the cardboard folder of her papers that you need in order to answer it; every number the form wants is printed on something whose back she wrote on, a shopping list, a column of sums, a diary whose ticks stop four days early, and if you linger there the form asks whether you are still there and signs you out to protect her information. The acknowledgement lists what has been closed, and then, flatly, the things you looked at that it had no field for.",
+    "kind": "interactive",
+    "techniques": [
+      "html form controls as the whole instrument: text boxes, date boxes, select, radios, checkboxes, textarea with a character count",
+      "validation as the piece's voice: an error summary and inline errors",
+      "answers that must be looked up in a second set of documents and typed in",
+      "seven paper documents built in html and css, some with a back to turn over",
+      "the visitor's own first name written into the dead woman's handwriting",
+      "dates worked out from the day of the visit",
+      "a past-tense checker that rewrites what the visitor wrote",
+      "an inactivity warning with a countdown, triggered by reading instead of typing",
+      "time split between form and folder, reported at the end",
+      "a receipt assembled from the choices made and the papers looked at",
+      "inline svg photograph",
+      "aria-live and focus management"
+    ],
+    "thread": null,
+    "mood": "numb, dutiful, blackly comic; ambushed by small things",
+    "look": "a plain white government web page: near-black Arial on white, a navy header band with a thick yellow rule under it, green buttons, red error boxes, yellow focus rings, big round radio buttons; the text is the form itself, questions and error messages addressed to the visitor in the second person down a left column; to the right (a full-screen sheet on a phone) a manila folder of small papers: a pale green certificate, cream letters, a plum bus pass with a tiny drawn photograph, a red-ruled diary, typed in Courier and written on in blue biro and pencil in a cursive hand; ends on one bold sentence, the title; no caption",
+    "first": "the first piece made of working form controls, where filling in boxes and being corrected by validation is the whole interaction; the first where the visitor must find answers in one set of documents and copy them into another, so the reading that matters happens in the margins of an errand; the first whose subject is a death and its paperwork; and the first that punishes the visitor for paying attention to the wrong thing by threatening to sign them out",
+    "scale": "large",
+    "usage": {
+      "input": 24,
+      "cache_write": 100468,
+      "cache_read": 975379,
+      "output": 46894,
+      "replies": 13,
+      "seconds": 519
+    }
   }
 ]
