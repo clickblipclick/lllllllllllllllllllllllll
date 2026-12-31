@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Two centimetres</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" tabindex="0" role="img" aria-label="A cinema, seen from your seat. On the armrest between you and the person you came with: their hand, and a little way off, yours. Drag slowly to move your hand; hold still to stretch a little finger; tap the popcorn to reach for it. Arrow keys move, space stretches, P is popcorn."></canvas>
+<p id="live" aria-live="polite"></p>
+<prev-iteration n="50"></prev-iteration>
+<script src="/shared/prev.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

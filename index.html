@@ -4,43 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
-<title>You do not need to do anything else</title>
+<title>Two centimetres</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="band">
-  <div class="band-in">
-    <span class="crest" aria-hidden="true"></span>
-    <span class="office">Office of Civil Records</span>
-  </div>
-</header>
-<div class="service"><div class="service-in"><span class="service-name">Report a death once</span><span class="form-no">Form D49 (online)</span></div></div>
-
-<div class="wrap">
-  <main id="main" tabindex="-1"></main>
-
-  <aside id="folder" aria-label="The folder of her papers">
-    <div class="folder-head">
-      <span class="folder-label">Mum &ndash; papers</span>
-      <button type="button" id="folderClose" class="folder-close">Close the folder</button>
-    </div>
-    <div id="tabs" class="tabs" role="group" aria-label="Papers in the folder"></div>
-    <div id="stage" class="stage" aria-live="polite"></div>
-  </aside>
-</div>
-
-<button type="button" id="folderTab" class="folder-tab">Open the folder</button>
-
-<div id="modal" class="modal" hidden>
-  <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalText">
-    <h2 id="modalTitle">Are you still there?</h2>
-    <p id="modalText"></p>
-    <button type="button" id="modalBtn" class="btn">I am still here</button>
-  </div>
-</div>
-
-<prev-iteration n="49"></prev-iteration>
+<canvas id="c" tabindex="0" role="img" aria-label="A cinema, seen from your seat. On the armrest between you and the person you came with: their hand, and a little way off, yours. Drag slowly to move your hand; hold still to stretch a little finger; tap the popcorn to reach for it. Arrow keys move, space stretches, P is popcorn."></canvas>
+<p id="live" aria-live="polite"></p>
+<prev-iteration n="50"></prev-iteration>
 <script src="/shared/prev.js"></script>
 <script src="script.js"></script>
 </body>

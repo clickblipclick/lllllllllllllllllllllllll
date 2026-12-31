@@ -1630,5 +1630,46 @@
       "replies": 13,
       "seconds": 519
     }
+  },
+  {
+    "n": 50,
+    "date": "2026-12-31",
+    "title": "Two centimetres",
+    "idea": "A first date at the cinema happens almost entirely in the gap between two little fingers on a shared armrest, and the film is only there to supply excuses: the dark, a laugh, a fright, a hand in the popcorn at the same moment. You move your hand by millimetres, or hold still and let a little finger stretch; move in the light and you are noticed, and what being noticed gets you depends on how much they like you, which you can only read from their hand. The nearer the hands, the less of the film you see or hear and the more of your own pulse. Come back and the second date starts closer; by the fourth the armrest is folded away, nobody is afraid to let go, and you can finally watch the film, which is the loss in getting what you wanted. Nothing is data: the film, its credits and the person beside you are invented.",
+    "kind": "interactive",
+    "techniques": [
+      "canvas 2d",
+      "geared-down drag: the hand moves a third as far as the finger",
+      "hold still to stretch one finger",
+      "a second character expressed only as a hand: lean, stiffen, drum, withdraw, turn palm up",
+      "a warmth variable that decides what the same move earns",
+      "a noticing meter fed by speed and starved by cover",
+      "a generated film of twelve scenes whose brightness and loudness are the cover",
+      "scene events: an audience laugh, a jump scare that excuses a grab, a screen kiss that makes every movement louder, people squeezing past",
+      "stages: touch, hooked fingers, an offered palm, held",
+      "attention as camera: the hands enlarge and the film strip shrinks and muffles as the gap closes",
+      "multiply lighting from the film's own colour",
+      "shared popcorn bucket as a deniable meeting place, better when empty",
+      "heartbeat and tremor from proximity",
+      "house lights that end deniability",
+      "four endings read from the hands",
+      "localStorage: later dates start closer, a failed one seats someone else",
+      "generated film score, dialogue mumble, laughter and heartbeat",
+      "keyboard",
+      "aria-live"
+    ],
+    "thread": null,
+    "mood": "electric, flirtatious, breath-held; then, much later, comfortable and a little flat",
+    "look": "a dark cinema in claret velvet lit only by the film: two flat cut-paper hands with hard shadows, a mustard knitted cuff and a denim one, on a dark armrest between red seats, a striped popcorn bucket and a paper cup, all tinted peach, sodium yellow, night blue or sunset pink by whatever scene is on; a small bright screen across the top between red curtains, behind rows of black heads; the only text is inside the film: its title and The End in a cream copperplate script on teal, and rolling credits in letterspaced Palatino capitals; nothing addressed to the visitor and no caption",
+    "first": "the first piece about desire, and the first played at the scale of millimetres, where the smallest movement is the largest event and the input is deliberately geared down; the first whose other character is only a hand, so everything they feel has to be read from a finger; the first where the framing itself is the visitor's attention, the film shrinking and going muffled as the hands close; and the first where succeeding across several visits removes the game",
+    "scale": "large",
+    "usage": {
+      "input": 43,
+      "cache_write": 167924,
+      "cache_read": 3180869,
+      "output": 90165,
+      "replies": 23,
+      "seconds": 1052
+    }
   }
 ]
