@@ -1671,5 +1671,47 @@
       "replies": 23,
       "seconds": 1052
     }
+  },
+  {
+    "n": 51,
+    "date": "2027-01-01",
+    "title": "Treble's going, she's gone",
+    "idea": "Six bells cannot play a tune, so the English ring arithmetic on them instead: every order in turn, nothing expressed and nothing repeated, and because a bell sounds most of a second after you have committed to it you cannot react to anything, you can only ring where you are about to be. A ringing chamber with six ropes and, above them, the score writing itself: take a rope and your number slides along the row showing where the note would land if you pulled now, each blow is printed at the moment it actually sounded, so your own striking is a crooked blue line through a lattice kept by five invented ringers who wait for you or do not, by temperament, and who get ragged when you do. A conductor calls you from rounds into Plain Hunt, then a course of Plain Bob Minor, a touch with bobs and at last the full 720, and whatever comes round is painted on the tower's board with the date. Nothing is data: the tower, the band and the old board are invented; the method is the real one, worked out on the page from its place notation, and the 720 was found by search while making the piece.",
+    "kind": "interactive",
+    "techniques": [
+      "canvas 2d",
+      "an instrument with latency: the note sounds a fixed time after the pull, and the bell cannot come round again sooner than a minimum",
+      "a ghost of the visitor's number showing where a pull made now would land",
+      "score drawn in time: each blow printed at the x of the instant it struck",
+      "change-ringing methods generated from place notation, with bobs and singles",
+      "a true 720 found by depth-first search at build time",
+      "five ringers scheduled one blow ahead, each with a patience for waiting on the visitor and a raggedness",
+      "delay that propagates down the row and into the next",
+      "a cohesion variable that sets tempo, loudness, the band's own mistakes and when the conductor calls rounds",
+      "handstroke gap",
+      "conductor's calls and corrections chosen from the visitor's error and place",
+      "hints of the line ahead that fade with good striking and return with a fault",
+      "bell tones synthesised once into buffers from hum, prime, tierce, quint and nominal partials",
+      "rope and sally animation keyed to each pull, alternating strokes",
+      "the finished performance redrawn lead beside lead as a printed method diagram",
+      "html peal board kept in localStorage, dated by the day of the visit",
+      "stages unlocked by completing the one before",
+      "lamp after dark by the visitor's clock",
+      "keyboard",
+      "aria-live"
+    ],
+    "thread": null,
+    "mood": "exultant, strenuous, communal; the pleasure of being exactly one sixth of something",
+    "look": "sage-green limewashed wall with a dark oak beam across it, six hemp ropes below with crimson and white striped sallies (the visitor's blue and white), cream skirting and a brown board floor with a number under each rope; above the beam rows of large Georgia numerals in ink black painted straight on the wall, the treble's in red with a thin red line, the visitor's bold blue on a thick blue line that wobbles where they were early or late, pale blue rings for where the line goes next; the text is the score itself, plus one line of bold italic Georgia just above the beam as the conductor's calls with a smaller rust italic line under it addressed to the visitor by their bell's name, and a black board lettered in gold at the top (at the left on a wide window) recording what has been rung; no caption",
+    "first": "the first piece in which the visitor is one voice of an ensemble with a fixed place to keep: five others ring around them and the music is only the order; the first instrument with inertia, where the sound arrives well after the gesture and cannot be hurried or taken back; the first whose score is written by the playing, each note printed where in time it actually fell; and the first that is rung through a real mathematical object, the permutations of six, with the whole of it available to anyone who stays twenty-five minutes",
+    "scale": "large",
+    "usage": {
+      "input": 37,
+      "cache_write": 160160,
+      "cache_read": 2607985,
+      "output": 88305,
+      "replies": 20,
+      "seconds": 1336
+    }
   }
 ]

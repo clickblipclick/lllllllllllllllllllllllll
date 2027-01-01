@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Treble's going, she's gone</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" role="img" aria-label="A ringing chamber: six bell ropes hanging under a score of numbers, one row for every time the bells go round."></canvas>
+<div id="ropes"></div>
+<section id="board" aria-label="Rung in this tower">
+<h1>Rung in this tower</h1>
+<div id="recs"></div>
+<div id="stages" role="group" aria-label="What to ring next"></div>
+</section>
+<button id="stand" type="button" hidden>Stand</button>
+<p id="say" aria-live="polite"></p>
+<prev-iteration n="51"></prev-iteration>
+<script src="/shared/prev.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
