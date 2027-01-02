@@ -1713,5 +1713,46 @@
       "replies": 20,
       "seconds": 1336
     }
+  },
+  {
+    "n": 52,
+    "date": "2027-01-02",
+    "title": "Nobody is talking to you",
+    "idea": "The comfort of a radio at night is that it is full of people speaking and not one of them is speaking to you; the only broadcast that is about you is the one you cannot understand. A powder-blue transistor set on a windowsill with three wavebands: seventeen stations in five invented languages, a waltz, a phone-in, a goal, a sermon, a singer, a teleprinter, somebody's baby monitor, all of it whistling and fading as you turn the dial, the far ones only coming in after dark by your own clock and short wave only once the aerial is pulled out. A card taped to the wall logs what was heard, spelled as it sounded. One station teaches its figures with pips and leaves a gap for you to repeat them; another reads groups of those figures in a flat voice, and they are your time, your date, how long you have listened, where you last were on the dial and how many times you have come. Nothing is data: every language, town, tune and voice is invented and generated on the page; the only real things are the visitor's clock and the Morse alphabet.",
+    "kind": "interactive",
+    "techniques": [
+      "web audio",
+      "a tuning dial as one continuous space: station gain by detuning, with automatic gain so static fills the gaps",
+      "heterodyne whistle that falls to nothing as a carrier is approached",
+      "formant speech synthesis from a phoneme table: vowels, nasals, fricatives and stops",
+      "five invented languages, each a seeded lexicon with its own sounds, syllable shapes and intonation",
+      "generators started only within earshot of the needle and torn down behind it",
+      "propagation by the visitor's hour: distant stations after dark",
+      "telescopic aerial dragged for length and bearing",
+      "slow fading per station",
+      "time pips on the visitor's real seconds",
+      "a numbers station whose groups encode the visitor's clock, date, listening time, last frequency and visit count",
+      "a counting lesson that makes the numbers decodable",
+      "real morse keyed from text",
+      "generated waltz, pop song, organ, choir, microtonal singer, musical box",
+      "a phonetic log of what was heard, kept in localStorage",
+      "generated svg scene recoloured by the hour",
+      "signal meter",
+      "band keys, knobs, wheel and keyboard",
+      "aria-live"
+    ],
+    "thread": null,
+    "mood": "eerie, spellbound, far from home; comforted by being ignored, then singled out",
+    "look": "a powder-blue and cream plastic transistor radio on a white sill in front of a two-pane window: overcast pale sky, grey-green hill, slate roofs and a radio mast by day, going to ink navy with yellow windows and red mast lamps at night, on dusty-pink dotted wallpaper; a black dial glass lit amber with a red needle; narrow condensed sans capitals (Avenir Next Condensed, DIN or Arial Narrow) in cream on the glass as the names of invented towns along three scales, and on the keys and knobs; to the right of the window (under the sill on a phone) a cream ruled index card taped to the wall, in blue handwriting (Bradley Hand, Segoe Print or the device's cursive) with red column heads, as the listener's own log: time, kilocycles, and what was heard spelled out phonetically; no heading, no caption, and not a sentence in any real language except the log's few asides",
+    "first": "the first piece whose whole space is a tuning band: one continuous dial along which everything there is to find is placed, and between the things, noise; the first with invented languages, spoken by a synthesiser with consonants and vowels and written down as they sound; the first with a cipher, where one part of the piece teaches the key to another and the plaintext is the visitor; and the first whose contents depend on whether it is dark where the visitor is",
+    "scale": "large",
+    "usage": {
+      "input": 47,
+      "cache_write": 163352,
+      "cache_read": 3579060,
+      "output": 85488,
+      "replies": 25,
+      "seconds": 1453
+    }
   }
 ]

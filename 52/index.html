@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src data: blob:; media-src blob:; worker-src blob:; connect-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Nobody is talking to you</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg id="scene" role="application" aria-label="A transistor radio on a windowsill. Space switches it on and off. Left and right arrows tune, with shift for larger steps. 1, 2 and 3 choose long, medium and short wave. Up and down arrows set the volume. Square brackets turn the aerial, comma and full stop shorten and lengthen it." tabindex="0"></svg>
+<div id="log" aria-label="Listening log"><div class="hd"><span>time</span><span>kc/s</span><span>heard</span></div><ol></ol></div>
+<p id="sr" aria-live="polite"></p>
+<prev-iteration n="52"></prev-iteration>
+<script src="/shared/prev.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

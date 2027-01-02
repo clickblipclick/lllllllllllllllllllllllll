@@ -1,0 +1,28 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #cfa898; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; cursor: default; }
+#scene [data-r="tune"], #scene [data-r="tunek"] { cursor: ew-resize; }
+#scene [data-r="vol"] { cursor: ns-resize; }
+#scene [data-r="key"] { cursor: pointer; }
+#scene [data-r="aerial"] { cursor: grab; }
+#scene text { pointer-events: none; }
+.dl { font-family: "Avenir Next Condensed", "DIN Condensed", "Roboto Condensed", "Arial Narrow", sans-serif-condensed, sans-serif; font-stretch: condensed; letter-spacing: .09em; font-weight: 600; }
+.dn { font-family: "Avenir Next Condensed", "DIN Condensed", "Roboto Condensed", "Arial Narrow", sans-serif-condensed, sans-serif; font-stretch: condensed; letter-spacing: .04em; font-weight: 400; }
+.row { transition: opacity .25s; }
+#log {
+  position: fixed; box-sizing: border-box; padding: .55em .7em .3em .8em;
+  font-family: "Bradley Hand", "Segoe Print", "Ink Free", "Comic Sans MS", cursive;
+  font-size: 15px; line-height: 1.6em; color: #33456e;
+  background-color: #f3ead2;
+  background-image: repeating-linear-gradient(transparent 0, transparent calc(1.6em - 1px), #b5cbdc calc(1.6em - 1px), #b5cbdc 1.6em);
+  background-position: 0 .55em;
+  box-shadow: 0 1px 0 #fff8 inset, 2px 5px 10px #0004;
+  transform: rotate(-1.3deg); transform-origin: 50% 0;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+#log::before { content: ""; position: absolute; left: 50%; top: -9px; width: 64px; height: 20px; margin-left: -32px; background: #e6d9a4cc; transform: rotate(2deg); box-shadow: 0 1px 2px #0002; }
+#log .hd, #log li { display: grid; grid-template-columns: 3.2em 2.9em 1fr; gap: .4em; flex: none; }
+#log .hd { color: #b3473a; font-size: .86em; height: 1.86em; line-height: 1.86em; letter-spacing: .04em; flex: none; }
+#log ol { list-style: none; margin: 0; padding: 0; flex: none; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; }
+#log li span { overflow-wrap: anywhere; }
+#log li.old { color: #33456e99; }
+#sr { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
